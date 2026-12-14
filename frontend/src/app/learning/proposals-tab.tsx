@@ -36,7 +36,7 @@ export function ProposalsTab() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
         <Select value={status} onValueChange={(v) => setStatus(v ?? "")}>
           <SelectTrigger size="sm" className="w-32 h-7 text-[13px]">

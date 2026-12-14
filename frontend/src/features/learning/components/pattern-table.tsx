@@ -31,18 +31,18 @@ const POPULATION_OPTIONS = [
 ];
 
 function PnlCell({ value }: { value: number | null }) {
-  if (value === null || value === undefined) return <span className="text-tm">--</span>;
+  if (value === null || value === undefined) return <span className="text-[var(--text-muted)]">--</span>;
   return (
-    <span className={cn("font-mono", value >= 0 ? "text-positive" : "text-negative")}>
+    <span className={cn("font-mono", value >= 0 ? "text-[var(--profit)]" : "text-[var(--loss)]")}>
       {formatPnl(value)}
     </span>
   );
 }
 
 function RMultipleCell({ value }: { value: number | null }) {
-  if (value === null || value === undefined) return <span className="text-tm">--</span>;
+  if (value === null || value === undefined) return <span className="text-[var(--text-muted)]">--</span>;
   return (
-    <span className={cn("font-mono", value >= 0 ? "text-positive" : "text-negative")}>
+    <span className={cn("font-mono", value >= 0 ? "text-[var(--profit)]" : "text-[var(--loss)]")}>
       {formatRR(value)}
     </span>
   );
@@ -50,33 +50,33 @@ function RMultipleCell({ value }: { value: number | null }) {
 
 function OutcomeRow({ outcome }: { outcome: TradeOutcome }) {
   return (
-    <tr className="border-b border-subtle/50 last:border-0 transition-colors hover:bg-surface-2/30 h-11">
-      <td className="px-2 py-0 font-mono text-[13px] text-tp">{outcome.symbol}</td>
-      <td className="px-2 py-0 text-[11px] font-medium uppercase text-tm">{outcome.population}</td>
-      <td className="px-2 py-0">
-        <span className={cn("font-mono text-[11px] font-medium", outcome.direction === "LONG" ? "text-positive" : "text-negative")}>
+    <tr className="border-b border-[var(--border-subtle)] last:border-0 transition-colors hover:bg-[var(--glass-highlight)] h-12">
+      <td className="px-3 py-0 font-mono text-[13px] text-[var(--text-primary)]">{outcome.symbol}</td>
+      <td className="px-3 py-0 text-[11px] font-medium uppercase text-[var(--text-muted)]">{outcome.population}</td>
+      <td className="px-3 py-0">
+        <span className={cn("font-mono text-[11px] font-medium", outcome.direction === "LONG" ? "text-[var(--profit)]" : "text-[var(--loss)]")}>
           {outcome.direction}
         </span>
       </td>
-      <td className="px-2 py-0 text-right font-mono text-[13px] text-tp">
+      <td className="px-3 py-0 text-right font-mono text-[13px] text-[var(--text-primary)]">
         {formatPrice(outcome.entry_price)}
       </td>
-      <td className="px-2 py-0 text-right font-mono text-[13px] text-tp">
+      <td className="px-3 py-0 text-right font-mono text-[13px] text-[var(--text-primary)]">
         {outcome.exit_price !== null ? formatPrice(outcome.exit_price) : "--"}
       </td>
-      <td className="px-2 py-0 text-right text-[13px]">
+      <td className="px-3 py-0 text-right text-[13px]">
         <PnlCell value={outcome.net_pnl} />
       </td>
-      <td className="px-2 py-0 text-right text-[13px]">
+      <td className="px-3 py-0 text-right text-[13px]">
         <RMultipleCell value={outcome.r_multiple} />
       </td>
-      <td className="px-2 py-0 text-[11px] text-tm">
+      <td className="px-3 py-0 text-[11px] text-[var(--text-muted)]">
         {outcome.market_regime ?? "--"}
       </td>
-      <td className="px-2 py-0 text-[11px] text-tm">
+      <td className="px-3 py-0 text-[11px] text-[var(--text-muted)]">
         {outcome.exit_reason ?? "--"}
       </td>
-      <td className="px-2 py-0 text-right font-mono text-[13px] text-tp">
+      <td className="px-3 py-0 text-right font-mono text-[13px] text-[var(--text-primary)]">
         {outcome.score_total !== null ? formatNumber(outcome.score_total, 1) : "--"}
       </td>
     </tr>
@@ -98,7 +98,7 @@ export function PatternTable() {
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         <Select value={population} onValueChange={(v) => setPopulation(v ?? "")}>
@@ -122,15 +122,15 @@ export function PatternTable() {
         />
       </div>
 
-      <div className="rounded-lg bg-surface-1 p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <GitBranch className="size-3.5 text-tm" />
-          <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Trade Outcomes</span>
+      <div className="glass-panel p-5">
+        <div className="flex items-center gap-2 mb-4">
+          <GitBranch className="size-3.5 text-[var(--text-muted)]" />
+          <span className="label-text">Trade Outcomes</span>
         </div>
         {isLoading ? (
           <div className="space-y-1">
             {Array.from({ length: 8 }).map((_, i) => (
-              <Skeleton key={i} className="h-11 w-full" />
+              <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
         ) : (data?.outcomes ?? []).length === 0 ? (
@@ -143,17 +143,17 @@ export function PatternTable() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-subtle bg-surface-2/50">
-                  <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-tm">Symbol</th>
-                  <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-tm">Pop.</th>
-                  <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-tm">Dir.</th>
-                  <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">Entry</th>
-                  <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">Exit</th>
-                  <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">PnL</th>
-                  <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">R Mult</th>
-                  <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-tm">Regime</th>
-                  <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-tm">Exit</th>
-                  <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">Score</th>
+                <tr className="bg-[var(--bg-elevated)]/50 h-11">
+                  <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Symbol</th>
+                  <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Pop.</th>
+                  <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Dir.</th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Entry</th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Exit</th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">PnL</th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">R Mult</th>
+                  <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Regime</th>
+                  <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Exit</th>
+                  <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Score</th>
                 </tr>
               </thead>
               <tbody>
@@ -162,7 +162,7 @@ export function PatternTable() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-3 text-[11px] text-tm">
+            <p className="mt-3 text-[11px] text-[var(--text-muted)]">
               WATCHLIST and REJECTED outcomes are hypothetical. They show modeled results, not real trades.
             </p>
           </div>

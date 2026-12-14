@@ -5,7 +5,7 @@ import { AuditLogPlaceholder } from "@/features/system/components/audit-log-plac
 
 export default function AuditPage() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Audit Log"
         subtitle="System events and approvals"

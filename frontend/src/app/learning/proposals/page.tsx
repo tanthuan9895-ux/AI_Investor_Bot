@@ -35,17 +35,17 @@ export default function ProposalsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Strategy Proposals"
         subtitle="AI-generated experiment recommendations"
       />
 
       {/* Safety banner */}
-      <div className="rounded-lg bg-surface-2 border border-subtle px-4 py-3">
-        <p className="text-[12px] text-tt">
+      <div className="glass-panel bg-[var(--bg-elevated)] px-5 py-4">
+        <p className="text-[12px] text-[var(--text-tertiary)]">
           Proposals are hypotheses generated from pattern analysis. Approving a
-          proposal starts shadow testing only -- it does <strong className="text-tp">NOT</strong>{" "}
+          proposal starts shadow testing only -- it does <strong className="text-[var(--text-primary)]">NOT</strong>{" "}
           deploy changes to the active strategy. No live trades will be affected
           until a proposal is explicitly promoted after successful testing.
         </p>

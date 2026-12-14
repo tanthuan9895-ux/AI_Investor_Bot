@@ -32,13 +32,13 @@ export function OpenPositionsTable() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+      <div className="glass-panel p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
           Open Positions
         </span>
         <div className="space-y-px pt-1">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-11 w-full" />
+            <Skeleton key={i} className="h-12 w-full rounded-md" />
           ))}
         </div>
       </div>
@@ -47,7 +47,7 @@ export function OpenPositionsTable() {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5">
+      <div className="glass-panel p-5">
         <ErrorState
           title="Failed to load positions"
           message="Could not fetch open positions from the API."
@@ -61,7 +61,7 @@ export function OpenPositionsTable() {
 
   if (trades.length === 0) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5">
+      <div className="glass-panel p-5">
         <EmptyState
           title="No open positions"
           description="When the bot enters a paper trade, it will appear here."
@@ -80,55 +80,55 @@ export function OpenPositionsTable() {
 
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border border-subtle bg-surface-1 overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-subtle">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+      <div className="glass-panel overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border-subtle)]">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
             Open Positions
           </span>
-          <span className="text-[10px] uppercase tracking-wide text-tm">
+          <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
             Paper Trading -- Simulated
           </span>
         </div>
         <table className="w-full">
           <thead>
-            <tr className="bg-surface-2/50">
-              <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
+            <tr className="bg-[var(--bg-elevated)]/50">
+              <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Symbol
               </th>
-              <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
+              <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Dir
               </th>
-              <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+              <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Entry
               </th>
-              <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+              <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Stop Loss
               </th>
-              <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+              <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Take Profit
               </th>
-              <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+              <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Qty
               </th>
-              <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+              <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Notional
               </th>
-              <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+              <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Fee
               </th>
-              <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
+              <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Entry Time
               </th>
-              <th className="h-10 px-4 text-[11px] font-medium uppercase tracking-wider text-tt" />
+              <th className="h-11 px-4 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]" />
             </tr>
           </thead>
           <tbody>
             {trades.map((trade) => (
               <tr
                 key={trade.trade_uid}
-                className="h-11 border-b border-subtle last:border-0 transition-colors hover:bg-surface-2/30"
+                className="h-12 border-b border-[var(--border-subtle)] last:border-0 transition-colors hover:bg-[var(--glass-highlight)]"
               >
-                <td className="px-4 font-mono text-[13px] font-medium text-tp">
+                <td className="px-4 font-mono text-[13px] font-medium text-[var(--text-primary)]">
                   {trade.symbol}
                 </td>
                 <td className="px-4">
@@ -136,32 +136,32 @@ export function OpenPositionsTable() {
                     className={cn(
                       "font-mono text-[13px] font-semibold",
                       trade.direction === "LONG"
-                        ? "text-positive"
-                        : "text-negative",
+                        ? "text-[var(--profit)]"
+                        : "text-[var(--loss)]",
                     )}
                   >
                     {trade.direction}
                   </span>
                 </td>
-                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
+                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                   {formatPrice(trade.actual_entry)}
                 </td>
-                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-negative">
+                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--loss)]">
                   {formatPrice(trade.stop_loss)}
                 </td>
-                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-positive">
+                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--profit)]">
                   {formatPrice(trade.take_profit)}
                 </td>
-                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
+                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                   {formatNumber(trade.quantity, 4)}
                 </td>
-                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
+                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                   {formatCurrency(trade.notional_usdt)}
                 </td>
-                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
+                <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                   {formatCurrency(trade.entry_fee)}
                 </td>
-                <td className="px-4 font-mono text-[12px] text-tt">
+                <td className="px-4 font-mono text-[12px] text-[var(--text-tertiary)]">
                   {formatDateTime(trade.entry_time)}
                 </td>
                 <td className="px-4">
@@ -183,12 +183,12 @@ export function OpenPositionsTable() {
       </div>
 
       <Dialog open={!!confirmTrade} onOpenChange={(open) => !open && setConfirmTrade(null)}>
-        <DialogContent className="sm:max-w-sm gap-3">
+        <DialogContent className="sm:max-w-sm gap-3 rounded-xl bg-[var(--glass-bg-strong)] backdrop-blur-xl border border-[var(--glass-border)]">
           <DialogHeader className="space-y-1">
-            <DialogTitle className="text-body-sm font-medium text-tp">
+            <DialogTitle className="text-body-sm font-medium text-[var(--text-primary)]">
               Close Position
             </DialogTitle>
-            <DialogDescription className="text-caption text-ts">
+            <DialogDescription className="text-caption text-[var(--text-secondary)]">
               Are you sure you want to manually close the{" "}
               <strong>{confirmTrade?.symbol}</strong>{" "}
               {confirmTrade?.direction} position? This action cannot be undone.

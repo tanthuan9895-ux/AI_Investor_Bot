@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
 import { AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 interface ErrorStateProps {
   title?: string;
@@ -18,30 +17,33 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        "bg-negative-muted/30 border border-negative/20 rounded-lg p-4",
-        className
+        "glass-panel border-[var(--loss)] border-opacity-30 p-5",
+        className,
       )}
+      style={{ borderColor: "rgba(255, 100, 124, 0.25)" }}
     >
       <div className="flex items-start gap-3">
-        <AlertTriangle className="size-5 shrink-0 text-negative mt-0.5" />
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--loss-muted)]">
+          <AlertTriangle className="size-5 text-[var(--loss)]" />
+        </div>
         <div className="flex flex-col min-w-0">
-          <span className="text-[14px] font-medium text-tp">
+          <span className="text-[14px] font-medium text-[var(--text-primary)]">
             {title}
           </span>
           {message && (
-            <span className="text-[13px] text-ts mt-1 truncate">
+            <span className="text-[13px] text-[var(--text-secondary)] mt-1.5 leading-relaxed">
               {message}
             </span>
           )}
           {onRetry && (
-            <div className="mt-3">
-              <Button
-                variant="outline"
-                size="sm"
+            <div className="mt-4">
+              <button
+                type="button"
                 onClick={onRetry}
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-2 text-[13px] font-medium text-[var(--text-primary)] transition-all hover:border-[var(--glass-border-hover)] hover:bg-[var(--glass-bg-strong)]"
               >
                 Retry
-              </Button>
+              </button>
             </div>
           )}
         </div>

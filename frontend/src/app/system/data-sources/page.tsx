@@ -7,7 +7,7 @@ import { DataActionsPanel } from "@/features/system/components/data-actions-pane
 
 export default function DataSourcesPage() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Data Sources"
         subtitle="Binance market data status"

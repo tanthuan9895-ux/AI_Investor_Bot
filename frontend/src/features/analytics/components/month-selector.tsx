@@ -69,11 +69,11 @@ export function MonthSelector({
   return (
     <div className="inline-flex flex-wrap items-center gap-2">
       {/* Month navigation */}
-      <div className="inline-flex items-center gap-0.5 rounded-lg border border-subtle bg-surface-1 h-10 px-1">
+      <div className="glass-panel inline-flex items-center gap-0.5 h-10 px-1">
         <Button
           variant="outline"
           size="icon-sm"
-          className="h-8 w-8 border-0 bg-transparent"
+          className="h-8 w-8 border-0 bg-transparent hover:bg-[var(--glass-highlight)]"
           onClick={goPrev}
           disabled={!hasPrev}
           aria-label="Previous month"
@@ -90,7 +90,7 @@ export function MonthSelector({
           }}
         >
           <SelectTrigger className="h-8 min-w-[160px] bg-transparent border-0 text-[13px]">
-            <Calendar className="size-3 text-tt" />
+            <Calendar className="size-3 text-[var(--text-tertiary)]" />
             <SelectValue>{displayLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -105,7 +105,7 @@ export function MonthSelector({
         <Button
           variant="outline"
           size="icon-sm"
-          className="h-8 w-8 border-0 bg-transparent"
+          className="h-8 w-8 border-0 bg-transparent hover:bg-[var(--glass-highlight)]"
           onClick={goNext}
           disabled={!hasNext}
           aria-label="Next month"
@@ -123,7 +123,7 @@ export function MonthSelector({
             onSymbolChange(val === "All" ? undefined : val);
           }}
         >
-          <SelectTrigger className="h-8 min-w-[110px] bg-transparent border-subtle text-[13px]">
+          <SelectTrigger className="h-8 min-w-[110px] bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]">
             <SelectValue>{symbol ?? "All Coins"}</SelectValue>
           </SelectTrigger>
           <SelectContent>

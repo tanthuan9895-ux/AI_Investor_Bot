@@ -41,21 +41,21 @@ function MutationStatus({
 }) {
   if (isPending) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-tm">
+      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
         <Loader2 className="size-3 animate-spin" /> Processing...
       </span>
     );
   }
   if (isSuccess) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-positive">
+      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--profit)]">
         <CheckCircle className="size-3" /> {successMessage ?? "Completed"}
       </span>
     );
   }
   if (isError) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-negative">
+      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--loss)]">
         <AlertTriangle className="size-3" /> {error?.message ?? "Failed"}
       </span>
     );
@@ -77,9 +77,9 @@ export function DataActionsPanel() {
 
   return (
     <>
-      <div className="rounded-lg bg-surface-1 p-4 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Data Actions</span>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="glass-panel p-5 space-y-4">
+        <span className="label-text">Data Actions</span>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {/* Backfill */}
           <div className="flex items-center gap-2">
             <Button

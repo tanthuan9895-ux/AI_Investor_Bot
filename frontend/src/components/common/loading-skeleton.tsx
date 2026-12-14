@@ -9,10 +9,10 @@ function ShimmerBlock({ className, style }: ShimmerBlockProps) {
   return (
     <div
       className={cn(
-        "rounded-sm bg-surface-2/50",
+        "rounded-md",
         "bg-[length:200%_100%] animate-shimmer",
-        "bg-gradient-to-r from-surface-2/50 via-surface-3/50 to-surface-2/50",
-        className
+        "bg-gradient-to-r from-[var(--glass-bg)] via-[var(--glass-highlight)] to-[var(--glass-bg)]",
+        className,
       )}
       style={style}
     />
@@ -27,13 +27,13 @@ export function SkeletonCard({ className }: SkeletonCardProps) {
   return (
     <div
       className={cn(
-        "bg-surface-1 border border-subtle rounded-lg p-4",
-        className
+        "glass-panel p-5",
+        className,
       )}
     >
       <ShimmerBlock className="h-3 w-24" />
-      <div className="mt-3 space-y-2">
-        <ShimmerBlock className="h-6 w-20" />
+      <div className="mt-3 space-y-2.5">
+        <ShimmerBlock className="h-7 w-24" />
         <ShimmerBlock className="h-3 w-full" />
         <ShimmerBlock className="h-3 w-3/4" />
       </div>
@@ -53,11 +53,14 @@ export function SkeletonTable({
   className,
 }: SkeletonTableProps) {
   return (
-    <div className={cn("w-full space-y-1", className)}>
+    <div className={cn("w-full space-y-1.5", className)}>
       {Array.from({ length: rows }).map((_, r) => (
         <div
           key={`row-${r}`}
-          className="flex items-center gap-3 h-9"
+          className="flex items-center gap-3 h-10 px-3 rounded-md"
+          style={{
+            background: r % 2 === 0 ? "var(--glass-highlight)" : "transparent",
+          }}
         >
           {Array.from({ length: cols }).map((_, c) => (
             <ShimmerBlock
@@ -79,14 +82,13 @@ export function SkeletonChart({ className }: SkeletonChartProps) {
   return (
     <div
       className={cn(
-        "bg-surface-1 border border-subtle rounded-lg p-4",
-        className
+        "glass-panel p-5",
+        className,
       )}
     >
-      <ShimmerBlock className="h-3 w-16" />
-      <div className="flex items-end gap-1.5 h-48 mt-3">
+      <ShimmerBlock className="h-3 w-20" />
+      <div className="flex items-end gap-1.5 h-48 mt-4">
         {Array.from({ length: 12 }).map((_, i) => {
-          // Deterministic varying heights for the skeleton bars
           const heights = [40, 65, 55, 80, 45, 70, 60, 90, 50, 75, 35, 85];
           return (
             <ShimmerBlock
@@ -107,15 +109,15 @@ interface SkeletonPageProps {
 
 export function SkeletonPage({ className }: SkeletonPageProps) {
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn("space-y-5", className)}>
       {/* Header skeleton */}
       <div className="flex items-center justify-between">
         <ShimmerBlock className="h-6 w-48" />
-        <ShimmerBlock className="h-8 w-24 rounded-md" />
+        <ShimmerBlock className="h-8 w-24 rounded-lg" />
       </div>
 
       {/* Stat cards row */}
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <SkeletonCard key={`card-${i}`} />
         ))}

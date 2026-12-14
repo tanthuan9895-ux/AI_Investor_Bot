@@ -32,10 +32,10 @@ const CATEGORY_LABELS: Record<ScheduledJob["category"], string> = {
 };
 
 const CATEGORY_COLORS: Record<ScheduledJob["category"], string> = {
-  data: "text-primary",
-  strategy: "text-positive",
-  learning: "text-ai",
-  paper: "text-tm",
+  data: "text-[var(--accent-blue)]",
+  strategy: "text-[var(--profit)]",
+  learning: "text-[var(--accent-violet)]",
+  paper: "text-[var(--text-muted)]",
 };
 
 export function SchedulerStatus() {
@@ -49,46 +49,46 @@ export function SchedulerStatus() {
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       {/* Info banner */}
-      <div className="flex items-start gap-2 rounded-md bg-surface-2 px-3 py-2 border border-subtle">
-        <Info className="mt-0.5 size-3.5 shrink-0 text-tm" />
-        <p className="text-[12px] text-tt">
+      <div className="glass-panel bg-[var(--bg-elevated)] flex items-start gap-2 px-4 py-3">
+        <Info className="mt-0.5 size-3.5 shrink-0 text-[var(--text-muted)]" />
+        <p className="text-[12px] text-[var(--text-tertiary)]">
           Scheduler status is based on design configuration. Live job status requires the backend scheduler API (planned).
         </p>
       </div>
 
       {/* Job tables */}
       {(Object.keys(grouped) as ScheduledJob["category"][]).map((category) => (
-        <div key={category} className="rounded-lg bg-surface-1 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Clock className="size-3.5 text-tm" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-tm">{CATEGORY_LABELS[category]}</span>
+        <div key={category} className="glass-panel p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <Clock className="size-3.5 text-[var(--text-muted)]" />
+            <span className="label-text">{CATEGORY_LABELS[category]}</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-subtle bg-surface-2/50">
+                <tr className="bg-[var(--bg-elevated)]/50 h-11">
                   {["Job", "Schedule", "Last Run", "Next Run", "Status"].map((h) => (
-                    <th key={h} className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-tm">{h}</th>
+                    <th key={h} className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {grouped[category].map((job) => (
-                  <tr key={job.name} className="border-b border-subtle/50 last:border-0 h-11">
-                    <td className="px-2 py-0">
-                      <span className="text-[13px] font-medium text-tp">{job.name}</span>
-                      <span className="text-[11px] text-tm ml-1.5 hidden sm:inline">{job.description}</span>
+                  <tr key={job.name} className="border-b border-[var(--border-subtle)] last:border-0 h-12 hover:bg-[var(--glass-highlight)] transition-colors">
+                    <td className="px-3 py-0">
+                      <span className="text-[13px] font-medium text-[var(--text-primary)]">{job.name}</span>
+                      <span className="text-[11px] text-[var(--text-muted)] ml-1.5 hidden sm:inline">{job.description}</span>
                     </td>
-                    <td className="px-2 py-0">
+                    <td className="px-3 py-0">
                       <span className={cn("font-mono text-[11px] font-medium", CATEGORY_COLORS[category])}>
                         {job.schedule}
                       </span>
                     </td>
-                    <td className="px-2 py-0 font-mono text-[11px] text-tm">--</td>
-                    <td className="px-2 py-0 font-mono text-[11px] text-tm">--</td>
-                    <td className="px-2 py-0"><StatusBadge status="PENDING" size="sm" /></td>
+                    <td className="px-3 py-0 font-mono text-[11px] text-[var(--text-muted)]">--</td>
+                    <td className="px-3 py-0 font-mono text-[11px] text-[var(--text-muted)]">--</td>
+                    <td className="px-3 py-0"><StatusBadge status="PENDING" size="sm" /></td>
                   </tr>
                 ))}
               </tbody>

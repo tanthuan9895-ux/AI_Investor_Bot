@@ -71,12 +71,12 @@ export function RejectDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-sm gap-3">
+      <DialogContent className="sm:max-w-sm gap-3 rounded-xl bg-[var(--glass-bg-strong)] backdrop-blur-xl border border-[var(--glass-border)]">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-body-sm font-medium text-tp">
+          <DialogTitle className="text-body-sm font-medium text-[var(--text-primary)]">
             Reject Signal
           </DialogTitle>
-          <DialogDescription className="text-caption text-ts">
+          <DialogDescription className="text-caption text-[var(--text-secondary)]">
             Reject {signal.symbol} {signal.direction} signal. Provide a reason
             for rejection.
           </DialogDescription>
@@ -86,9 +86,9 @@ export function RejectDialog({
           <div className="space-y-1.5">
             <label
               htmlFor="reject-reason"
-              className="text-[11px] font-medium uppercase tracking-wide text-tt"
+              className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-tertiary)]"
             >
-              Reason <span className="text-negative">*</span>
+              Reason <span className="text-[var(--loss)]">*</span>
             </label>
             <textarea
               id="reject-reason"
@@ -99,15 +99,15 @@ export function RejectDialog({
               }}
               placeholder="Why is this signal being rejected?"
               rows={2}
-              className="w-full rounded-md border border-subtle bg-surface-1 px-3 py-2 font-mono text-[13px] text-tp outline-none placeholder:text-tm focus-visible:border-border-focus focus-visible:ring-1 focus-visible:ring-primary/50"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-3 py-2 font-mono text-[13px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus-visible:border-[var(--glass-border-hover)] focus-visible:ring-1 focus-visible:ring-[var(--accent-violet)]/50"
             />
             {validationError && (
-              <p className="text-[11px] text-negative">{validationError}</p>
+              <p className="text-[11px] text-[var(--loss)]">{validationError}</p>
             )}
           </div>
 
           {rejectMutation.isError && (
-            <p className="text-[11px] text-negative">
+            <p className="text-[11px] text-[var(--loss)]">
               {rejectMutation.error?.message ?? "Failed to reject signal"}
             </p>
           )}

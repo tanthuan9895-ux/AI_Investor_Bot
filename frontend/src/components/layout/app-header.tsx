@@ -1,11 +1,11 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { PanelLeft, Bell, Settings } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PanelLeft, Bell, Settings, Search, User } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
-/* ── Route → title map ── */
+/* ── Route -> title map ── */
 
 const pathnameToTitle: Record<string, string> = {
   "/": "Dashboard",
@@ -78,79 +78,95 @@ export function AppHeader() {
   const group = getPageGroup(pathname);
 
   return (
-    <header className="flex h-header-height shrink-0 items-center gap-2 border-b border-subtle bg-transparent px-3">
+    <header className="glass-panel-strong flex h-[56px] shrink-0 items-center gap-3 border-b border-[var(--glass-border)] px-4 !rounded-none">
       {/* Mobile hamburger */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-8 lg:hidden"
+      <button
+        type="button"
+        className="flex size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)] lg:hidden"
         onClick={toggleSidebar}
         aria-label="Toggle sidebar"
       >
         <PanelLeft className="size-[18px]" />
-      </Button>
+      </button>
 
       {/* Desktop collapse toggle */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="hidden size-8 lg:inline-flex"
+      <button
+        type="button"
+        className="hidden size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)] lg:flex"
         onClick={toggleSidebarCollapsed}
         aria-label="Collapse sidebar"
       >
         <PanelLeft className="size-[18px]" />
-      </Button>
+      </button>
 
-      {/* Breadcrumb-style page context */}
-      <div className="flex items-center gap-1.5">
-        {group && (
-          <>
-            <span className="text-[11px] text-tt">{group}</span>
-            <span className="text-[11px] text-tt">/</span>
-          </>
-        )}
-        <span className="text-[13px] font-medium text-tp">{title}</span>
+      {/* Search input */}
+      <div className="hidden md:flex items-center gap-2 rounded-lg border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1.5 text-[13px] text-[var(--text-muted)] transition-colors focus-within:border-[var(--glass-border-hover)]">
+        <Search className="size-4 shrink-0" />
+        <input
+          type="text"
+          placeholder="Search..."
+          className="bg-transparent outline-none placeholder:text-[var(--text-muted)] text-[var(--text-secondary)] w-40 lg:w-56"
+        />
       </div>
 
-      {/* Right cluster */}
-      <div className="ml-auto flex items-center gap-3">
-        {/* Market mini-strip */}
-        <div className="hidden items-center gap-3 sm:flex">
-          <span className="font-mono text-[11px] text-ts tabular-nums">
-            BTC <span className="text-ts">--</span>
-          </span>
-          <span className="font-mono text-[11px] text-ts tabular-nums">
-            ETH <span className="text-ts">--</span>
+      {/* Spacer */}
+      <div className="flex-1" />
+
+      {/* Center-right status pills */}
+      <div className="hidden sm:flex items-center gap-3">
+        {/* Data streaming pill */}
+        <div className="flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1">
+          <span className="status-dot bg-[var(--accent-violet)] text-[var(--accent-violet)]" />
+          <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+            Data streaming
           </span>
         </div>
 
+        {/* System health pill */}
+        <div className="flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1">
+          <span className="status-dot bg-[var(--profit)] text-[var(--profit)]" />
+          <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+            Healthy
+          </span>
+        </div>
+      </div>
+
+      {/* Right cluster */}
+      <div className="flex items-center gap-2">
         {/* Vertical divider */}
-        <div className="hidden h-5 w-px bg-border-default sm:block" />
+        <div className="hidden sm:block h-6 w-px bg-[var(--border-subtle)]" />
 
         {/* Paper badge */}
-        <span className="text-[9px] uppercase tracking-wider font-semibold text-caution bg-caution-muted px-1.5 py-0.5 rounded">
+        <span className="text-[9px] uppercase tracking-wider font-bold text-[var(--caution)] bg-[var(--caution-muted)] px-2 py-0.5 rounded-md">
           PAPER
         </span>
 
         {/* Notification bell */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8"
+        <button
+          type="button"
+          className="relative flex size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)]"
           aria-label="Notifications"
         >
-          <Bell className="size-[18px] text-ts" />
-        </Button>
+          <Bell className="size-[18px]" />
+          {/* Notification dot */}
+          <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-[var(--loss)]" />
+        </button>
 
         {/* Settings */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8"
+        <button
+          type="button"
+          className="flex size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)]"
           aria-label="Settings"
         >
-          <Settings className="size-[18px] text-ts" />
-        </Button>
+          <Settings className="size-[18px]" />
+        </button>
+
+        {/* User avatar */}
+        <div className="hidden sm:flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[var(--accent-violet)] to-[var(--accent-blue)] p-[2px]">
+          <div className="flex size-full items-center justify-center rounded-full bg-[var(--bg-deepest)]">
+            <User className="size-3.5 text-[var(--text-secondary)]" />
+          </div>
+        </div>
       </div>
     </header>
   );

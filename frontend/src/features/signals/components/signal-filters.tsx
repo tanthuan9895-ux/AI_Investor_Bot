@@ -31,8 +31,8 @@ const DIRECTIONS = ["All", "LONG", "SHORT"];
 
 export function SignalFiltersBar({ filters, onChange }: SignalFiltersProps) {
   return (
-    <div className="inline-flex items-center gap-3 rounded-lg border border-subtle bg-surface-1 h-10 px-3">
-      <span className="text-[10px] font-medium uppercase tracking-wide text-tm">
+    <div className="glass-panel inline-flex items-center gap-3 h-12 px-4">
+      <span className="text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
         Filters
       </span>
 
@@ -40,7 +40,7 @@ export function SignalFiltersBar({ filters, onChange }: SignalFiltersProps) {
         value={filters.symbol}
         onValueChange={(val) => onChange({ ...filters, symbol: val as string })}
       >
-        <SelectTrigger size="sm" className="h-8 w-28 bg-transparent border-subtle text-[13px]">
+        <SelectTrigger size="sm" className="h-8 w-28 bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]">
           <SelectValue placeholder="Symbol" />
         </SelectTrigger>
         <SelectContent>
@@ -56,7 +56,7 @@ export function SignalFiltersBar({ filters, onChange }: SignalFiltersProps) {
         value={filters.status}
         onValueChange={(val) => onChange({ ...filters, status: val as string })}
       >
-        <SelectTrigger size="sm" className="h-8 w-36 bg-transparent border-subtle text-[13px]">
+        <SelectTrigger size="sm" className="h-8 w-36 bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]">
           <SelectValue placeholder="Status" />
         </SelectTrigger>
         <SelectContent>
@@ -74,7 +74,7 @@ export function SignalFiltersBar({ filters, onChange }: SignalFiltersProps) {
           onChange({ ...filters, direction: val as string })
         }
       >
-        <SelectTrigger size="sm" className="h-8 w-24 bg-transparent border-subtle text-[13px]">
+        <SelectTrigger size="sm" className="h-8 w-24 bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]">
           <SelectValue placeholder="Direction" />
         </SelectTrigger>
         <SelectContent>

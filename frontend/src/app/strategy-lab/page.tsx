@@ -21,7 +21,7 @@ export default function StrategyLabPage() {
   const displayGateId = latestReport?.id ?? null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Strategy Lab"
         subtitle="Strategy configuration, backtesting, and quality gate validation"
@@ -40,18 +40,18 @@ export default function StrategyLabPage() {
         </TabsList>
 
         <TabsContent value="backtests">
-          <div className="flex flex-col gap-5 mt-3">
+          <div className="flex flex-col gap-6 mt-3">
             <BacktestForm />
             <BacktestTable />
           </div>
         </TabsContent>
 
         <TabsContent value="quality-gate">
-          <div className="flex flex-col gap-5 mt-3">
+          <div className="flex flex-col gap-6 mt-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="size-3.5 text-tm" />
-                <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Quality Gate Evaluation</span>
+                <ShieldCheck className="size-3.5 text-[var(--text-muted)]" />
+                <span className="label-text">Quality Gate Evaluation</span>
               </div>
               <Button
                 size="sm"
@@ -68,7 +68,7 @@ export default function StrategyLabPage() {
             </div>
 
             {evaluateMutation.isSuccess && (
-              <p className="text-[11px] text-positive">
+              <p className="text-[11px] text-[var(--profit)]">
                 Evaluation completed. Gate ID: {evaluateMutation.data.gate_id}
               </p>
             )}

@@ -12,20 +12,26 @@ const config: Config = {
     extend: {
       /* ══ Colors ══ */
       colors: {
-        /* Surfaces */
+        /* Backgrounds */
         background: "var(--background)",
         foreground: "var(--foreground)",
-        "surface-ground": "var(--surface-ground)",
-        "surface-1": "var(--surface-1)",
-        "surface-2": "var(--surface-2)",
-        "surface-3": "var(--surface-3)",
+        "bg-deepest": "var(--bg-deepest)",
+        "bg-base": "var(--bg-base)",
+        "bg-raised": "var(--bg-raised)",
+        "bg-elevated": "var(--bg-elevated)",
+
+        /* Glass */
+        "glass-bg": "var(--glass-bg)",
+        "glass-bg-strong": "var(--glass-bg-strong)",
+        "glass-border": "var(--glass-border)",
+        "glass-border-hover": "var(--glass-border-hover)",
 
         /* Borders */
         border: "var(--border)",
         "border-subtle": "var(--border-subtle)",
         "border-default": "var(--border-default)",
         "border-strong": "var(--border-strong)",
-        "border-focus": "var(--border-focus)",
+        "border-glow": "var(--border-glow)",
         input: "var(--input)",
         ring: "var(--ring)",
 
@@ -35,34 +41,43 @@ const config: Config = {
         tt: "var(--text-tertiary)",
         tm: "var(--text-muted)",
 
-        /* Brand */
-        primary: {
-          DEFAULT: "var(--primary)",
-          hover: "var(--primary-hover)",
-          muted: "var(--primary-muted)",
-          foreground: "var(--primary-foreground)",
+        /* Brand / AI accent */
+        "accent-violet": {
+          DEFAULT: "var(--accent-violet)",
+          bright: "var(--accent-violet-bright)",
+          muted: "var(--accent-violet-muted)",
+          glow: "var(--accent-violet-glow)",
         },
+        "accent-blue": {
+          DEFAULT: "var(--accent-blue)",
+          muted: "var(--accent-blue-muted)",
+        },
+        "accent-cyan": {
+          DEFAULT: "var(--accent-cyan)",
+          muted: "var(--accent-cyan-muted)",
+        },
+        "accent-teal": "var(--accent-teal)",
 
-        /* AI accent */
-        ai: {
-          DEFAULT: "var(--accent-ai)",
-          muted: "var(--accent-ai-muted)",
+        /* Financial */
+        profit: {
+          DEFAULT: "var(--profit)",
+          muted: "var(--profit-muted)",
         },
-
-        /* Semantic */
-        positive: {
-          DEFAULT: "var(--positive)",
-          muted: "var(--positive-muted)",
-        },
-        negative: {
-          DEFAULT: "var(--negative)",
-          muted: "var(--negative-muted)",
+        loss: {
+          DEFAULT: "var(--loss)",
+          muted: "var(--loss-muted)",
         },
         caution: {
           DEFAULT: "var(--caution)",
           muted: "var(--caution-muted)",
         },
         neutral: "var(--neutral)",
+
+        /* Primary (shadcn) */
+        primary: {
+          DEFAULT: "var(--primary)",
+          foreground: "var(--primary-foreground)",
+        },
 
         /* Destructive (shadcn) */
         destructive: {
@@ -103,12 +118,13 @@ const config: Config = {
 
         /* Chart colors */
         chart: {
-          blue: "var(--chart-blue)",
           violet: "var(--chart-violet)",
-          emerald: "var(--chart-emerald)",
-          amber: "var(--chart-amber)",
-          rose: "var(--chart-rose)",
+          blue: "var(--chart-blue)",
           cyan: "var(--chart-cyan)",
+          teal: "var(--chart-teal)",
+          profit: "var(--chart-profit)",
+          loss: "var(--chart-loss)",
+          amber: "var(--chart-amber)",
           "candle-up": "var(--chart-candle-up)",
           "candle-down": "var(--chart-candle-down)",
           volume: "var(--chart-volume)",
@@ -128,7 +144,7 @@ const config: Config = {
         ],
       },
 
-      /* ══ Font Sizes (8-step scale) ══ */
+      /* ══ Font Sizes (professional scale) ══ */
       fontSize: {
         /* Display — hero numbers, page titles */
         display: [
@@ -145,7 +161,7 @@ const config: Config = {
           "1.125rem",
           { lineHeight: "1.5rem", fontWeight: "500", letterSpacing: "-0.01em" },
         ],
-        /* Body — standard reading text (at 13px base) */
+        /* Body — standard reading text (at 14px base) */
         body: ["1rem", { lineHeight: "1.5rem" }],
         /* Body small — dense UI */
         "body-sm": ["0.875rem", { lineHeight: "1.25rem" }],
@@ -166,14 +182,14 @@ const config: Config = {
       /* ══ Spacing ══ */
       spacing: {
         "sidebar-width": "240px",
-        "sidebar-collapsed": "52px",
-        "header-height": "48px",
+        "sidebar-collapsed": "56px",
+        "header-height": "56px",
       },
 
       /* ══ Border Radius ══ */
       borderRadius: {
         sm: "var(--radius-sm)",
-        md: "var(--radius-md)",
+        md: "var(--radius)",
         lg: "var(--radius-lg)",
         xl: "var(--radius-xl)",
       },
@@ -183,10 +199,10 @@ const config: Config = {
         sm: "var(--shadow-sm)",
         md: "var(--shadow-md)",
         lg: "var(--shadow-lg)",
-        "glow-blue": "var(--shadow-glow-blue)",
+        glass: "var(--glass-shadow)",
         "glow-violet": "var(--shadow-glow-violet)",
-        "glow-positive": "0 0 20px rgba(16, 185, 129, 0.15)",
-        "glow-negative": "0 0 20px rgba(239, 68, 68, 0.15)",
+        "glow-blue": "var(--shadow-glow-blue)",
+        "glow-profit": "var(--shadow-glow-profit)",
       },
 
       /* ══ Keyframes ══ */
@@ -196,11 +212,11 @@ const config: Config = {
           to: { opacity: "1" },
         },
         slideUp: {
-          from: { opacity: "0", transform: "translateY(6px)" },
+          from: { opacity: "0", transform: "translateY(8px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
         slideDown: {
-          from: { opacity: "0", transform: "translateY(-6px)" },
+          from: { opacity: "0", transform: "translateY(-8px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
         shimmer: {
@@ -215,6 +231,10 @@ const config: Config = {
           from: { opacity: "0", transform: "scale(0.95)" },
           to: { opacity: "1", transform: "scale(1)" },
         },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-4px)" },
+        },
       },
 
       /* ══ Animations ══ */
@@ -225,13 +245,14 @@ const config: Config = {
         shimmer: "shimmer 2s linear infinite",
         "pulse-soft": "pulse-soft 3s ease-in-out infinite",
         scaleIn: "scaleIn 200ms ease-out",
+        float: "float 3s ease-in-out infinite",
       },
 
       /* ══ Transition Durations ══ */
       transitionDuration: {
         fast: "100ms",
-        default: "150ms",
-        slow: "250ms",
+        default: "200ms",
+        slow: "300ms",
       },
     },
   },

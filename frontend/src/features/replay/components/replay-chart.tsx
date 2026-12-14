@@ -38,8 +38,8 @@ function toVolumeData(candles: ReplayCandle[]): HistogramData[] {
     value: c.volume,
     color:
       c.close >= c.open
-        ? "rgba(16, 185, 129, 0.3)"
-        : "rgba(239, 68, 68, 0.3)",
+        ? "rgba(53, 212, 154, 0.3)"
+        : "rgba(255, 100, 124, 0.3)",
   }));
 }
 
@@ -47,29 +47,29 @@ function toVolumeData(candles: ReplayCandle[]): HistogramData[] {
 // Chart configuration shared between both charts
 // ---------------------------------------------------------------------------
 
-const CHART_BG = "#0B1020";
+const CHART_BG = "#080B18";
 const CHART_BG_HINDSIGHT = "#0D0820";
 
 function createBaseChartOptions(bg: string) {
   return {
     layout: {
       background: { color: bg },
-      textColor: "#9CA3AF",
+      textColor: "#747D9A",
       fontSize: 11,
     },
     grid: {
-      vertLines: { color: "rgba(255, 255, 255, 0.04)" },
-      horzLines: { color: "rgba(255, 255, 255, 0.04)" },
+      vertLines: { color: "rgba(163, 169, 194, 0.06)" },
+      horzLines: { color: "rgba(163, 169, 194, 0.06)" },
     },
     crosshair: {
-      vertLine: { color: "rgba(255, 255, 255, 0.1)" },
-      horzLine: { color: "rgba(255, 255, 255, 0.1)" },
+      vertLine: { color: "rgba(128, 87, 245, 0.2)" },
+      horzLine: { color: "rgba(128, 87, 245, 0.2)" },
     },
     rightPriceScale: {
-      borderColor: "rgba(255, 255, 255, 0.1)",
+      borderColor: "rgba(163, 169, 194, 0.08)",
     },
     timeScale: {
-      borderColor: "rgba(255, 255, 255, 0.1)",
+      borderColor: "rgba(163, 169, 194, 0.08)",
       timeVisible: true,
       secondsVisible: false,
     },
@@ -77,12 +77,12 @@ function createBaseChartOptions(bg: string) {
 }
 
 const CANDLE_COLORS = {
-  upColor: "#10B981",
-  downColor: "#EF4444",
-  borderUpColor: "#10B981",
-  borderDownColor: "#EF4444",
-  wickUpColor: "#10B981",
-  wickDownColor: "#EF4444",
+  upColor: "#35D49A",
+  downColor: "#FF647C",
+  borderUpColor: "#35D49A",
+  borderDownColor: "#FF647C",
+  wickUpColor: "#35D49A",
+  wickDownColor: "#FF647C",
 };
 
 // ---------------------------------------------------------------------------
@@ -133,7 +133,7 @@ function ChartSection({
       const entryPrice = actualEntry ?? tradePlan.entry_price;
       candleSeries.createPriceLine({
         price: entryPrice,
-        color: "#3B82F6",
+        color: "#4C8DFF",
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
@@ -141,7 +141,7 @@ function ChartSection({
       });
       candleSeries.createPriceLine({
         price: tradePlan.stop_loss,
-        color: "#EF4444",
+        color: "#FF647C",
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
@@ -149,7 +149,7 @@ function ChartSection({
       });
       candleSeries.createPriceLine({
         price: tradePlan.take_profit,
-        color: "#10B981",
+        color: "#35D49A",
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
@@ -204,7 +204,7 @@ export function ReplayChart({
   if (!hasSignalCandles && !hasSubsequent) {
     return (
       <div className={className}>
-        <div className="rounded-lg bg-surface-1 p-4">
+        <div className="glass-panel p-5">
           <EmptyState
             icon={BarChart3}
             title="No candle data"
@@ -219,11 +219,11 @@ export function ReplayChart({
     <div className={className}>
       {/* Part 1: At Signal Time */}
       {hasSignalCandles && (
-        <div className="rounded-lg bg-surface-1 overflow-hidden">
-          <div className="px-4 pt-4 pb-2">
-            <h3 className="text-[14px] font-medium text-tp">
+        <div className="glass-panel overflow-hidden">
+          <div className="px-5 pt-5 pb-2">
+            <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
               At Signal Time
-              <span className="ml-2 text-[12px] font-normal text-ts">
+              <span className="ml-2 text-[12px] font-normal text-[var(--text-secondary)]">
                 Point-in-time candles &middot; {candlesAtSignal.length} bars
               </span>
             </h3>
@@ -242,28 +242,28 @@ export function ReplayChart({
 
       {/* Visual divider -- HINDSIGHT BOUNDARY */}
       {hasSignalCandles && hasSubsequent && (
-        <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-caution/30" />
-          <span className="shrink-0 rounded-md bg-caution-muted px-3 py-1 text-[11px] font-medium text-caution">
+        <div className="my-6 flex items-center gap-3">
+          <div className="h-px flex-1 bg-[var(--caution)]/30" />
+          <span className="shrink-0 rounded-lg bg-[var(--caution-muted)] px-3 py-1 text-[11px] font-medium text-[var(--caution)]">
             HINDSIGHT BOUNDARY
           </span>
-          <div className="h-px flex-1 bg-caution/30" />
+          <div className="h-px flex-1 bg-[var(--caution)]/30" />
         </div>
       )}
 
       {/* Part 2: Subsequent Price */}
       {hasSubsequent && (
-        <div className="rounded-lg bg-surface-1 overflow-hidden border border-caution/20">
-          <div className="px-4 pt-4 pb-2">
+        <div className="glass-panel overflow-hidden border-[var(--caution)]/20">
+          <div className="px-5 pt-5 pb-2">
             <div className="flex items-center gap-2">
-              <h3 className="text-[14px] font-medium text-tp">
+              <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
                 Subsequent Price Evolution
               </h3>
-              <span className="rounded-md bg-caution-muted px-2 py-0.5 text-[10px] font-medium text-caution">
+              <span className="rounded-md bg-[var(--caution-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--caution)]">
                 HINDSIGHT ONLY
               </span>
             </div>
-            <p className="text-[11px] text-caution mt-0.5">
+            <p className="text-[11px] text-[var(--caution)] mt-0.5">
               This data was NOT available at decision time
             </p>
           </div>

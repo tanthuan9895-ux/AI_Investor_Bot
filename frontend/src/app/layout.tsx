@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "AI Investor Bot",
-  description: "Institutional-grade AI crypto trading platform",
+  description: "AI-powered crypto trading platform with real-time analytics",
 };
 
 export default function RootLayout({
@@ -33,9 +33,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="font-sans antialiased">
-        <Providers>
-          <AppShell>{children}</AppShell>
-        </Providers>
+        <div className="ambient-bg" aria-hidden="true" />
+        <div className="relative z-[1]">
+          <Providers>
+            <AppShell>{children}</AppShell>
+          </Providers>
+        </div>
       </body>
     </html>
   );

@@ -71,22 +71,22 @@ export default function SignalDetailPage({ params }: { params: { id: string } })
           />
 
           {signal.setup_description && (
-            <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-2">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+            <div className="glass-panel p-6 space-y-2">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Setup Description
               </span>
-              <p className="text-[13px] text-ts leading-relaxed">
+              <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
                 {signal.setup_description}
               </p>
             </div>
           )}
 
           {signal.trend_1d && (
-            <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-2">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+            <div className="glass-panel p-6 space-y-2">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Trend Context (1D)
               </span>
-              <p className="text-[13px] text-ts">
+              <p className="text-[13px] text-[var(--text-secondary)]">
                 {signal.trend_1d}
               </p>
             </div>
@@ -99,8 +99,8 @@ export default function SignalDetailPage({ params }: { params: { id: string } })
 
           {/* Approval Actions */}
           {actionable && (
-            <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+            <div className="glass-panel p-6 space-y-3">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Actions
               </span>
               <div className="flex gap-2">
@@ -122,15 +122,15 @@ export default function SignalDetailPage({ params }: { params: { id: string } })
 
           {/* Approved info */}
           {signal.approval_status === "APPROVED" && (
-            <div className="rounded-lg border border-positive/20 bg-positive-muted p-4 space-y-1.5">
+            <div className="glass-panel border-[var(--profit)]/20 bg-[var(--profit-muted)] p-4 space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="size-3.5 text-positive" />
-                <span className="text-[13px] font-medium text-positive">
+                <CheckCircle2 className="size-3.5 text-[var(--profit)]" />
+                <span className="text-[13px] font-medium text-[var(--profit)]">
                   Approved
                 </span>
               </div>
               {signal.approved_at && (
-                <p className="text-[11px] text-ts">
+                <p className="text-[11px] text-[var(--text-secondary)]">
                   Approved at {formatDateTime(signal.approved_at)}
                 </p>
               )}
@@ -139,15 +139,15 @@ export default function SignalDetailPage({ params }: { params: { id: string } })
 
           {/* Rejected info */}
           {signal.approval_status === "REJECTED" && (
-            <div className="rounded-lg border border-negative/20 bg-negative-muted p-4 space-y-1.5">
+            <div className="glass-panel border-[var(--loss)]/20 bg-[var(--loss-muted)] p-4 space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <XCircle className="size-3.5 text-negative" />
-                <span className="text-[13px] font-medium text-negative">
+                <XCircle className="size-3.5 text-[var(--loss)]" />
+                <span className="text-[13px] font-medium text-[var(--loss)]">
                   Rejected
                 </span>
               </div>
               {signal.rejection_reason && (
-                <p className="text-[13px] text-ts">
+                <p className="text-[13px] text-[var(--text-secondary)]">
                   {signal.rejection_reason}
                 </p>
               )}
@@ -155,24 +155,24 @@ export default function SignalDetailPage({ params }: { params: { id: string } })
           )}
 
           {/* Timestamps */}
-          <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+          <div className="glass-panel p-6 space-y-3">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Timestamps
             </span>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <span className="text-[11px] uppercase tracking-wide text-tt">
+                <span className="text-[11px] uppercase tracking-wide text-[var(--text-tertiary)]">
                   Created
                 </span>
-                <p className="font-mono text-[13px] tabular-nums text-tp">
+                <p className="font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                   {formatDateTime(signal.created_at)}
                 </p>
               </div>
               <div>
-                <span className="text-[11px] uppercase tracking-wide text-tt">
+                <span className="text-[11px] uppercase tracking-wide text-[var(--text-tertiary)]">
                   Expires
                 </span>
-                <p className="font-mono text-[13px] tabular-nums text-tp">
+                <p className="font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                   {formatDateTime(signal.expires_at)}
                 </p>
               </div>

@@ -40,19 +40,19 @@ export function EquityChart() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+      <div className="glass-panel p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
           Equity Curve
         </span>
-        <Skeleton className="h-56 w-full" />
+        <Skeleton className="h-56 w-full rounded-md" />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+      <div className="glass-panel p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
           Equity Curve
         </span>
         <ErrorState
@@ -65,8 +65,8 @@ export function EquityChart() {
 
   if (chartData.length === 0) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+      <div className="glass-panel p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
           Equity Curve
         </span>
         <EmptyState
@@ -82,19 +82,19 @@ export function EquityChart() {
   const maxY = Math.max(startingEquity, ...allEquities) * 1.02;
 
   const strokeColor = isAbove
-    ? "var(--primary)"
-    : "var(--negative)";
+    ? "var(--chart-profit)"
+    : "var(--chart-loss)";
   const fillColor = isAbove
-    ? "var(--primary)"
-    : "var(--negative)";
+    ? "var(--chart-profit)"
+    : "var(--chart-loss)";
 
   return (
-    <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
+    <div className="glass-panel p-5 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
           Equity Curve
         </span>
-        <span className="text-[10px] uppercase tracking-wide text-tm">
+        <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
           Paper Trading -- Simulated
         </span>
       </div>
@@ -135,11 +135,13 @@ export function EquityChart() {
             ]}
             labelFormatter={(label) => `${label}`}
             contentStyle={{
-              backgroundColor: "var(--surface-2)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: "6px",
+              backgroundColor: "var(--bg-elevated)",
+              border: "1px solid var(--glass-border)",
+              borderRadius: "var(--radius-lg)",
               fontSize: "11px",
               fontFamily: "var(--font-mono)",
+              color: "var(--text-primary)",
+              boxShadow: "var(--glass-shadow)",
             }}
           />
           <ReferenceLine

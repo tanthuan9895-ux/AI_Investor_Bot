@@ -14,12 +14,12 @@ function StatusDot({ ok }: { ok: boolean | undefined }) {
   return (
     <span
       className={cn(
-        "inline-block size-2 shrink-0 rounded-full",
+        "status-dot shrink-0",
         ok === undefined
-          ? "bg-tm"
+          ? "bg-[var(--text-muted)]"
           : ok
-            ? "bg-positive animate-pulse-soft"
-            : "bg-negative"
+            ? "bg-[var(--profit)] text-[var(--profit)]"
+            : "bg-[var(--loss)] text-[var(--loss)]"
       )}
     />
   );
@@ -36,9 +36,9 @@ export function SystemHealthSummary({
 
   const rows: { label: string; ok: boolean | undefined; status: string }[] = [
     {
-      label: "API",
+      label: "API Server",
       ok: apiOk,
-      status: apiOk === undefined ? "--" : apiOk ? "Healthy" : "Down",
+      status: apiOk === undefined ? "--" : apiOk ? "Connected" : "Down",
     },
     {
       label: "Database",
@@ -46,7 +46,7 @@ export function SystemHealthSummary({
       status: dbOk === undefined ? "--" : dbOk ? "Healthy" : "Down",
     },
     {
-      label: "Data",
+      label: "Data Pipeline",
       ok: dataFresh,
       status:
         dataFresh === undefined ? "--" : dataFresh ? "Fresh" : "Stale",
@@ -54,54 +54,55 @@ export function SystemHealthSummary({
   ];
 
   return (
-    <div className="bg-surface-1 border border-subtle rounded-lg p-4">
-      <span className="text-[11px] font-medium uppercase tracking-wider text-tt block mb-3">
-        SYSTEM STATUS
-      </span>
+    <div className="glass-panel p-5 h-full flex flex-col">
+      <span className="label-text block mb-4">System Connections</span>
 
       {loading ? (
-        <div className="space-y-2">
+        <div className="space-y-3 flex-1">
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className={cn(
-                "h-7 rounded-sm bg-surface-2/50",
-                "bg-[length:200%_100%] animate-shimmer",
-                "bg-gradient-to-r from-surface-2/50 via-surface-3/50 to-surface-2/50"
-              )}
+              className="h-8 rounded-md bg-[var(--bg-raised)] animate-pulse-soft"
             />
           ))}
         </div>
       ) : (
-        <div className="space-y-1">
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              className="flex items-center justify-between h-7"
-            >
-              <div className="flex items-center gap-2.5">
-                <StatusDot ok={row.ok} />
-                <span className="text-caption text-ts">
-                  {row.label}
-                </span>
-              </div>
-              <span
+        <div className="flex-1 flex flex-col justify-between">
+          <div className="space-y-1">
+            {rows.map((row) => (
+              <div
+                key={row.label}
                 className={cn(
-                  "text-[11px] font-mono font-medium tabular-nums",
-                  row.ok === undefined
-                    ? "text-tm"
-                    : row.ok
-                      ? "text-positive"
-                      : "text-negative"
+                  "flex items-center justify-between h-9 px-3 rounded-lg",
+                  "transition-colors duration-200",
+                  "hover:bg-[var(--glass-highlight)]"
                 )}
               >
-                {row.status}
-              </span>
-            </div>
-          ))}
+                <div className="flex items-center gap-3">
+                  <StatusDot ok={row.ok} />
+                  <span className="text-body-sm text-[var(--text-secondary)]">
+                    {row.label}
+                  </span>
+                </div>
+                <span
+                  className={cn(
+                    "text-[12px] font-mono font-medium tabular-nums",
+                    row.ok === undefined
+                      ? "text-[var(--text-muted)]"
+                      : row.ok
+                        ? "text-[var(--profit)]"
+                        : "text-[var(--loss)]"
+                  )}
+                >
+                  {row.status}
+                </span>
+              </div>
+            ))}
+          </div>
 
-          <div className="border-t border-subtle mt-3 pt-3">
-            <span className="text-[11px] text-tm">
+          {/* Footer */}
+          <div className="border-t border-[var(--border-subtle)] mt-4 pt-3">
+            <span className="text-[11px] text-[var(--text-muted)] font-mono">
               Last check:{" "}
               {health ? formatRelativeTime(health.timestamp) : "--"}
             </span>

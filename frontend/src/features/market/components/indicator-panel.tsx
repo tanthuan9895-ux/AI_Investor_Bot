@@ -15,15 +15,22 @@ interface IndicatorPanelProps {
 }
 
 function getRsiColor(rsi: number | null): string {
-  if (rsi === null) return "text-tm";
-  if (rsi >= 70) return "text-negative";
-  if (rsi <= 30) return "text-positive";
-  return "text-tp";
+  if (rsi === null) return "text-[var(--text-muted)]";
+  if (rsi >= 70) return "text-[var(--loss)]";
+  if (rsi <= 30) return "text-[var(--profit)]";
+  return "text-[var(--text-primary)]";
+}
+
+function getRsiLabel(rsi: number | null): string | null {
+  if (rsi === null) return null;
+  if (rsi >= 70) return "Overbought";
+  if (rsi <= 30) return "Oversold";
+  return "Neutral";
 }
 
 function getMacdColor(histogram: number | null): string {
-  if (histogram === null) return "text-tm";
-  return histogram >= 0 ? "text-positive" : "text-negative";
+  if (histogram === null) return "text-[var(--text-muted)]";
+  return histogram >= 0 ? "text-[var(--profit)]" : "text-[var(--loss)]";
 }
 
 function MacdBar({ value }: { value: number | null }) {
@@ -31,18 +38,33 @@ function MacdBar({ value }: { value: number | null }) {
   const isPositive = value >= 0;
   const maxWidth = 48;
   const absVal = Math.abs(value);
-  // Clamp to a reasonable width — normalize loosely
   const width = Math.min(maxWidth, Math.max(4, absVal * 4));
 
   return (
-    <div className="flex items-center gap-1.5 mt-0.5">
+    <div className="flex items-center gap-1.5 mt-1">
       <div
         className={cn(
-          "h-2 rounded-sm",
-          isPositive ? "bg-positive/60" : "bg-negative/60"
+          "h-2.5 rounded-sm",
+          isPositive ? "bg-[var(--profit)]" : "bg-[var(--loss)]"
         )}
-        style={{ width: `${width}px` }}
+        style={{ width: `${width}px`, opacity: 0.6 }}
       />
+    </div>
+  );
+}
+
+/* Individual indicator cell */
+function IndicatorCell({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="p-3 rounded-lg bg-[var(--bg-deepest)]/40">
+      <span className="label-text block mb-2">{label}</span>
+      {children}
     </div>
   );
 }
@@ -59,12 +81,7 @@ export function IndicatorPanel({
 
   if (!indicator) {
     return (
-      <div
-        className={cn(
-          "bg-surface-1 border border-subtle rounded-lg p-4",
-          className
-        )}
-      >
+      <div className={cn("glass-panel p-5", className)}>
         <EmptyState
           icon={Activity}
           title="No indicator data"
@@ -74,49 +91,40 @@ export function IndicatorPanel({
     );
   }
 
+  const rsiLabel = getRsiLabel(indicator.rsi_14);
+
   return (
-    <div
-      className={cn(
-        "bg-surface-1 border border-subtle rounded-lg p-4",
-        className
-      )}
-    >
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+    <div className={cn("glass-panel p-5", className)}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {/* EMA */}
-        <div>
-          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
-            EMA
-          </span>
-          <div className="space-y-0.5">
+        <IndicatorCell label="EMA">
+          <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-tm">20</span>
-              <span className="font-mono text-caption text-tp tabular-nums">
+              <span className="text-[10px] text-[var(--text-muted)]">20</span>
+              <span className="font-mono text-caption text-[var(--text-primary)] tabular-nums">
                 {formatPrice(indicator.ema_20)}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-tm">50</span>
-              <span className="font-mono text-caption text-tp tabular-nums">
+              <span className="text-[10px] text-[var(--text-muted)]">50</span>
+              <span className="font-mono text-caption text-[var(--text-primary)] tabular-nums">
                 {formatPrice(indicator.ema_50)}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-tm">200</span>
-              <span className="font-mono text-caption text-tp tabular-nums">
+              <span className="text-[10px] text-[var(--text-muted)]">200</span>
+              <span className="font-mono text-caption text-[var(--text-primary)] tabular-nums">
                 {formatPrice(indicator.ema_200)}
               </span>
             </div>
           </div>
-        </div>
+        </IndicatorCell>
 
         {/* RSI */}
-        <div>
-          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
-            RSI (14)
-          </span>
+        <IndicatorCell label="RSI (14)">
           <span
             className={cn(
-              "font-mono text-caption font-medium tabular-nums",
+              "font-mono text-fin-value tabular-nums block",
               getRsiColor(indicator.rsi_14)
             )}
           >
@@ -124,35 +132,43 @@ export function IndicatorPanel({
               ? formatNumber(indicator.rsi_14, 1)
               : "--"}
           </span>
-        </div>
+          {rsiLabel && (
+            <span
+              className={cn(
+                "text-[10px] font-medium mt-1 block",
+                getRsiColor(indicator.rsi_14)
+              )}
+              style={{ opacity: 0.7 }}
+            >
+              {rsiLabel}
+            </span>
+          )}
+        </IndicatorCell>
 
         {/* MACD */}
-        <div>
-          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
-            MACD
-          </span>
-          <div className="space-y-0.5">
+        <IndicatorCell label="MACD">
+          <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-tm">Line</span>
-              <span className="font-mono text-caption text-tp tabular-nums">
+              <span className="text-[10px] text-[var(--text-muted)]">Line</span>
+              <span className="font-mono text-caption text-[var(--text-primary)] tabular-nums">
                 {indicator.macd_line !== null
                   ? formatNumber(indicator.macd_line, 2)
                   : "--"}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-tm">Sig</span>
-              <span className="font-mono text-caption text-tp tabular-nums">
+              <span className="text-[10px] text-[var(--text-muted)]">Sig</span>
+              <span className="font-mono text-caption text-[var(--text-primary)] tabular-nums">
                 {indicator.macd_signal !== null
                   ? formatNumber(indicator.macd_signal, 2)
                   : "--"}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-tm">Hist</span>
+              <span className="text-[10px] text-[var(--text-muted)]">Hist</span>
               <span
                 className={cn(
-                  "font-mono text-caption font-medium tabular-nums",
+                  "font-mono text-caption font-semibold tabular-nums",
                   getMacdColor(indicator.macd_histogram)
                 )}
               >
@@ -163,52 +179,49 @@ export function IndicatorPanel({
             </div>
             <MacdBar value={indicator.macd_histogram} />
           </div>
-        </div>
+        </IndicatorCell>
 
         {/* ATR */}
-        <div>
-          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
-            ATR (14)
-          </span>
-          <div className="space-y-0.5">
+        <IndicatorCell label="ATR (14)">
+          <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-tm">Val</span>
-              <span className="font-mono text-caption text-tp tabular-nums">
+              <span className="text-[10px] text-[var(--text-muted)]">Val</span>
+              <span className="font-mono text-caption text-[var(--text-primary)] tabular-nums">
                 {formatPrice(indicator.atr_14)}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-tm">%</span>
-              <span className="font-mono text-caption text-tp tabular-nums">
+              <span className="text-[10px] text-[var(--text-muted)]">%</span>
+              <span className="font-mono text-caption text-[var(--text-primary)] tabular-nums">
                 {indicator.atr_percent !== null
                   ? `${formatNumber(indicator.atr_percent, 2)}%`
                   : "--"}
               </span>
             </div>
           </div>
-        </div>
+        </IndicatorCell>
 
         {/* Volume */}
-        <div>
-          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
-            VOLUME
-          </span>
+        <IndicatorCell label="Volume">
           <span
             className={cn(
-              "font-mono text-caption font-medium tabular-nums",
+              "font-mono text-fin-value tabular-nums block",
               indicator.volume_ratio !== null && indicator.volume_ratio >= 1.5
-                ? "text-positive"
+                ? "text-[var(--profit)]"
                 : indicator.volume_ratio !== null &&
                     indicator.volume_ratio <= 0.5
-                  ? "text-negative"
-                  : "text-tp"
+                  ? "text-[var(--loss)]"
+                  : "text-[var(--text-primary)]"
             )}
           >
             {indicator.volume_ratio !== null
               ? `${formatNumber(indicator.volume_ratio, 2)}x`
               : "--"}
           </span>
-        </div>
+          <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
+            vs 20-bar avg
+          </span>
+        </IndicatorCell>
       </div>
     </div>
   );

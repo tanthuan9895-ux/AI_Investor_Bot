@@ -50,6 +50,7 @@ interface NavItem {
   label: string;
   icon: LucideIcon;
   href: string;
+  badge?: string;
 }
 
 interface NavGroup {
@@ -66,20 +67,15 @@ interface ExpandableGroup {
 function isExpandable(
   entry: NavItem | ExpandableGroup,
 ): entry is ExpandableGroup {
-  return "items" in entry;
+  return "items" in entry && Array.isArray((entry as ExpandableGroup).items);
 }
 
 const navigation: NavGroup[] = [
   {
-    groupLabel: "OVERVIEW",
+    groupLabel: "GENERAL",
     items: [
       { label: "Dashboard", icon: LayoutDashboard, href: "/" },
       { label: "Monthly Analytics", icon: CalendarDays, href: "/analytics" },
-    ],
-  },
-  {
-    groupLabel: "MARKETS",
-    items: [
       { label: "Market Intelligence", icon: BarChart3, href: "/market" },
     ],
   },
@@ -95,10 +91,10 @@ const navigation: NavGroup[] = [
   {
     groupLabel: "AI ENGINE",
     items: [
-      { label: "Learning", icon: Brain, href: "/learning" },
+      { label: "Learning", icon: Brain, href: "/learning", badge: "AI" },
       { label: "Reports", icon: FileText, href: "/learning/reports" },
-      { label: "Patterns", icon: Search, href: "/learning/patterns" },
-      { label: "Insights", icon: Lightbulb, href: "/learning/insights" },
+      { label: "Patterns", icon: Search, href: "/learning/patterns", badge: "AI" },
+      { label: "Insights", icon: Lightbulb, href: "/learning/insights", badge: "AI" },
       { label: "Proposals", icon: FlaskConical, href: "/learning/proposals" },
     ],
   },
@@ -111,6 +107,7 @@ const navigation: NavGroup[] = [
         label: "Experiments",
         icon: TestTube2,
         href: "/strategy-lab/experiments",
+        badge: "BETA",
       },
       { label: "Backtests", icon: History, href: "/strategy-lab/backtests" },
       {
@@ -121,11 +118,13 @@ const navigation: NavGroup[] = [
     ],
   },
   {
-    groupLabel: "REPLAY",
-    items: [{ label: "Decision Replay", icon: Play, href: "/replay" }],
+    groupLabel: "TOOLS",
+    items: [
+      { label: "Decision Replay", icon: Play, href: "/replay" },
+    ],
   },
   {
-    groupLabel: "SYSTEM",
+    groupLabel: "SUPPORT",
     items: [
       { label: "Health", icon: Activity, href: "/system/health" },
       { label: "Data Sources", icon: Database, href: "/system/data-sources" },
@@ -160,20 +159,22 @@ function CollapsedNavItem({
           <Link
             href={item.href}
             className={cn(
-              "relative flex h-9 w-10 items-center justify-center rounded transition-colors duration-150",
+              "relative flex h-9 w-10 items-center justify-center rounded-md transition-all duration-150",
               active
-                ? "bg-primary-muted text-tp"
-                : "text-ts hover:bg-surface-1/50 hover:text-tp",
+                ? "bg-[var(--accent-violet-muted)] text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)]",
             )}
           />
         }
       >
         <Icon className="size-[18px]" strokeWidth={1.5} />
         {active && (
-          <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-primary" />
+          <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[var(--accent-violet)]" />
         )}
       </TooltipTrigger>
-      <TooltipContent side="right">{item.label}</TooltipContent>
+      <TooltipContent side="right" className="glass-panel-strong text-[var(--text-primary)] text-[12px]">
+        {item.label}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -192,17 +193,29 @@ function NavLink({
     <Link
       href={item.href}
       className={cn(
-        "relative flex h-9 items-center gap-2.5 rounded px-3 text-[13px] transition-colors duration-150",
+        "relative flex h-10 items-center gap-3 rounded-md px-3 text-[13px] transition-all duration-150",
         active
-          ? "bg-primary-muted text-tp font-medium"
-          : "text-ts hover:bg-surface-1/50 hover:text-tp",
+          ? "bg-[var(--accent-violet-muted)] text-[var(--text-primary)] font-medium"
+          : "text-[var(--text-secondary)] hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)]",
       )}
     >
       {active && (
-        <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-primary" />
+        <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[var(--accent-violet)]" />
       )}
       <Icon className="size-[18px] shrink-0" strokeWidth={1.5} />
       <span className="truncate">{item.label}</span>
+      {item.badge && (
+        <span
+          className={cn(
+            "ml-auto text-[9px] font-bold uppercase tracking-wider rounded px-1.5 py-0.5",
+            item.badge === "AI"
+              ? "bg-[var(--accent-violet-muted)] text-[var(--accent-violet)]"
+              : "bg-[var(--accent-cyan-muted)] text-[var(--accent-cyan)]",
+          )}
+        >
+          {item.badge}
+        </span>
+      )}
     </Link>
   );
 }
@@ -221,35 +234,45 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
 
   return (
     <TooltipProvider>
-      <div className="flex h-full flex-col bg-sidebar">
+      <div className="flex h-full flex-col bg-[var(--sidebar-bg)]">
         {/* ── Brand Area ── */}
         <div
           className={cn(
-            "flex shrink-0 items-center border-b border-subtle",
+            "flex shrink-0 items-center border-b border-[var(--border-subtle)]",
             collapsed
-              ? "h-header-height flex-col justify-center gap-1"
-              : "h-header-height gap-2.5 px-4",
+              ? "h-[56px] flex-col justify-center gap-1.5"
+              : "h-[56px] gap-3 px-4",
           )}
         >
           {collapsed ? (
-            <>
-              <span className="text-[15px] font-bold text-primary">Q</span>
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent-violet)] to-[var(--accent-blue)]">
+                <span className="text-[13px] font-bold text-white">AI</span>
+              </div>
               <span
-                className="size-1.5 rounded-full bg-caution"
+                className="size-1.5 rounded-full bg-[var(--caution)] animate-pulse-soft"
                 title="Paper Trading"
               />
-            </>
+            </div>
           ) : (
-            <div className="flex flex-col">
-              <div className="flex items-center gap-2">
-                <span className="text-[15px] font-bold text-primary">Q</span>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ts">
-                  QUANTUM
+            <div className="flex items-center gap-3">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-[var(--accent-violet)] to-[var(--accent-blue)]">
+                <span className="text-[13px] font-bold text-white">AI</span>
+              </div>
+              <div className="flex flex-col">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-[14px] font-semibold text-[var(--text-primary)]">
+                    AI Investor
+                  </span>
+                  <span className="text-[12px] text-[var(--text-muted)]">
+                    Bot
+                  </span>
+                </div>
+                <span className="mt-0.5 inline-flex w-fit items-center gap-1.5 rounded bg-[var(--caution-muted)] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[var(--caution)]">
+                  <span className="size-1.5 rounded-full bg-[var(--caution)] animate-pulse-soft" />
+                  PAPER
                 </span>
               </div>
-              <span className="mt-1 inline-flex w-fit items-center bg-caution-muted text-caution text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded">
-                PAPER TRADING
-              </span>
             </div>
           )}
         </div>
@@ -257,42 +280,42 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
         {/* ── Navigation ── */}
         <ScrollArea className="flex-1 overflow-y-auto">
           <nav className="flex flex-col py-2">
-            {navigation.map((group, groupIdx) => {
+            {navigation.map((group) => {
               const isGroupCollapsed =
                 collapsedGroups[group.groupLabel] ?? false;
 
               return (
                 <div key={group.groupLabel}>
-                  {/* Group divider (between groups, not before first) */}
-                  {groupIdx > 0 && !collapsed && (
-                    <div className="my-1 border-t border-subtle" />
-                  )}
-
                   {/* Group label */}
                   {!collapsed && (
                     <button
                       type="button"
                       onClick={() => toggleGroupCollapse(group.groupLabel)}
-                      className="flex w-full items-center justify-between px-3 py-2"
+                      className="flex w-full items-center justify-between px-3 mb-1 mt-4 first:mt-2"
                     >
-                      <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-tm">
+                      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
                         {group.groupLabel}
                       </span>
                       <ChevronDown
                         className={cn(
-                          "size-3.5 text-tm transition-transform duration-150",
+                          "size-3 text-[var(--text-muted)] transition-transform duration-150",
                           isGroupCollapsed && "-rotate-90",
                         )}
                       />
                     </button>
                   )}
 
+                  {/* Collapsed: thin divider between groups */}
+                  {collapsed && (
+                    <div className="mx-2 my-1.5 border-t border-[var(--border-subtle)]" />
+                  )}
+
                   {/* Group items */}
                   {(!isGroupCollapsed || collapsed) && (
                     <div
                       className={cn(
-                        "flex flex-col",
-                        collapsed && "items-center gap-0.5 py-1",
+                        "flex flex-col gap-0.5",
+                        collapsed && "items-center py-0.5",
                       )}
                     >
                       {group.items.map((entry) => {
@@ -338,16 +361,20 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
           </nav>
         </ScrollArea>
 
-        {/* ── Bottom status ── */}
+        {/* ── Bottom version ── */}
         <div
           className={cn(
-            "flex shrink-0 items-center border-t border-subtle",
-            collapsed ? "justify-center py-3" : "gap-2 px-3 py-3",
+            "flex shrink-0 items-center border-t border-[var(--border-subtle)]",
+            collapsed ? "justify-center py-3" : "px-4 py-3",
           )}
         >
-          <span className="size-1.5 rounded-full bg-positive" />
           {!collapsed && (
-            <span className="text-[10px] text-tt">Connected</span>
+            <span className="text-[10px] text-[var(--text-muted)]">
+              AI Investor Bot v0.1
+            </span>
+          )}
+          {collapsed && (
+            <span className="text-[9px] text-[var(--text-muted)]">v0.1</span>
           )}
         </div>
       </div>
@@ -365,8 +392,8 @@ export function AppSidebar() {
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "hidden lg:flex shrink-0 border-r border-subtle transition-[width] duration-200 ease-out",
-          sidebarCollapsed ? "w-sidebar-collapsed" : "w-sidebar-width",
+          "hidden lg:flex shrink-0 border-r border-[var(--border-subtle)] transition-[width] duration-200 ease-out",
+          sidebarCollapsed ? "w-[56px]" : "w-[240px]",
         )}
       >
         <SidebarNav collapsed={sidebarCollapsed} />
@@ -376,7 +403,7 @@ export function AppSidebar() {
       <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
         <SheetContent
           side="left"
-          className="w-sidebar-width p-0 lg:hidden backdrop-blur"
+          className="w-[240px] p-0 lg:hidden bg-[var(--sidebar-bg)] border-r border-[var(--border-subtle)]"
           showCloseButton={false}
         >
           <SheetTitle className="sr-only">Navigation</SheetTitle>

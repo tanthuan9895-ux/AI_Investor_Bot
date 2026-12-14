@@ -8,7 +8,7 @@ import { DataActionsPanel } from "@/features/system/components/data-actions-pane
 
 export default function SystemHealthPage() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="System Health"
         subtitle="Service status and monitoring"

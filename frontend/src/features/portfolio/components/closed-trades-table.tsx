@@ -87,13 +87,13 @@ export function ClosedTradesTable({
 
   if (isLoading) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+      <div className="glass-panel p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
           Closed Trades
         </span>
         <div className="space-y-px">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-11 w-full" />
+            <Skeleton key={i} className="h-12 w-full rounded-md" />
           ))}
         </div>
       </div>
@@ -102,7 +102,7 @@ export function ClosedTradesTable({
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5">
+      <div className="glass-panel p-5">
         <ErrorState
           title="Failed to load trades"
           message="Could not fetch closed trades from the API."
@@ -114,7 +114,7 @@ export function ClosedTradesTable({
 
   if (trades.length === 0) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5">
+      <div className="glass-panel p-5">
         <EmptyState
           title="No closed trades yet"
           description="Completed paper trades will appear here with full PnL details."
@@ -133,7 +133,7 @@ export function ClosedTradesTable({
     return (
       <button
         type="button"
-        className="inline-flex items-center gap-0.5 text-[11px] font-medium uppercase tracking-wider text-tt hover:text-tp transition-colors"
+        className="inline-flex items-center gap-0.5 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
         onClick={() => toggleSort(field)}
       >
         {children}
@@ -143,46 +143,46 @@ export function ClosedTradesTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-subtle bg-surface-1 overflow-hidden">
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-subtle">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+    <div className="glass-panel overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border-subtle)]">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
           Closed Trades
         </span>
-        <span className="text-[10px] uppercase tracking-wide text-tm">
+        <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
           Paper Trading -- Simulated
         </span>
       </div>
       <table className="w-full">
         <thead>
-          <tr className="bg-surface-2/50">
-            <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
+          <tr className="bg-[var(--bg-elevated)]/50">
+            <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Symbol
             </th>
-            <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
+            <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Dir
             </th>
-            <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+            <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Entry
             </th>
-            <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+            <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Exit
             </th>
-            <th className="h-10 px-4 text-right">
+            <th className="h-11 px-4 text-right">
               <SortButton field="net_pnl">Net PnL</SortButton>
             </th>
-            <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+            <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               PnL %
             </th>
-            <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+            <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               R:R
             </th>
-            <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
+            <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Exit Reason
             </th>
-            <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+            <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Hold Time
             </th>
-            <th className="h-10 px-4 text-left">
+            <th className="h-11 px-4 text-left">
               <SortButton field="entry_time">Entry Time</SortButton>
             </th>
           </tr>
@@ -191,12 +191,12 @@ export function ClosedTradesTable({
           {trades.map((trade) => (
             <tr
               key={trade.trade_uid}
-              className="h-11 border-b border-subtle last:border-0 transition-colors hover:bg-surface-2/30"
+              className="h-12 border-b border-[var(--border-subtle)] last:border-0 transition-colors hover:bg-[var(--glass-highlight)]"
             >
               <td className="px-4">
                 <Link
                   href={`/signals/${trade.signal_uid}`}
-                  className="font-mono text-[13px] font-medium text-primary underline-offset-2 hover:underline"
+                  className="font-mono text-[13px] font-medium text-[var(--accent-violet-bright)] underline-offset-2 hover:underline"
                 >
                   {trade.symbol}
                 </Link>
@@ -206,25 +206,25 @@ export function ClosedTradesTable({
                   className={cn(
                     "font-mono text-[13px] font-semibold",
                     trade.direction === "LONG"
-                      ? "text-positive"
-                      : "text-negative",
+                      ? "text-[var(--profit)]"
+                      : "text-[var(--loss)]",
                   )}
                 >
                   {trade.direction}
                 </span>
               </td>
-              <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
+              <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                 {formatPrice(trade.actual_entry)}
               </td>
-              <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
+              <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                 {formatPrice(trade.exit_price)}
               </td>
               <td className="px-4 text-right font-mono text-[13px] tabular-nums">
                 <span
                   className={cn(
                     trade.net_pnl !== null && trade.net_pnl >= 0
-                      ? "text-positive"
-                      : "text-negative",
+                      ? "text-[var(--profit)]"
+                      : "text-[var(--loss)]",
                   )}
                 >
                   {formatPnl(trade.net_pnl)}
@@ -234,27 +234,27 @@ export function ClosedTradesTable({
                 <span
                   className={cn(
                     trade.net_pnl_pct !== null && trade.net_pnl_pct >= 0
-                      ? "text-positive"
-                      : "text-negative",
+                      ? "text-[var(--profit)]"
+                      : "text-[var(--loss)]",
                   )}
                 >
                   {formatPercent(trade.net_pnl_pct)}
                 </span>
               </td>
-              <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
+              <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                 {formatRR(trade.realized_rr)}
               </td>
               <td className="px-4">
                 {trade.exit_reason ? (
                   <StatusBadge status={trade.exit_reason} size="sm" />
                 ) : (
-                  <span className="text-[13px] text-tm">--</span>
+                  <span className="text-[13px] text-[var(--text-muted)]">--</span>
                 )}
               </td>
-              <td className="px-4 text-right font-mono text-[12px] tabular-nums text-tt">
+              <td className="px-4 text-right font-mono text-[12px] tabular-nums text-[var(--text-tertiary)]">
                 {formatHoldTime(trade.hold_duration_hours)}
               </td>
-              <td className="px-4 font-mono text-[12px] text-tt">
+              <td className="px-4 font-mono text-[12px] text-[var(--text-tertiary)]">
                 {formatDateTime(trade.entry_time)}
               </td>
             </tr>

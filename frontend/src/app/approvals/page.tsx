@@ -21,10 +21,10 @@ import { CheckCircle2, XCircle, ShieldCheck } from "lucide-react";
 import type { Signal } from "@/types";
 
 function scoreColor(score: number): string {
-  if (score >= 80) return "text-positive";
-  if (score >= 60) return "text-primary";
-  if (score >= 40) return "text-caution";
-  return "text-negative";
+  if (score >= 80) return "text-[var(--profit)]";
+  if (score >= 60) return "text-[var(--accent-violet-bright)]";
+  if (score >= 40) return "text-[var(--caution)]";
+  return "text-[var(--loss)]";
 }
 
 export default function ApprovalsPage() {
@@ -58,9 +58,9 @@ export default function ApprovalsPage() {
           title="Approval Queue"
           subtitle="Pending trade proposals requiring review"
         />
-        <div className="space-y-px">
+        <div className="glass-panel p-4 space-y-px">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-11 w-full" />
+            <Skeleton key={i} className="h-12 w-full rounded-md" />
           ))}
         </div>
       </div>
@@ -86,32 +86,32 @@ export default function ApprovalsPage() {
           description="All trade proposals have been reviewed. New proposals will appear here automatically."
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-subtle bg-surface-1 overflow-hidden">
+        <div className="glass-panel overflow-hidden">
           <table className="w-full">
             <thead>
-              <tr className="bg-surface-2/50">
-                <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
+              <tr className="bg-[var(--bg-elevated)]/50">
+                <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   Symbol
                 </th>
-                <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
+                <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   Direction
                 </th>
-                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+                <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   Score
                 </th>
-                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+                <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   Entry
                 </th>
-                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+                <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   Risk
                 </th>
-                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+                <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   R:R
                 </th>
-                <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
+                <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   Age
                 </th>
-                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
+                <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   Actions
                 </th>
               </tr>
@@ -120,12 +120,12 @@ export default function ApprovalsPage() {
               {pendingProposals.map((signal) => (
                 <tr
                   key={signal.signal_uid}
-                  className="h-11 border-b border-subtle last:border-0 transition-colors hover:bg-surface-2/30"
+                  className="h-12 border-b border-[var(--border-subtle)] last:border-0 transition-colors hover:bg-[var(--glass-highlight)]"
                 >
                   <td className="px-4">
                     <Link
                       href={`/signals/${signal.signal_uid}`}
-                      className="font-mono text-[13px] font-medium text-primary hover:underline"
+                      className="font-mono text-[13px] font-medium text-[var(--accent-violet-bright)] hover:underline"
                     >
                       {signal.symbol}
                     </Link>
@@ -135,8 +135,8 @@ export default function ApprovalsPage() {
                       className={cn(
                         "font-mono text-[13px] font-semibold",
                         signal.direction === "LONG"
-                          ? "text-positive"
-                          : "text-negative",
+                          ? "text-[var(--profit)]"
+                          : "text-[var(--loss)]",
                       )}
                     >
                       {signal.direction}
@@ -152,16 +152,16 @@ export default function ApprovalsPage() {
                       {signal.score_total}
                     </span>
                   </td>
-                  <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
+                  <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                     {formatPrice(signal.entry_price)}
                   </td>
-                  <td className="px-4 text-right font-mono text-[13px] tabular-nums text-negative">
+                  <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--loss)]">
                     {formatCurrency(signal.risk_usdt)}
                   </td>
-                  <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
+                  <td className="px-4 text-right font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
                     {formatRR(signal.planned_rr)}
                   </td>
-                  <td className="px-4 font-mono text-[12px] text-tt">
+                  <td className="px-4 font-mono text-[12px] text-[var(--text-tertiary)]">
                     {formatRelativeTime(signal.created_at)}
                   </td>
                   <td className="px-4 text-right">

@@ -21,21 +21,23 @@ export function DataFreshnessIndicator({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-[11px] font-mono text-tt",
-        className
+        "inline-flex items-center gap-2 text-[11px] font-mono text-[var(--text-tertiary)]",
+        className,
       )}
     >
       <span
         className={cn(
-          "size-1.5 shrink-0 rounded-full",
-          isFresh ? "bg-positive" : "bg-caution"
+          "status-dot shrink-0",
+          isFresh ? "bg-[var(--profit)] text-[var(--profit)]" : "bg-[var(--caution)] text-[var(--caution)]",
         )}
       />
-      {label && <span>{label}</span>}
+      {label && <span className="text-[var(--text-secondary)]">{label}</span>}
       {relativeTime ? (
-        <span>{isFresh ? "Fresh" : `Stale: ${relativeTime}`}</span>
+        <span className="tabular-nums">
+          {isFresh ? "Fresh" : `Stale: ${relativeTime}`}
+        </span>
       ) : (
-        <span className="text-tm">No data</span>
+        <span className="text-[var(--text-muted)]">No data</span>
       )}
     </span>
   );

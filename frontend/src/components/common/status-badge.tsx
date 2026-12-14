@@ -11,34 +11,39 @@ interface StatusBadgeProps {
 }
 
 const STATUS_MAP: Record<string, { bg: string; text: string }> = {
-  // Green — healthy / pass / approved / fresh
-  HEALTHY: { bg: "bg-positive-muted", text: "text-positive" },
-  PASS: { bg: "bg-positive-muted", text: "text-positive" },
-  APPROVED: { bg: "bg-positive-muted", text: "text-positive" },
-  FRESH: { bg: "bg-positive-muted", text: "text-positive" },
-  // Amber — degraded / stale / warning / inconclusive / pending / watchlist
-  DEGRADED: { bg: "bg-caution-muted", text: "text-caution" },
-  STALE: { bg: "bg-caution-muted", text: "text-caution" },
-  WARNING: { bg: "bg-caution-muted", text: "text-caution" },
-  INCONCLUSIVE: { bg: "bg-caution-muted", text: "text-caution" },
-  PENDING: { bg: "bg-caution-muted", text: "text-caution" },
-  WATCHLIST: { bg: "bg-caution-muted", text: "text-caution" },
-  // Red — error / fail / rejected
-  ERROR: { bg: "bg-negative-muted", text: "text-negative" },
-  FAIL: { bg: "bg-negative-muted", text: "text-negative" },
-  REJECTED: { bg: "bg-negative-muted", text: "text-negative" },
-  // Blue — proposals
-  PROPOSAL: { bg: "bg-primary-muted", text: "text-primary" },
-  STRONG_PROPOSAL: { bg: "bg-primary-muted", text: "text-primary" },
-  TRADE_PROPOSAL: { bg: "bg-primary-muted", text: "text-primary" },
-  // AI accent — testing / learning
-  TESTING: { bg: "bg-ai-muted", text: "text-ai" },
-  LEARNING: { bg: "bg-ai-muted", text: "text-ai" },
+  // Green -- healthy / pass / approved / fresh
+  HEALTHY: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
+  PASS: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
+  APPROVED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
+  FRESH: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
+  ACTIVE: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
+  COMPLETED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
+  // Amber -- degraded / stale / warning / inconclusive / pending / watchlist
+  DEGRADED: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
+  STALE: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
+  WARNING: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
+  INCONCLUSIVE: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
+  PENDING: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
+  WATCHLIST: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
+  // Red -- error / fail / rejected
+  ERROR: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
+  FAIL: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
+  REJECTED: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
+  FAILED: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
+  // Blue -- proposals
+  PROPOSAL: { bg: "bg-[var(--accent-blue-muted)]", text: "text-[var(--accent-blue)]" },
+  STRONG_PROPOSAL: { bg: "bg-[var(--accent-blue-muted)]", text: "text-[var(--accent-blue)]" },
+  TRADE_PROPOSAL: { bg: "bg-[var(--accent-blue-muted)]", text: "text-[var(--accent-blue)]" },
+  // AI / violet -- testing / learning
+  TESTING: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
+  LEARNING: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
+  AI: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
+  BETA: { bg: "bg-[var(--accent-cyan-muted)]", text: "text-[var(--accent-cyan)]" },
 };
 
 const DEFAULT_STYLE = {
-  bg: "bg-surface-2",
-  text: "text-ts",
+  bg: "bg-[var(--glass-bg)]",
+  text: "text-[var(--text-secondary)]",
 };
 
 export function StatusBadge({ status, size = "md", className }: StatusBadgeProps) {
@@ -52,9 +57,9 @@ export function StatusBadge({ status, size = "md", className }: StatusBadgeProps
         style.bg,
         style.text,
         size === "sm"
-          ? "px-1.5 py-px text-[10px]"
-          : "px-2 py-0.5 text-[10px]",
-        className
+          ? "px-2 py-0.5 text-[10px]"
+          : "px-2.5 py-1 text-[11px]",
+        className,
       )}
     >
       {status}

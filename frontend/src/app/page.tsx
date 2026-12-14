@@ -23,14 +23,12 @@ export default function OverviewPage() {
   const freshness = useDashboardFreshness();
   const health = useDashboardHealth();
 
-  const hasError =
-    portfolio.isError &&
-    health.isError;
+  const hasError = portfolio.isError && health.isError;
 
   if (hasError) {
     return (
       <div className="flex flex-col gap-5">
-        <PageHeader title="Overview" subtitle="Paper Trading Dashboard" />
+        <PageHeader title="Dashboard" subtitle="AI Crypto Trading Overview" />
         <ErrorState
           title="Unable to connect to backend"
           message="The API server may be offline. Please check that the backend is running and try again."
@@ -46,17 +44,28 @@ export default function OverviewPage() {
     );
   }
 
-  const isInitialLoading =
-    portfolio.isLoading && health.isLoading;
+  const isInitialLoading = portfolio.isLoading && health.isLoading;
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Overview" subtitle="Paper Trading Dashboard" />
+      {/* Page Header */}
+      <PageHeader
+        title="Dashboard"
+        subtitle="AI Crypto Trading Overview"
+        actions={
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+              Paper Trading Mode
+            </span>
+            <div className="size-2 rounded-full bg-[var(--profit)] animate-pulse-soft" />
+          </div>
+        }
+      />
 
-      {/* KPI Row */}
+      {/* 3-col KPI Row */}
       <KpiRow data={portfolio.data} loading={portfolio.isLoading} />
 
-      {/* Equity Curve + System Health */}
+      {/* Large chart (col-span-2) + System Health (col-span-1) */}
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
           {isInitialLoading ? (
@@ -81,7 +90,7 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      {/* Signals + Recent Activity */}
+      {/* Bottom: 2-col Signals + Activity */}
       <div className="grid gap-5 lg:grid-cols-2">
         {isInitialLoading ? (
           <>

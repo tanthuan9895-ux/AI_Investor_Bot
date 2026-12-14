@@ -20,10 +20,10 @@ interface StatRowProps {
 function StatRow({ label, value, className }: StatRowProps) {
   return (
     <div className="flex items-center justify-between h-8">
-      <span className="text-[11px] font-medium uppercase tracking-wide text-tt">
+      <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-tertiary)]">
         {label}
       </span>
-      <span className={cn("font-mono text-[13px] font-medium tabular-nums text-tp", className)}>
+      <span className={cn("font-mono text-[13px] font-medium tabular-nums text-[var(--text-primary)]", className)}>
         {value}
       </span>
     </div>
@@ -89,13 +89,13 @@ export function PerformanceBreakdown() {
 
   if (loading) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+      <div className="glass-panel p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
           Performance Breakdown
         </span>
         <div className="space-y-1">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-7 w-full" />
+            <Skeleton key={i} className="h-7 w-full rounded-md" />
           ))}
         </div>
       </div>
@@ -104,8 +104,8 @@ export function PerformanceBreakdown() {
 
   if (!stats) {
     return (
-      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+      <div className="glass-panel p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
           Performance Breakdown
         </span>
         <EmptyState
@@ -119,26 +119,26 @@ export function PerformanceBreakdown() {
   const winRatePct = stats.winRate * 100;
 
   return (
-    <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
-      <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+    <div className="glass-panel p-5 space-y-3">
+      <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
         Performance Breakdown
       </span>
 
       {/* Win rate visual bar */}
       <div className="space-y-1.5 pb-1">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-tt">
+          <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-tertiary)]">
             Win Rate
           </span>
-          <span className="font-mono text-[13px] font-medium tabular-nums text-tp">
+          <span className="font-mono text-[13px] font-medium tabular-nums text-[var(--text-primary)]">
             {formatPercent(winRatePct, 1)}
           </span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
           <div
             className={cn(
               "h-full rounded-full transition-all",
-              winRatePct >= 50 ? "bg-positive" : "bg-negative",
+              winRatePct >= 50 ? "bg-[var(--profit)]" : "bg-[var(--loss)]",
             )}
             style={{ width: `${Math.min(winRatePct, 100)}%` }}
           />
@@ -154,7 +154,7 @@ export function PerformanceBreakdown() {
               ? "Inf"
               : stats.profitFactor.toFixed(2)
           }
-          className={stats.profitFactor >= 1 ? "text-positive" : "text-negative"}
+          className={stats.profitFactor >= 1 ? "text-[var(--profit)]" : "text-[var(--loss)]"}
         />
         <StatRow
           label="Total Trades"
@@ -163,45 +163,45 @@ export function PerformanceBreakdown() {
         <StatRow
           label="Wins"
           value={String(stats.winCount)}
-          className="text-positive"
+          className="text-[var(--profit)]"
         />
         <StatRow
           label="Losses"
           value={String(stats.lossCount)}
-          className="text-negative"
+          className="text-[var(--loss)]"
         />
         <StatRow
           label="Avg Win"
           value={formatCurrency(stats.avgWin)}
-          className="text-positive"
+          className="text-[var(--profit)]"
         />
         <StatRow
           label="Avg Loss"
           value={formatCurrency(stats.avgLoss)}
-          className="text-negative"
+          className="text-[var(--loss)]"
         />
         {stats.bestTrade !== null && (
           <StatRow
             label="Best Trade"
             value={formatPnl(stats.bestTrade)}
-            className="text-positive"
+            className="text-[var(--profit)]"
           />
         )}
         {stats.worstTrade !== null && (
           <StatRow
             label="Worst Trade"
             value={formatPnl(stats.worstTrade)}
-            className="text-negative"
+            className="text-[var(--loss)]"
           />
         )}
         <StatRow
           label="Max Consec. Losses"
           value={String(stats.maxConsecLosses)}
-          className={stats.maxConsecLosses >= 5 ? "text-negative" : undefined}
+          className={stats.maxConsecLosses >= 5 ? "text-[var(--loss)]" : undefined}
         />
       </div>
 
-      <span className="text-[10px] uppercase tracking-wide text-tm">
+      <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
         Paper Trading -- Simulated performance metrics
       </span>
     </div>

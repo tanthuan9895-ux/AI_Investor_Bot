@@ -17,14 +17,14 @@ import { useLearningRuns, useLearningRunDetail } from "../hooks/use-learning";
 import type { LearningRun } from "@/types";
 
 const RUN_TYPE_COLORS: Record<string, string> = {
-  DAILY: "text-primary",
-  WEEKLY: "text-caution",
-  MONTHLY: "text-positive",
+  DAILY: "text-[var(--accent-violet)]",
+  WEEKLY: "text-[var(--caution)]",
+  MONTHLY: "text-[var(--profit)]",
 };
 
 function RunTypeBadge({ type }: { type: string }) {
   const upper = type.toUpperCase();
-  const color = RUN_TYPE_COLORS[upper] ?? "text-tm";
+  const color = RUN_TYPE_COLORS[upper] ?? "text-[var(--text-muted)]";
   return (
     <span className={cn("font-mono text-[11px] font-medium uppercase tracking-wide", color)}>
       {upper}
@@ -33,11 +33,11 @@ function RunTypeBadge({ type }: { type: string }) {
 }
 
 function RunDuration({ started_at, completed_at }: { started_at: string; completed_at: string | null }) {
-  if (!completed_at) return <span className="text-tm">Running...</span>;
+  if (!completed_at) return <span className="text-[var(--text-muted)]">Running...</span>;
   const start = new Date(started_at).getTime();
   const end = new Date(completed_at).getTime();
   const diffMs = end - start;
-  if (diffMs < 0) return <span className="text-tm">--</span>;
+  if (diffMs < 0) return <span className="text-[var(--text-muted)]">--</span>;
   const seconds = Math.floor(diffMs / 1000);
   if (seconds < 60) return <span>{seconds}s</span>;
   const minutes = Math.floor(seconds / 60);
@@ -61,7 +61,7 @@ function ExpandedRunRow({ runId }: { runId: number }) {
   if (isError || !data) {
     return (
       <tr>
-        <td colSpan={11} className="px-3 py-2 text-[13px] text-ts">
+        <td colSpan={11} className="px-3 py-2 text-[13px] text-[var(--text-secondary)]">
           Failed to load run details.
         </td>
       </tr>
@@ -70,24 +70,24 @@ function ExpandedRunRow({ runId }: { runId: number }) {
 
   return (
     <tr>
-      <td colSpan={11} className="bg-surface-ground px-4 py-3">
-        <div className="space-y-2">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-tm">
+      <td colSpan={11} className="bg-[var(--bg-deepest)] px-4 py-4">
+        <div className="space-y-3">
+          <span className="label-text">
             Report Summary
           </span>
           {data.report_summary ? (
-            <pre className="max-h-56 overflow-auto rounded-md border border-subtle bg-surface-ground p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-tt">
+            <pre className="max-h-56 overflow-auto rounded-lg bg-[var(--bg-deepest)] border border-[var(--border-subtle)] p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-[var(--text-tertiary)]">
               {data.report_summary}
             </pre>
           ) : (
-            <p className="text-[13px] text-ts">No report summary available.</p>
+            <p className="text-[13px] text-[var(--text-secondary)]">No report summary available.</p>
           )}
           {data.error_message && (
             <>
-              <span className="text-[11px] font-medium uppercase tracking-wider text-negative">
+              <span className="label-text text-[var(--loss)]">
                 Error
               </span>
-              <pre className="max-h-28 overflow-auto rounded-md border border-negative/20 bg-negative-muted p-3 font-mono text-[12px] text-negative whitespace-pre-wrap">
+              <pre className="max-h-28 overflow-auto rounded-lg border border-[var(--loss)]/20 bg-[var(--loss-muted)] p-4 font-mono text-[12px] text-[var(--loss)] whitespace-pre-wrap">
                 {data.error_message}
               </pre>
             </>
@@ -110,44 +110,44 @@ function RunRow({
   return (
     <>
       <tr
-        className="cursor-pointer border-b border-subtle/50 transition-colors hover:bg-surface-2/30 h-11"
+        className="cursor-pointer border-b border-[var(--border-subtle)] transition-colors hover:bg-[var(--glass-highlight)] h-12"
         onClick={onToggle}
       >
-        <td className="px-2 py-0 w-6">
+        <td className="px-3 py-0 w-6">
           {isExpanded ? (
-            <ChevronDown className="size-3.5 text-tt" />
+            <ChevronDown className="size-3.5 text-[var(--text-tertiary)]" />
           ) : (
-            <ChevronRight className="size-3.5 text-tt" />
+            <ChevronRight className="size-3.5 text-[var(--text-tertiary)]" />
           )}
         </td>
-        <td className="px-2 py-0 font-mono text-[11px] text-tm">
+        <td className="px-3 py-0 font-mono text-[11px] text-[var(--text-muted)]">
           #{run.id}
         </td>
-        <td className="px-2 py-0">
+        <td className="px-3 py-0">
           <RunTypeBadge type={run.run_type} />
         </td>
-        <td className="px-2 py-0">
+        <td className="px-3 py-0">
           <StatusBadge status={run.status} size="sm" />
         </td>
-        <td className="px-2 py-0 text-right font-mono text-[13px] text-tp">
+        <td className="px-3 py-0 text-right font-mono text-[13px] text-[var(--text-primary)]">
           {formatNumber(run.total_trades)}
         </td>
-        <td className="px-2 py-0 text-right font-mono text-[13px] text-tp">
+        <td className="px-3 py-0 text-right font-mono text-[13px] text-[var(--text-primary)]">
           {formatPercent(run.win_rate)}
         </td>
-        <td className="px-2 py-0 text-right font-mono text-[13px] text-tp">
+        <td className="px-3 py-0 text-right font-mono text-[13px] text-[var(--text-primary)]">
           {formatNumber(run.profit_factor, 2)}
         </td>
-        <td className="px-2 py-0 text-right font-mono text-[13px] text-tp">
+        <td className="px-3 py-0 text-right font-mono text-[13px] text-[var(--text-primary)]">
           {formatRR(run.expectancy_r)}
         </td>
-        <td className="px-2 py-0 text-center font-mono text-[13px] text-tp">
+        <td className="px-3 py-0 text-center font-mono text-[13px] text-[var(--text-primary)]">
           {formatNumber(run.insights_generated)}
         </td>
-        <td className="px-2 py-0 text-center font-mono text-[13px] text-tp">
+        <td className="px-3 py-0 text-center font-mono text-[13px] text-[var(--text-primary)]">
           {formatNumber(run.proposals_generated)}
         </td>
-        <td className="px-2 py-0 text-right text-[11px] text-tm">
+        <td className="px-3 py-0 text-right text-[11px] text-[var(--text-muted)]">
           <div>{formatRelativeTime(run.started_at)}</div>
           <div className="font-mono">
             <RunDuration started_at={run.started_at} completed_at={run.completed_at} />
@@ -169,14 +169,14 @@ export function LearningRunTable() {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg bg-surface-1 p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <FileText className="size-3.5 text-tm" />
-          <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Learning Runs</span>
+      <div className="glass-panel p-5">
+        <div className="flex items-center gap-2 mb-4">
+          <FileText className="size-3.5 text-[var(--text-muted)]" />
+          <span className="label-text">Learning Runs</span>
         </div>
         <div className="space-y-1">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-11 w-full" />
+            <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
       </div>
@@ -196,26 +196,26 @@ export function LearningRunTable() {
   }
 
   return (
-    <div className="rounded-lg bg-surface-1 p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <FileText className="size-3.5 text-tm" />
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Learning Runs</span>
+    <div className="glass-panel p-5">
+      <div className="flex items-center gap-2 mb-4">
+        <FileText className="size-3.5 text-[var(--text-muted)]" />
+        <span className="label-text">Learning Runs</span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-subtle bg-surface-2/50">
-              <th className="w-6 px-2 py-2" />
-              <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-tm">ID</th>
-              <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-tm">Type</th>
-              <th className="px-2 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-tm">Status</th>
-              <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">Trades</th>
-              <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">Win%</th>
-              <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">PF</th>
-              <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">Exp.</th>
-              <th className="px-2 py-2 text-center text-[11px] font-medium uppercase tracking-wider text-tm">Ins.</th>
-              <th className="px-2 py-2 text-center text-[11px] font-medium uppercase tracking-wider text-tm">Prop.</th>
-              <th className="px-2 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-tm">Started</th>
+            <tr className="bg-[var(--bg-elevated)]/50 h-11">
+              <th className="w-6 px-3 py-2" />
+              <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">ID</th>
+              <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Type</th>
+              <th className="px-3 py-2 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Status</th>
+              <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Trades</th>
+              <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Win%</th>
+              <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">PF</th>
+              <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Exp.</th>
+              <th className="px-3 py-2 text-center text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Ins.</th>
+              <th className="px-3 py-2 text-center text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Prop.</th>
+              <th className="px-3 py-2 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Started</th>
             </tr>
           </thead>
           <tbody>

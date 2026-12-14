@@ -22,13 +22,13 @@ export default function ReplayPage() {
   const signals = data?.signals ?? [];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Decision Replay"
         subtitle="Reconstruct historical signal decisions"
         actions={
           <div className="relative w-56">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-tm" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
             <Input
               placeholder="Filter by symbol..."
               value={symbolFilter}
@@ -39,7 +39,7 @@ export default function ReplayPage() {
         }
       />
 
-      <div className="rounded-lg bg-surface-1 p-4">
+      <div className="glass-panel p-5">
         {isLoading && <SkeletonTable rows={8} cols={8} />}
 
         {isError && (

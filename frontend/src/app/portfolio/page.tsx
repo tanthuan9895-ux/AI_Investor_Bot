@@ -19,7 +19,7 @@ export default function PortfolioPage() {
       <PortfolioSummary />
 
       <Tabs defaultValue="open">
-        <TabsList className="h-9">
+        <TabsList className="h-9 bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-lg">
           <TabsTrigger value="open" className="text-[13px] px-3 py-1.5">
             Open Positions
           </TabsTrigger>

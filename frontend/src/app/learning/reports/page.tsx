@@ -5,7 +5,7 @@ import { LearningRunTable } from "@/features/learning/components/learning-run-ta
 
 export default function LearningReportsPage() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Learning Reports"
         subtitle="Daily, weekly, and monthly analysis runs"

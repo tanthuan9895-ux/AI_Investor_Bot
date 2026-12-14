@@ -40,9 +40,9 @@ export function FrequencyChart({ data, loading }: FrequencyChartProps) {
     : [];
 
   return (
-    <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-4">
-      <span className="text-[11px] font-medium uppercase tracking-wider text-tt">Trading Frequency Analysis</span>
-      <p className="text-[11px] text-tm">Trade volume and signal generation over time</p>
+    <div className="glass-panel p-5 space-y-4">
+      <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Trading Frequency Analysis</span>
+      <p className="text-[11px] text-[var(--text-muted)]">Trade volume and signal generation over time</p>
 
       {/* Summary stats */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -57,12 +57,12 @@ export function FrequencyChart({ data, loading }: FrequencyChartProps) {
           },
         ].map((stat) =>
           loading ? (
-            <Skeleton key={stat.label} className="h-14" />
+            <Skeleton key={stat.label} className="h-14 rounded-lg" />
           ) : (
-            <div key={stat.label} className="rounded-md border border-subtle bg-surface-2/50 px-3 py-2">
-              <span className="text-[10px] font-medium uppercase tracking-wider text-tt">{stat.label}</span>
-              <p className="font-mono text-[15px] font-semibold tabular-nums mt-1 text-tp">{stat.value}</p>
-              {stat.sub && <span className="text-[10px] text-tm">{stat.sub}</span>}
+            <div key={stat.label} className="glass-kpi !p-3">
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">{stat.label}</span>
+              <p className="font-mono text-[15px] font-semibold tabular-nums mt-1 text-[var(--text-primary)]">{stat.value}</p>
+              {stat.sub && <span className="text-[10px] text-[var(--text-muted)]">{stat.sub}</span>}
             </div>
           ),
         )}
@@ -70,13 +70,13 @@ export function FrequencyChart({ data, loading }: FrequencyChartProps) {
 
       {/* Bar chart */}
       {loading ? (
-        <Skeleton className="h-56 w-full" />
+        <Skeleton className="h-56 w-full rounded-lg" />
       ) : sortedChartData.length === 0 ? (
         <div className="flex h-48 items-center justify-center">
-          <span className="text-[13px] text-tm">No frequency data available yet.</span>
+          <span className="text-[13px] text-[var(--text-muted)]">No frequency data available yet.</span>
         </div>
       ) : (
-        <div className="rounded-md bg-surface-ground p-3">
+        <div className="rounded-lg bg-[var(--bg-deepest)] p-3">
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={sortedChartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
@@ -95,11 +95,13 @@ export function FrequencyChart({ data, loading }: FrequencyChartProps) {
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "var(--surface-2)",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: "6px",
+                  backgroundColor: "var(--bg-elevated)",
+                  border: "1px solid var(--glass-border)",
+                  borderRadius: "var(--radius-lg)",
                   fontSize: "11px",
                   fontFamily: "var(--font-mono)",
+                  color: "var(--text-primary)",
+                  boxShadow: "var(--glass-shadow)",
                 }}
               />
               <Legend wrapperStyle={{ fontSize: "10px", paddingTop: "4px" }} />
@@ -110,29 +112,29 @@ export function FrequencyChart({ data, loading }: FrequencyChartProps) {
         </div>
       )}
 
-      <p className="text-[10px] italic text-tm">
+      <p className="text-[10px] italic text-[var(--text-muted)]">
         Low trade frequency is normal. Never lower quality thresholds to increase frequency.
       </p>
 
       {/* By-symbol breakdown */}
       {!loading && symbolEntries.length > 0 && (
         <div className="space-y-2">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-tt">Frequency by Symbol</span>
-          <div className="overflow-x-auto rounded-lg border border-subtle overflow-hidden">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Frequency by Symbol</span>
+          <div className="overflow-x-auto rounded-lg border border-[var(--glass-border)] overflow-hidden">
             <table className="w-full">
               <thead>
-                <tr className="bg-surface-2/50">
-                  <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">Symbol</th>
-                  <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">Total</th>
-                  <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">Avg / Mo</th>
+                <tr className="bg-[var(--bg-elevated)]/50">
+                  <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Symbol</th>
+                  <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Total</th>
+                  <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Avg / Mo</th>
                 </tr>
               </thead>
               <tbody>
                 {symbolEntries.map(([symbol, freq]) => (
-                  <tr key={symbol} className="h-11 border-b border-subtle last:border-0 transition-colors hover:bg-surface-2/30">
-                    <td className="px-4 font-mono text-[13px] font-medium text-tp">{symbol}</td>
-                    <td className="px-4 font-mono text-[13px] tabular-nums text-right text-tp">{formatNumber(freq.total_trades)}</td>
-                    <td className="px-4 font-mono text-[13px] tabular-nums text-right text-tp">{formatNumber(freq.avg_per_month, 1)}</td>
+                  <tr key={symbol} className="h-12 border-b border-[var(--border-subtle)] last:border-0 transition-colors hover:bg-[var(--glass-highlight)]">
+                    <td className="px-4 font-mono text-[13px] font-medium text-[var(--text-primary)]">{symbol}</td>
+                    <td className="px-4 font-mono text-[13px] tabular-nums text-right text-[var(--text-primary)]">{formatNumber(freq.total_trades)}</td>
+                    <td className="px-4 font-mono text-[13px] tabular-nums text-right text-[var(--text-primary)]">{formatNumber(freq.avg_per_month, 1)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -143,7 +145,7 @@ export function FrequencyChart({ data, loading }: FrequencyChartProps) {
 
       {/* API note */}
       {!loading && data?.note && (
-        <p className="rounded-md bg-surface-2/50 px-3 py-2 text-[10px] text-tm italic">{data.note}</p>
+        <p className="rounded-lg bg-[var(--bg-elevated)] px-3 py-2 text-[10px] text-[var(--text-muted)] italic">{data.note}</p>
       )}
     </div>
   );

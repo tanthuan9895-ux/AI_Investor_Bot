@@ -37,7 +37,7 @@ export function MarketControls({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 bg-surface-1 border border-subtle rounded-lg h-10 px-3",
+        "glass-panel flex items-center gap-3 h-12 px-4",
         className
       )}
     >
@@ -48,10 +48,10 @@ export function MarketControls({
             key={s.id}
             onClick={() => onSymbolChange(s.id)}
             className={cn(
-              "rounded-md px-3 py-1.5 text-[11px] font-medium transition-colors duration-fast",
+              "rounded-lg px-3.5 py-1.5 text-[12px] font-medium transition-all duration-200",
               symbol === s.id
-                ? "bg-primary text-white"
-                : "text-tt hover:text-tp hover:bg-surface-2"
+                ? "bg-[var(--accent-violet)] text-white shadow-[0_0_12px_var(--accent-violet-glow)]"
+                : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--glass-highlight)]"
             )}
           >
             {s.label}
@@ -60,7 +60,7 @@ export function MarketControls({
       </div>
 
       {/* Divider */}
-      <div className="w-px h-4 bg-border-subtle" />
+      <div className="w-px h-5 bg-[var(--border-subtle)]" />
 
       {/* Timeframe selector */}
       <div className="flex items-center gap-1">
@@ -69,10 +69,10 @@ export function MarketControls({
             key={t.id}
             onClick={() => onTimeframeChange(t.id)}
             className={cn(
-              "rounded-md px-3 py-1.5 text-[11px] font-medium transition-colors duration-fast",
+              "rounded-lg px-3.5 py-1.5 text-[12px] font-medium transition-all duration-200",
               timeframe === t.id
-                ? "bg-primary text-white"
-                : "text-tt hover:text-tp hover:bg-surface-2"
+                ? "bg-[var(--accent-violet)] text-white shadow-[0_0_12px_var(--accent-violet-glow)]"
+                : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--glass-highlight)]"
             )}
           >
             {t.label}

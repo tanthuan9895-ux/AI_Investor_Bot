@@ -15,11 +15,11 @@ import { useApproveProposal, useRejectProposal } from "../hooks/use-learning";
 import type { StrategyProposal } from "@/types";
 
 const CHANGE_TYPE_COLORS: Record<string, string> = {
-  FILTER: "text-primary",
-  THRESHOLD: "text-caution",
-  WEIGHT: "text-ai",
-  PARAMETER: "text-positive",
-  NEW_RULE: "text-positive",
+  FILTER: "text-[var(--accent-blue)]",
+  THRESHOLD: "text-[var(--caution)]",
+  WEIGHT: "text-[var(--accent-violet)]",
+  PARAMETER: "text-[var(--profit)]",
+  NEW_RULE: "text-[var(--profit)]",
 };
 
 function ApproveDialog({
@@ -44,19 +44,19 @@ function ApproveDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-sm rounded-lg bg-surface-1 p-5 border border-default shadow-lg">
-        <h3 className="text-[14px] font-medium text-tp">Approve for Testing</h3>
+      <div className="glass-panel-strong w-full max-w-sm p-5">
+        <h3 className="text-[14px] font-medium text-[var(--text-primary)]">Approve for Testing</h3>
 
-        <div className="mt-3 flex items-start gap-2 rounded-md border border-caution/30 bg-caution-muted px-3 py-2">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-caution" />
-          <p className="text-[12px] leading-relaxed text-caution">
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-[var(--caution)]/30 bg-[var(--caution-muted)] px-3 py-2">
+          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-[var(--caution)]" />
+          <p className="text-[12px] leading-relaxed text-[var(--caution)]">
             Approving starts shadow testing. It does <strong>NOT</strong> deploy
             to the active strategy.
           </p>
         </div>
 
         <div className="mt-3">
-          <label htmlFor="approve-note" className="text-[11px] text-tm">
+          <label htmlFor="approve-note" className="label-text">
             Note (optional)
           </label>
           <Input
@@ -104,10 +104,10 @@ function RejectDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-sm rounded-lg bg-surface-1 p-5 border border-default shadow-lg">
-        <h3 className="text-[14px] font-medium text-tp">Reject Proposal</h3>
+      <div className="glass-panel-strong w-full max-w-sm p-5">
+        <h3 className="text-[14px] font-medium text-[var(--text-primary)]">Reject Proposal</h3>
         <div className="mt-3">
-          <label htmlFor="reject-note" className="text-[11px] text-tm">
+          <label htmlFor="reject-note" className="label-text">
             Note (optional)
           </label>
           <Input
@@ -137,23 +137,23 @@ export function ProposalCard({ proposal }: { proposal: StrategyProposal }) {
 
   const isPending = proposal.status.toUpperCase() === "PENDING";
   const isReviewed = proposal.reviewed_by !== null;
-  const changeTypeColor = CHANGE_TYPE_COLORS[proposal.change_type.toUpperCase()] ?? "text-tm";
+  const changeTypeColor = CHANGE_TYPE_COLORS[proposal.change_type.toUpperCase()] ?? "text-[var(--text-muted)]";
   const statusUpper = proposal.status.toUpperCase();
 
   return (
     <>
-      <div className="flex flex-col rounded-lg bg-surface-1 border-l-2 border-l-ai">
-        <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="glass-panel flex flex-col border-l-2 border-l-[var(--accent-violet)]">
+        <div className="flex flex-1 flex-col gap-2.5 p-5">
           {/* Status + change type badges */}
           <div className="flex flex-wrap items-center gap-2">
             <span className={cn(
               "text-[11px] font-medium uppercase tracking-wider",
-              statusUpper === "PENDING" ? "text-caution" :
-              statusUpper === "TESTING" ? "text-primary" :
-              statusUpper === "APPROVED" ? "text-positive" :
-              statusUpper === "REJECTED" ? "text-negative" :
-              statusUpper === "PROMOTED" ? "text-positive" :
-              "text-tm"
+              statusUpper === "PENDING" ? "text-[var(--caution)]" :
+              statusUpper === "TESTING" ? "text-[var(--accent-violet)]" :
+              statusUpper === "APPROVED" ? "text-[var(--profit)]" :
+              statusUpper === "REJECTED" ? "text-[var(--loss)]" :
+              statusUpper === "PROMOTED" ? "text-[var(--profit)]" :
+              "text-[var(--text-muted)]"
             )}>
               {statusUpper}
             </span>
@@ -163,42 +163,42 @@ export function ProposalCard({ proposal }: { proposal: StrategyProposal }) {
           </div>
 
           {/* Title */}
-          <h3 className="text-[14px] font-medium text-tp leading-snug">{proposal.title}</h3>
+          <h3 className="text-[14px] font-medium text-[var(--text-primary)] leading-snug">{proposal.title}</h3>
 
           {/* Description */}
-          <p className="text-[13px] text-ts leading-relaxed">{proposal.description}</p>
+          <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">{proposal.description}</p>
 
           {/* Rationale */}
-          <div className="rounded-md bg-surface-ground border border-subtle p-3">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Rationale</span>
-            <p className="text-[13px] text-tt leading-relaxed mt-1">{proposal.rationale}</p>
+          <div className="rounded-lg bg-[var(--bg-deepest)] border border-[var(--border-subtle)] p-4">
+            <span className="label-text">Rationale</span>
+            <p className="text-[13px] text-[var(--text-tertiary)] leading-relaxed mt-1">{proposal.rationale}</p>
           </div>
 
           {/* Proposed change */}
           {proposal.proposed_change && (
             <div>
-              <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Proposed Change</span>
-              <pre className="mt-1 max-h-28 overflow-auto rounded-md bg-surface-ground border border-subtle p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-tt">
+              <span className="label-text">Proposed Change</span>
+              <pre className="mt-1.5 max-h-28 overflow-auto rounded-lg bg-[var(--bg-deepest)] border border-[var(--border-subtle)] p-4 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-[var(--text-tertiary)]">
                 {proposal.proposed_change}
               </pre>
             </div>
           )}
 
           {/* Sample size */}
-          <span className="font-mono text-[11px] text-tm">
+          <span className="font-mono text-[11px] text-[var(--text-muted)]">
             n={formatNumber(proposal.sample_size)}
           </span>
 
           {/* Review info */}
           {isReviewed && (
-            <div className="rounded-md bg-surface-ground border border-subtle px-3 py-2 flex items-center gap-2 text-[11px] text-tm">
+            <div className="rounded-lg bg-[var(--bg-deepest)] border border-[var(--border-subtle)] px-4 py-2.5 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
               {statusUpper === "APPROVED" || statusUpper === "TESTING" ? (
-                <CheckCircle2 className="size-3 text-positive" />
+                <CheckCircle2 className="size-3 text-[var(--profit)]" />
               ) : (
-                <XCircle className="size-3 text-negative" />
+                <XCircle className="size-3 text-[var(--loss)]" />
               )}
               <span>
-                Reviewed by <strong className="text-tp">{proposal.reviewed_by}</strong>
+                Reviewed by <strong className="text-[var(--text-primary)]">{proposal.reviewed_by}</strong>
               </span>
               {proposal.reviewed_at && (
                 <span>on {formatDateTime(proposal.reviewed_at)}</span>
@@ -212,7 +212,7 @@ export function ProposalCard({ proposal }: { proposal: StrategyProposal }) {
 
         {/* Actions for PENDING */}
         {isPending && (
-          <div className="border-t border-subtle/50 px-4 py-3 flex flex-col gap-2">
+          <div className="border-t border-[var(--border-subtle)] px-5 py-3 flex flex-col gap-2">
             <div className="flex gap-2">
               <Button size="sm" className="flex-1 h-7 text-[13px]" onClick={() => setShowApprove(true)}>
                 <FlaskConical className="size-3" />
@@ -223,7 +223,7 @@ export function ProposalCard({ proposal }: { proposal: StrategyProposal }) {
                 Reject
               </Button>
             </div>
-            <p className="text-[11px] text-tm italic">
+            <p className="text-[11px] text-[var(--text-muted)] italic">
               Approve ≠ Deploy. Shadow testing only. No live trades affected.
             </p>
           </div>

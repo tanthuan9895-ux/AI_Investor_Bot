@@ -6,7 +6,7 @@ import { BacktestTable } from "@/features/strategies/components/backtest-table";
 
 export default function BacktestsPage() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <PageHeader
         title="Backtests"
         subtitle="Historical validation and walk-forward analysis"

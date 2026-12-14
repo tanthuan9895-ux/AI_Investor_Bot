@@ -21,11 +21,13 @@ export function PageHeader({
       )}
     >
       <div>
-        <h1 className="text-page-title font-semibold text-tp tracking-tight">
+        <h1 className="text-page-title font-semibold text-[var(--text-primary)] tracking-tight">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-[13px] text-ts mt-0.5">{subtitle}</p>
+          <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
+            {subtitle}
+          </p>
         )}
       </div>
       {actions && (

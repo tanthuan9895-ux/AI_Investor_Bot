@@ -45,35 +45,45 @@ export function CandlestickChart({
 
     const chart = createChart(containerRef.current, {
       layout: {
-        background: { color: "#060910" },
-        textColor: "rgba(148,163,184,0.5)",
+        background: { color: "#080B18" },
+        textColor: "rgba(116, 125, 154, 0.7)",
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: "rgba(148,163,184,0.06)" },
-        horzLines: { color: "rgba(148,163,184,0.06)" },
+        vertLines: { color: "rgba(163, 169, 194, 0.06)" },
+        horzLines: { color: "rgba(163, 169, 194, 0.06)" },
       },
       crosshair: {
-        vertLine: { color: "rgba(148,163,184,0.3)", width: 1, style: 2 },
-        horzLine: { color: "rgba(148,163,184,0.3)", width: 1, style: 2 },
+        vertLine: {
+          color: "rgba(128, 87, 245, 0.4)",
+          width: 1,
+          style: 2,
+          labelBackgroundColor: "#8057F5",
+        },
+        horzLine: {
+          color: "rgba(128, 87, 245, 0.4)",
+          width: 1,
+          style: 2,
+          labelBackgroundColor: "#8057F5",
+        },
       },
       rightPriceScale: {
-        borderColor: "rgba(148,163,184,0.06)",
+        borderColor: "rgba(163, 169, 194, 0.06)",
       },
       timeScale: {
-        borderColor: "rgba(148,163,184,0.06)",
+        borderColor: "rgba(163, 169, 194, 0.06)",
         timeVisible: true,
         secondsVisible: false,
       },
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "#10B981",
-      downColor: "#EF4444",
-      borderUpColor: "#10B981",
-      borderDownColor: "#EF4444",
-      wickUpColor: "#10B981",
-      wickDownColor: "#EF4444",
+      upColor: "#35D49A",
+      downColor: "#FF647C",
+      borderUpColor: "#35D49A",
+      borderDownColor: "#FF647C",
+      wickUpColor: "#35D49A",
+      wickDownColor: "#FF647C",
     });
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
@@ -127,8 +137,8 @@ export function CandlestickChart({
       value: c.volume,
       color:
         c.close >= c.open
-          ? "rgba(16, 185, 129, 0.15)"
-          : "rgba(239, 68, 68, 0.15)",
+          ? "rgba(53, 212, 154, 0.18)"
+          : "rgba(255, 100, 124, 0.18)",
     }));
 
     candleSeriesRef.current.setData(candleData);
@@ -143,10 +153,7 @@ export function CandlestickChart({
   if (!candles || candles.length === 0) {
     return (
       <div
-        className={cn(
-          "bg-surface-1 border border-subtle rounded-lg p-4",
-          className
-        )}
+        className={cn("glass-panel p-5", className)}
       >
         <EmptyState
           icon={BarChart3}
@@ -160,16 +167,27 @@ export function CandlestickChart({
   return (
     <div
       className={cn(
-        "bg-surface-1 border border-subtle rounded-lg overflow-hidden",
+        "glass-panel overflow-hidden",
         className
       )}
     >
-      <div className="px-4 pt-3 pb-2">
-        <span className="text-[11px] font-mono text-tt">
-          {symbol} &middot; {candles.length} candles
-        </span>
+      {/* Header bar */}
+      <div className="flex items-center justify-between px-5 pt-4 pb-3">
+        <div className="flex items-center gap-3">
+          <span className="text-body-sm font-semibold text-[var(--text-primary)]">
+            {symbol}
+          </span>
+          <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+            {candles.length} candles
+          </span>
+        </div>
       </div>
-      <div ref={containerRef} style={{ width: "100%", height: 420 }} />
+
+      {/* Chart container */}
+      <div
+        ref={containerRef}
+        style={{ width: "100%", height: 450 }}
+      />
     </div>
   );
 }

@@ -20,15 +20,15 @@ export default function TradesPage() {
       />
 
       {/* Inline filter bar */}
-      <div className="inline-flex items-center gap-3 rounded-lg border border-subtle bg-surface-1 h-10 px-3">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-tm">
+      <div className="glass-panel inline-flex items-center gap-3 h-12 px-4">
+        <span className="text-[10px] font-medium uppercase tracking-wide text-[var(--text-muted)]">
           Filters
         </span>
         <Input
           placeholder="Symbol..."
           value={symbolFilter}
           onChange={(e) => setSymbolFilter(e.target.value)}
-          className="h-8 w-36 bg-transparent border-subtle text-[13px]"
+          className="h-8 w-36 bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]"
         />
         <div className="flex items-center gap-px">
           <Button

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -46,9 +47,9 @@ const THRESHOLDS = {
 // ---------- Overall Status Badge -- THE HERO COMPONENT ----------
 function OverallStatusBadge({ status }: { status: "PASS" | "FAIL" | "INCONCLUSIVE" }) {
   const styles = {
-    PASS: "bg-positive-muted text-positive border-positive/20",
-    FAIL: "bg-negative-muted text-negative border-negative/20",
-    INCONCLUSIVE: "bg-caution-muted text-caution border-caution/20",
+    PASS: "bg-[var(--profit-muted)] text-[var(--profit)] border-[var(--profit)]/20 glow-profit",
+    FAIL: "bg-[var(--loss-muted)] text-[var(--loss)] border-[var(--loss)]/20",
+    INCONCLUSIVE: "bg-[var(--caution-muted)] text-[var(--caution)] border-[var(--caution)]/20",
   };
   const icons = {
     PASS: ShieldCheck,
@@ -62,10 +63,10 @@ function OverallStatusBadge({ status }: { status: "PASS" | "FAIL" | "INCONCLUSIV
   };
   const Icon = icons[status];
   return (
-    <div className={cn("flex items-center justify-center gap-3 rounded-lg border px-5 py-3", styles[status])}>
+    <div className={cn("flex items-center justify-center gap-3 rounded-lg border px-5 py-4", styles[status])}>
       <Icon className="size-7" />
       <div>
-        <span className="text-[20px] font-bold">{status}</span>
+        <span className="text-[24px] font-bold">{status}</span>
         <p className="text-[12px] opacity-80">{descriptions[status]}</p>
       </div>
     </div>
@@ -75,10 +76,10 @@ function OverallStatusBadge({ status }: { status: "PASS" | "FAIL" | "INCONCLUSIV
 // ---------- Check Status Icon ----------
 function CheckIcon({ status }: { status: string }) {
   const upper = status.toUpperCase();
-  if (upper === "PASS") return <CheckCircle2 className="size-3.5 text-positive" />;
-  if (upper === "FAIL") return <XCircle className="size-3.5 text-negative" />;
-  if (upper === "SKIP") return <MinusCircle className="size-3.5 text-tm" />;
-  return <HelpCircle className="size-3.5 text-caution" />;
+  if (upper === "PASS") return <CheckCircle2 className="size-3.5 text-[var(--profit)]" />;
+  if (upper === "FAIL") return <XCircle className="size-3.5 text-[var(--loss)]" />;
+  if (upper === "SKIP") return <MinusCircle className="size-3.5 text-[var(--text-muted)]" />;
+  return <HelpCircle className="size-3.5 text-[var(--caution)]" />;
 }
 
 // ---------- Metric Row in dense table format ----------
@@ -98,21 +99,21 @@ function MetricRow({
   invertComparison?: boolean;
 }) {
   return (
-    <tr className="border-b border-subtle/30 last:border-0 h-7">
+    <tr className="border-b border-[var(--border-subtle)]/30 last:border-0 h-7">
       <td className="py-0 pr-2">
         <div className="flex items-center gap-1.5">
-          {passed ? <CheckCircle2 className="size-3 text-positive" /> : <XCircle className="size-3 text-negative" />}
-          <span className="text-[11px] text-ts">{label}</span>
+          {passed ? <CheckCircle2 className="size-3 text-[var(--profit)]" /> : <XCircle className="size-3 text-[var(--loss)]" />}
+          <span className="text-[11px] text-[var(--text-secondary)]">{label}</span>
         </div>
       </td>
-      <td className={cn("py-0 pr-2 text-right font-mono text-[12px] font-semibold", passed ? "text-tp" : "text-negative")}>
+      <td className={cn("py-0 pr-2 text-right font-mono text-[12px] font-semibold", passed ? "text-[var(--text-primary)]" : "text-[var(--loss)]")}>
         {actual}{unit ?? ""}
       </td>
-      <td className="py-0 pr-2 text-right font-mono text-[12px] text-tm">
+      <td className="py-0 pr-2 text-right font-mono text-[12px] text-[var(--text-muted)]">
         {invertComparison ? "<=" : ">="} {threshold}{unit ?? ""}
       </td>
       <td className="py-0 w-5 text-center">
-        {passed ? <CheckCircle2 className="size-3 text-positive inline" /> : <XCircle className="size-3 text-negative inline" />}
+        {passed ? <CheckCircle2 className="size-3 text-[var(--profit)] inline" /> : <XCircle className="size-3 text-[var(--loss)] inline" />}
       </td>
     </tr>
   );
@@ -154,9 +155,9 @@ function ReviewDialog({
   }
 
   const decisions = [
-    { value: "CONTINUE_PAPER", label: "Continue Paper", desc: "Keep paper trading, gather more data", color: "border-caution/40 bg-caution-muted hover:bg-caution-muted/80", activeColor: "border-caution bg-caution-muted" },
-    { value: "CONSIDER_LIVE", label: "Consider Live", desc: "Flag for live trading review (manual step)", color: "border-positive/40 bg-positive-muted hover:bg-positive-muted/80", activeColor: "border-positive bg-positive-muted" },
-    { value: "REJECT", label: "Reject", desc: "Strategy does not meet requirements", color: "border-negative/40 bg-negative-muted hover:bg-negative-muted/80", activeColor: "border-negative bg-negative-muted" },
+    { value: "CONTINUE_PAPER", label: "Continue Paper", desc: "Keep paper trading, gather more data", color: "border-[var(--caution)]/40 bg-[var(--caution-muted)] hover:bg-[var(--caution-muted)]/80", activeColor: "border-[var(--caution)] bg-[var(--caution-muted)]" },
+    { value: "CONSIDER_LIVE", label: "Consider Live", desc: "Flag for live trading review (manual step)", color: "border-[var(--profit)]/40 bg-[var(--profit-muted)] hover:bg-[var(--profit-muted)]/80", activeColor: "border-[var(--profit)] bg-[var(--profit-muted)]" },
+    { value: "REJECT", label: "Reject", desc: "Strategy does not meet requirements", color: "border-[var(--loss)]/40 bg-[var(--loss-muted)] hover:bg-[var(--loss-muted)]/80", activeColor: "border-[var(--loss)] bg-[var(--loss-muted)]" },
   ];
 
   return (
@@ -176,13 +177,13 @@ function ReviewDialog({
               className={cn("w-full text-left rounded-lg border p-3 transition-colors", decision === d.value ? d.activeColor : d.color)}
               onClick={() => setDecision(d.value)}
             >
-              <span className="text-[13px] font-medium text-tp">{d.label}</span>
-              <p className="text-[11px] text-ts">{d.desc}</p>
+              <span className="text-[13px] font-medium text-[var(--text-primary)]">{d.label}</span>
+              <p className="text-[11px] text-[var(--text-secondary)]">{d.desc}</p>
             </button>
           ))}
         </div>
         <div className="space-y-1">
-          <label className="text-[11px] font-medium uppercase tracking-wider text-tm">Note (optional)</label>
+          <label className="label-text">Note (optional)</label>
           <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Additional context..." className="h-7 text-[13px]" />
         </div>
         <DialogFooter>
@@ -206,7 +207,7 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
 
   if (gateId === null) {
     return (
-      <div className="rounded-lg bg-surface-1 p-4">
+      <div className="glass-panel p-5">
         <EmptyState icon={ShieldQuestion} title="No quality gate report selected" description="Run a quality gate evaluation or select a report from the history table." />
       </div>
     );
@@ -214,7 +215,7 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
 
   if (isLoading) {
     return (
-      <div className="rounded-lg bg-surface-1 p-4 space-y-4">
+      <div className="glass-panel p-5 space-y-4">
         <Skeleton className="h-16 w-full" />
         <div className="grid md:grid-cols-2 gap-4">
           <Skeleton className="h-44 w-full" />
@@ -226,7 +227,7 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
 
   if (isError || !report) {
     return (
-      <div className="rounded-lg bg-surface-1 p-4">
+      <div className="glass-panel p-5">
         <ErrorState title="Failed to load report" onRetry={() => refetch()} />
       </div>
     );
@@ -237,14 +238,14 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
   const isReviewed = report.review?.decision !== null;
 
   return (
-    <div className="rounded-lg bg-surface-1 p-4 space-y-4">
+    <div className="glass-panel p-5 space-y-5">
       {/* Header */}
       <div className="flex items-center gap-2">
-        <ClipboardCheck className="size-3.5 text-tm" />
-        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">
+        <ClipboardCheck className="size-3.5 text-[var(--text-muted)]" />
+        <span className="label-text">
           Quality Gate Report #{report.id}
         </span>
-        <span className="text-[11px] text-tm ml-auto">
+        <span className="text-[11px] text-[var(--text-muted)] ml-auto">
           v{report.strategy_version} &mdash; {formatRelativeTime(report.created_at)}
         </span>
       </div>
@@ -253,8 +254,8 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
       <OverallStatusBadge status={report.overall_status} />
 
       {/* Warning banner */}
-      <div className="rounded-md bg-surface-2 p-3">
-        <p className="text-[12px] text-tt italic">
+      <div className="glass-panel bg-[var(--bg-elevated)] p-4">
+        <p className="text-[12px] text-[var(--text-tertiary)] italic">
           No automatic transition to LIVE. PASS does not guarantee future profitability. All decisions require manual human review.
         </p>
       </div>
@@ -262,31 +263,31 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
       {/* Two-column layout: System + Trading */}
       <div className="grid md:grid-cols-2 gap-4">
         {/* Track 1: System Validation */}
-        <div className="rounded-md border border-subtle p-3 space-y-2">
+        <div className="rounded-lg border border-[var(--border-subtle)] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5 text-ts" />
-              <span className="text-[11px] font-medium uppercase tracking-wider text-ts">System Validation</span>
+              <ShieldCheck className="size-3.5 text-[var(--text-secondary)]" />
+              <span className="label-text">System Validation</span>
             </div>
             <span className={cn(
               "font-mono text-[11px] font-medium",
-              report.system_status.toUpperCase() === "PASS" ? "text-positive" :
-              report.system_status.toUpperCase() === "FAIL" ? "text-negative" : "text-caution"
+              report.system_status.toUpperCase() === "PASS" ? "text-[var(--profit)]" :
+              report.system_status.toUpperCase() === "FAIL" ? "text-[var(--loss)]" : "text-[var(--caution)]"
             )}>
               {report.system_status}
             </span>
           </div>
 
           {/* Progress */}
-          <div className="flex justify-between text-[11px] text-tm">
+          <div className="flex justify-between text-[11px] text-[var(--text-muted)]">
             <span>Checks passed</span>
             <span className="font-mono">
               {report.system_checks.filter((c) => c.status.toUpperCase() === "PASS").length} / {report.system_checks.length}
             </span>
           </div>
-          <div className="h-1 rounded-full bg-surface-2 overflow-hidden">
+          <div className="h-1 rounded-full bg-[var(--bg-elevated)] overflow-hidden">
             <div
-              className="h-full rounded-full bg-positive transition-all"
+              className="h-full rounded-full bg-[var(--profit)] transition-all"
               style={{ width: `${report.system_checks.length > 0 ? (report.system_checks.filter((c) => c.status.toUpperCase() === "PASS").length / report.system_checks.length) * 100 : 0}%` }}
             />
           </div>
@@ -294,16 +295,16 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
           {/* Individual checks */}
           <div className="max-h-52 overflow-y-auto space-y-0">
             {report.system_checks.map((check, idx) => (
-              <div key={idx} className="flex items-center justify-between h-7 border-b border-subtle/20 last:border-0">
+              <div key={idx} className="flex items-center justify-between h-7 border-b border-[var(--border-subtle)]/20 last:border-0">
                 <div className="flex items-center gap-1.5">
                   <CheckIcon status={check.status} />
-                  <span className="text-[11px] text-ts">{check.check_name}</span>
+                  <span className="text-[11px] text-[var(--text-secondary)]">{check.check_name}</span>
                   {check.category && (
-                    <span className="text-[9px] text-tm">[{check.category}]</span>
+                    <span className="text-[9px] text-[var(--text-muted)]">[{check.category}]</span>
                   )}
                 </div>
                 {check.details && (
-                  <span className="text-[9px] text-tm max-w-[100px] truncate">{check.details}</span>
+                  <span className="text-[9px] text-[var(--text-muted)] max-w-[100px] truncate">{check.details}</span>
                 )}
               </div>
             ))}
@@ -311,16 +312,16 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
         </div>
 
         {/* Track 2: Trading Performance */}
-        <div className="rounded-md border border-subtle p-3 space-y-2">
+        <div className="rounded-lg border border-[var(--border-subtle)] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <BarChart3 className="size-3.5 text-ts" />
-              <span className="text-[11px] font-medium uppercase tracking-wider text-ts">Trading Performance</span>
+              <BarChart3 className="size-3.5 text-[var(--text-secondary)]" />
+              <span className="label-text">Trading Performance</span>
             </div>
             <span className={cn(
               "font-mono text-[11px] font-medium",
-              report.trading_status.toUpperCase() === "PASS" ? "text-positive" :
-              report.trading_status.toUpperCase() === "FAIL" ? "text-negative" : "text-caution"
+              report.trading_status.toUpperCase() === "PASS" ? "text-[var(--profit)]" :
+              report.trading_status.toUpperCase() === "FAIL" ? "text-[var(--loss)]" : "text-[var(--caution)]"
             )}>
               {report.trading_status}
             </span>
@@ -338,30 +339,30 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
               <tr className="h-7">
                 <td className="py-0 pr-2">
                   <div className="flex items-center gap-1.5">
-                    {tm.sample_sufficient ? <CheckCircle2 className="size-3 text-positive" /> : <XCircle className="size-3 text-negative" />}
-                    <span className="text-[11px] text-ts">Sample Sufficient</span>
+                    {tm.sample_sufficient ? <CheckCircle2 className="size-3 text-[var(--profit)]" /> : <XCircle className="size-3 text-[var(--loss)]" />}
+                    <span className="text-[11px] text-[var(--text-secondary)]">Sample Sufficient</span>
                   </div>
                 </td>
-                <td className={cn("py-0 pr-2 text-right font-mono text-[12px] font-semibold", tm.sample_sufficient ? "text-positive" : "text-negative")}>
+                <td className={cn("py-0 pr-2 text-right font-mono text-[12px] font-semibold", tm.sample_sufficient ? "text-[var(--profit)]" : "text-[var(--loss)]")}>
                   {tm.sample_sufficient ? "Yes" : "No"}
                 </td>
                 <td />
                 <td className="py-0 w-5 text-center">
-                  {tm.sample_sufficient ? <CheckCircle2 className="size-3 text-positive inline" /> : <XCircle className="size-3 text-negative inline" />}
+                  {tm.sample_sufficient ? <CheckCircle2 className="size-3 text-[var(--profit)] inline" /> : <XCircle className="size-3 text-[var(--loss)] inline" />}
                 </td>
               </tr>
             </tbody>
           </table>
 
           {/* Additional metrics */}
-          <div className="border-t border-subtle/30 pt-2 space-y-0">
+          <div className="border-t border-[var(--border-subtle)]/30 pt-2 space-y-0">
             <div className="flex justify-between h-6 items-center text-[11px]">
-              <span className="text-tm">Win Rate</span>
-              <span className="font-mono font-medium text-tp">{tm.win_rate !== null ? formatPercent(tm.win_rate) : "--"}</span>
+              <span className="text-[var(--text-muted)]">Win Rate</span>
+              <span className="font-mono font-medium text-[var(--text-primary)]">{tm.win_rate !== null ? formatPercent(tm.win_rate) : "--"}</span>
             </div>
             <div className="flex justify-between h-6 items-center text-[11px]">
-              <span className="text-tm">Net PnL</span>
-              <span className="font-mono font-medium text-tp">{formatPnl(tm.net_pnl)}</span>
+              <span className="text-[var(--text-muted)]">Net PnL</span>
+              <span className="font-mono font-medium text-[var(--text-primary)]">{formatPnl(tm.net_pnl)}</span>
             </div>
           </div>
         </div>
@@ -369,38 +370,38 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
 
       {/* Review Section */}
       {isReviewed ? (
-        <div className="rounded-md border border-subtle p-3 space-y-2">
+        <div className="rounded-lg border border-[var(--border-subtle)] p-4 space-y-2">
           <div className="flex items-center gap-1.5">
-            <MessageSquare className="size-3.5 text-ts" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-ts">Review Decision</span>
+            <MessageSquare className="size-3.5 text-[var(--text-secondary)]" />
+            <span className="label-text">Review Decision</span>
           </div>
           <div className="flex items-center gap-2">
             <span className={cn(
-              "font-mono text-[13px] font-bold px-2 py-0.5 rounded-md",
-              report.review.decision === "CONSIDER_LIVE" ? "bg-positive-muted text-positive" :
-              report.review.decision === "CONTINUE_PAPER" ? "bg-caution-muted text-caution" :
-              "bg-negative-muted text-negative"
+              "font-mono text-[13px] font-bold px-2 py-0.5 rounded-lg",
+              report.review.decision === "CONSIDER_LIVE" ? "bg-[var(--profit-muted)] text-[var(--profit)]" :
+              report.review.decision === "CONTINUE_PAPER" ? "bg-[var(--caution-muted)] text-[var(--caution)]" :
+              "bg-[var(--loss-muted)] text-[var(--loss)]"
             )}>
               {report.review.decision}
             </span>
             {report.review.reviewed_by && (
-              <span className="text-[11px] text-tm flex items-center gap-1">
+              <span className="text-[11px] text-[var(--text-muted)] flex items-center gap-1">
                 <User className="size-3" /> {report.review.reviewed_by}
               </span>
             )}
             {report.review.reviewed_at && (
-              <span className="text-[11px] text-tm">{formatRelativeTime(report.review.reviewed_at)}</span>
+              <span className="text-[11px] text-[var(--text-muted)]">{formatRelativeTime(report.review.reviewed_at)}</span>
             )}
           </div>
           {report.review.note && (
-            <p className="text-[11px] text-tm italic border-l-2 border-subtle pl-2">{report.review.note}</p>
+            <p className="text-[11px] text-[var(--text-muted)] italic border-l-2 border-[var(--border-subtle)] pl-2">{report.review.note}</p>
           )}
         </div>
       ) : (
-        <div className="flex items-center justify-between rounded-md border border-subtle p-3">
+        <div className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] p-4">
           <div>
-            <span className="text-[13px] font-medium text-tp">Not Yet Reviewed</span>
-            <p className="text-[11px] text-tm">A human must review and decide the next step.</p>
+            <span className="text-[13px] font-medium text-[var(--text-primary)]">Not Yet Reviewed</span>
+            <p className="text-[11px] text-[var(--text-muted)]">A human must review and decide the next step.</p>
           </div>
           <Button size="sm" className="h-7 text-[13px]" onClick={() => setReviewOpen(true)}>Review</Button>
         </div>
@@ -408,9 +409,9 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
 
       {/* Report text */}
       {report.report_text && (
-        <details className="rounded-md border border-subtle p-3">
-          <summary className="text-[11px] font-medium cursor-pointer text-tm">Full Report Text</summary>
-          <pre className="mt-2 text-[12px] text-tt whitespace-pre-wrap font-mono leading-relaxed">{report.report_text}</pre>
+        <details className="rounded-lg border border-[var(--border-subtle)] p-4">
+          <summary className="text-[11px] font-medium cursor-pointer text-[var(--text-muted)]">Full Report Text</summary>
+          <pre className="mt-2 text-[12px] text-[var(--text-tertiary)] whitespace-pre-wrap font-mono leading-relaxed">{report.report_text}</pre>
         </details>
       )}
 
