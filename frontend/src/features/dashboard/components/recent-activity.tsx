@@ -1,12 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatPnl, formatRelativeTime } from "@/lib/formatters";
 import type { PaperTrade } from "@/types";
 
@@ -17,66 +12,72 @@ interface RecentActivityProps {
 
 export function RecentActivity({ trades, loading }: RecentActivityProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Recent Activity</CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Card size="sm">
+      <CardContent className="pt-3 pb-2 px-0">
+        <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] px-3 block mb-2">
+          RECENT TRADES
+        </span>
+
         {loading ? (
-          <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
+          <div className="space-y-0.5 px-3">
+            {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="h-10 animate-pulse rounded-md bg-muted"
+                className="h-9 animate-pulse rounded-sm bg-surface-elevated"
               />
             ))}
           </div>
         ) : !trades || trades.length === 0 ? (
-          <div className="flex h-32 items-center justify-center">
-            <span className="text-sm text-muted-foreground">
+          <div className="flex h-20 items-center justify-center">
+            <span className="text-metadata text-[var(--text-muted)]">
               No trades recorded yet
             </span>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div>
+            {/* Table header */}
+            <div className="grid grid-cols-[1fr_1fr_56px_80px_1fr] gap-2 px-3 pb-1 border-b border-[var(--border)]">
+              <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Time</span>
+              <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Symbol</span>
+              <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Dir</span>
+              <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] text-right">PnL</span>
+              <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] text-right">Exit</span>
+            </div>
+
             {trades.map((trade) => (
               <div
                 key={trade.trade_uid}
-                className="flex items-center justify-between rounded-lg px-3 py-2"
+                className="grid grid-cols-[1fr_1fr_56px_80px_1fr] gap-2 items-center px-3 h-9 transition-colors hover:bg-surface-elevated/60"
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-medium">{trade.symbol}</span>
-                  <span
-                    className={cn(
-                      "text-xs font-semibold",
-                      trade.direction === "LONG"
-                        ? "text-success"
-                        : "text-danger"
-                    )}
-                  >
-                    {trade.direction}
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "text-sm font-medium",
-                      trade.net_pnl !== null && trade.net_pnl >= 0
-                        ? "text-success"
-                        : "text-danger"
-                    )}
-                  >
-                    {formatPnl(trade.net_pnl)}
-                  </span>
-                  {trade.exit_reason && (
-                    <span className="text-xs text-muted-foreground">
-                      {trade.exit_reason}
-                    </span>
+                <span className="font-mono text-metadata text-muted-foreground tabular-nums truncate">
+                  {formatRelativeTime(trade.exit_time)}
+                </span>
+                <span className="text-caption font-medium text-foreground truncate">
+                  {trade.symbol}
+                </span>
+                <span
+                  className={cn(
+                    "text-caption font-medium",
+                    trade.direction === "LONG"
+                      ? "text-success"
+                      : "text-danger"
                   )}
-                  <span className="text-xs text-muted-foreground">
-                    {formatRelativeTime(trade.exit_time)}
-                  </span>
-                </div>
+                >
+                  {trade.direction}
+                </span>
+                <span
+                  className={cn(
+                    "font-mono text-caption font-medium tabular-nums text-right",
+                    trade.net_pnl !== null && trade.net_pnl >= 0
+                      ? "text-success"
+                      : "text-danger"
+                  )}
+                >
+                  {formatPnl(trade.net_pnl)}
+                </span>
+                <span className="text-metadata text-[var(--text-muted)] text-right truncate">
+                  {trade.exit_reason ?? "--"}
+                </span>
               </div>
             ))}
           </div>

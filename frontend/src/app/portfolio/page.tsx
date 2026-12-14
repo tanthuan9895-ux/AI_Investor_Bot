@@ -10,7 +10,7 @@ import { PerformanceBreakdown } from "@/features/portfolio/components/performanc
 
 export default function PortfolioPage() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="Paper Portfolio"
         subtitle="Simulated Trading Account"
@@ -19,22 +19,28 @@ export default function PortfolioPage() {
       <PortfolioSummary />
 
       <Tabs defaultValue="open">
-        <TabsList>
-          <TabsTrigger value="open">Open Positions</TabsTrigger>
-          <TabsTrigger value="closed">Closed Trades</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+        <TabsList className="h-8">
+          <TabsTrigger value="open" className="text-caption px-3 py-1">
+            Open Positions
+          </TabsTrigger>
+          <TabsTrigger value="closed" className="text-caption px-3 py-1">
+            Closed Trades
+          </TabsTrigger>
+          <TabsTrigger value="analytics" className="text-caption px-3 py-1">
+            Analytics
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="open">
+        <TabsContent value="open" className="mt-3">
           <OpenPositionsTable />
         </TabsContent>
 
-        <TabsContent value="closed">
+        <TabsContent value="closed" className="mt-3">
           <ClosedTradesTable />
         </TabsContent>
 
-        <TabsContent value="analytics">
-          <div className="grid gap-6 lg:grid-cols-2">
+        <TabsContent value="analytics" className="mt-3">
+          <div className="grid gap-3 lg:grid-cols-2">
             <div className="lg:col-span-2">
               <EquityChart />
             </div>

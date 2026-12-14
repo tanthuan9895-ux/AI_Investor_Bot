@@ -7,14 +7,10 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  ReferenceLine,
   ResponsiveContainer,
 } from "recharts";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/formatters";
 import type { DashboardData } from "@/types";
 
@@ -28,13 +24,15 @@ const STARTING_EQUITY = 10_000;
 export function EquityCurve({ data, loading }: EquityCurveProps) {
   if (loading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Equity Curve</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex h-64 items-center justify-center">
-            <span className="text-sm text-muted-foreground">Loading...</span>
+      <Card size="sm">
+        <CardContent className="pt-3">
+          <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+            EQUITY
+          </span>
+          <div className="flex h-56 items-center justify-center">
+            <span className="text-metadata text-muted-foreground">
+              Loading...
+            </span>
           </div>
         </CardContent>
       </Card>
@@ -43,13 +41,13 @@ export function EquityCurve({ data, loading }: EquityCurveProps) {
 
   if (!data) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Equity Curve</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex h-64 items-center justify-center">
-            <span className="text-sm text-muted-foreground">
+      <Card size="sm">
+        <CardContent className="pt-3">
+          <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+            EQUITY
+          </span>
+          <div className="flex h-56 items-center justify-center">
+            <span className="text-metadata text-muted-foreground">
               Equity curve will appear after trades are recorded
             </span>
           </div>
@@ -67,40 +65,63 @@ export function EquityCurve({ data, loading }: EquityCurveProps) {
   const maxY = Math.max(STARTING_EQUITY, data.equity) * 1.05;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Equity Curve</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ResponsiveContainer width="100%" height={256}>
-          <AreaChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border, #333)" />
+    <Card size="sm">
+      <CardContent className="pt-3 pb-2">
+        <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+          EQUITY
+        </span>
+        <ResponsiveContainer width="100%" height={224}>
+          <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <defs>
+              <linearGradient id="equityGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#2563EB" stopOpacity={0.15} />
+                <stop offset="100%" stopColor="#2563EB" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="rgba(30, 41, 59, 0.3)"
+              vertical={false}
+            />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 12, fill: "var(--color-muted-foreground, #888)" }}
+              tick={{ fontSize: 11, fill: "#475569", fontFamily: "var(--font-mono)" }}
+              axisLine={{ stroke: "rgba(30, 41, 59, 0.3)" }}
+              tickLine={false}
             />
             <YAxis
               domain={[minY, maxY]}
               tickFormatter={(v: number) => formatCurrency(v, 0)}
-              tick={{ fontSize: 12, fill: "var(--color-muted-foreground, #888)" }}
-              width={80}
+              tick={{ fontSize: 11, fill: "#475569", fontFamily: "var(--font-mono)" }}
+              axisLine={false}
+              tickLine={false}
+              width={72}
+            />
+            <ReferenceLine
+              y={STARTING_EQUITY}
+              stroke="#475569"
+              strokeDasharray="4 4"
+              strokeWidth={1}
             />
             <Tooltip
               formatter={(value) => [formatCurrency(value as number), "Equity"]}
               contentStyle={{
-                backgroundColor: "var(--color-card, #1a1a1a)",
-                border: "1px solid var(--color-border, #333)",
-                borderRadius: "8px",
-                fontSize: "12px",
+                backgroundColor: "#141C32",
+                border: "none",
+                borderRadius: "6px",
+                fontSize: "11px",
+                fontFamily: "var(--font-mono)",
+                color: "#E2E8F0",
+                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.5)",
               }}
+              labelStyle={{ color: "#94A3B8", fontSize: "10px" }}
             />
             <Area
               type="monotone"
               dataKey="equity"
-              stroke="hsl(142, 76%, 36%)"
-              fill="hsl(142, 76%, 36%)"
-              fillOpacity={0.15}
-              strokeWidth={2}
+              stroke="#2563EB"
+              fill="url(#equityGradient)"
+              strokeWidth={1.5}
             />
           </AreaChart>
         </ResponsiveContainer>

@@ -10,7 +10,6 @@ import {
   CheckCircle,
   AlertTriangle,
 } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,25 +41,22 @@ function MutationStatus({
 }) {
   if (isPending) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Loader2 className="size-3 animate-spin" />
-        Processing...
+      <span className="inline-flex items-center gap-1 text-metadata text-muted-foreground">
+        <Loader2 className="size-3 animate-spin" /> Processing...
       </span>
     );
   }
   if (isSuccess) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-success">
-        <CheckCircle className="size-3" />
-        {successMessage ?? "Completed"}
+      <span className="inline-flex items-center gap-1 text-metadata text-success">
+        <CheckCircle className="size-3" /> {successMessage ?? "Completed"}
       </span>
     );
   }
   if (isError) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-danger">
-        <AlertTriangle className="size-3" />
-        {error?.message ?? "Failed"}
+      <span className="inline-flex items-center gap-1 text-metadata text-danger">
+        <AlertTriangle className="size-3" /> {error?.message ?? "Failed"}
       </span>
     );
   }
@@ -81,125 +77,67 @@ export function DataActionsPanel() {
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Data Actions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {/* Trigger Backfill */}
-            <div className="flex flex-col gap-2">
-              <Button
-                variant="outline"
-                className={cn(
-                  "justify-start gap-2",
-                  backfill.isPending && "pointer-events-none opacity-70",
-                )}
-                onClick={() => setBackfillDialogOpen(true)}
-                disabled={backfill.isPending}
-              >
-                {backfill.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Download className="size-4" />
-                )}
-                Trigger Backfill
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                Fetch all historical candle data
-              </p>
-              <MutationStatus
-                isPending={backfill.isPending}
-                isSuccess={backfill.isSuccess}
-                isError={backfill.isError}
-                error={backfill.error}
-                successMessage="Backfill started"
-              />
-            </div>
-
-            {/* Collect Latest */}
-            <div className="flex flex-col gap-2">
-              <Button
-                variant="outline"
-                className={cn(
-                  "justify-start gap-2",
-                  collect.isPending && "pointer-events-none opacity-70",
-                )}
-                onClick={() => collect.mutate()}
-                disabled={collect.isPending}
-              >
-                {collect.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="size-4" />
-                )}
-                Collect Latest
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                Incremental data collection
-              </p>
-              <MutationStatus
-                isPending={collect.isPending}
-                isSuccess={collect.isSuccess}
-                isError={collect.isError}
-                error={collect.error}
-                successMessage="Collection complete"
-              />
-            </div>
-
-            {/* Recompute Indicators */}
-            <div className="flex flex-col gap-2">
-              <Button
-                variant="outline"
-                className={cn(
-                  "justify-start gap-2",
-                  compute.isPending && "pointer-events-none opacity-70",
-                )}
-                onClick={() => compute.mutate()}
-                disabled={compute.isPending}
-              >
-                {compute.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Calculator className="size-4" />
-                )}
-                Recompute Indicators
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                Recompute from stored candles
-              </p>
-              <MutationStatus
-                isPending={compute.isPending}
-                isSuccess={compute.isSuccess}
-                isError={compute.isError}
-                error={compute.error}
-                successMessage="Indicators recomputed"
-              />
-            </div>
+      <div className="rounded-md border border-border bg-card p-3 space-y-2">
+        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Data Actions</span>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {/* Backfill */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn("h-7 text-caption gap-1.5", backfill.isPending && "pointer-events-none opacity-70")}
+              onClick={() => setBackfillDialogOpen(true)}
+              disabled={backfill.isPending}
+            >
+              {backfill.isPending ? <Loader2 className="size-3 animate-spin" /> : <Download className="size-3" />}
+              Backfill
+            </Button>
+            <MutationStatus isPending={backfill.isPending} isSuccess={backfill.isSuccess} isError={backfill.isError} error={backfill.error} successMessage="Started" />
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Backfill Confirmation Dialog */}
+          {/* Collect */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn("h-7 text-caption gap-1.5", collect.isPending && "pointer-events-none opacity-70")}
+              onClick={() => collect.mutate()}
+              disabled={collect.isPending}
+            >
+              {collect.isPending ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
+              Collect Latest
+            </Button>
+            <MutationStatus isPending={collect.isPending} isSuccess={collect.isSuccess} isError={collect.isError} error={collect.error} successMessage="Done" />
+          </div>
+
+          {/* Recompute */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn("h-7 text-caption gap-1.5", compute.isPending && "pointer-events-none opacity-70")}
+              onClick={() => compute.mutate()}
+              disabled={compute.isPending}
+            >
+              {compute.isPending ? <Loader2 className="size-3 animate-spin" /> : <Calculator className="size-3" />}
+              Recompute
+            </Button>
+            <MutationStatus isPending={compute.isPending} isSuccess={compute.isSuccess} isError={compute.isError} error={compute.error} successMessage="Done" />
+          </div>
+        </div>
+      </div>
+
       <Dialog open={backfillDialogOpen} onOpenChange={setBackfillDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Confirm Backfill</DialogTitle>
             <DialogDescription>
-              This will fetch all historical candle data from Binance. This
-              operation may take several minutes and use significant API quota.
-              Are you sure you want to proceed?
+              This will fetch all historical candle data from Binance. This may take several minutes.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose
-              render={<Button variant="outline" />}
-            >
-              Cancel
-            </DialogClose>
-            <Button onClick={handleBackfillConfirm}>
-              Start Backfill
-            </Button>
+            <DialogClose render={<Button variant="outline" size="sm" />}>Cancel</DialogClose>
+            <Button size="sm" onClick={handleBackfillConfirm}>Start Backfill</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

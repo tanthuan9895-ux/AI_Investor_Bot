@@ -39,7 +39,7 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="Monthly Analytics"
         subtitle="Trading activity and performance analysis"
@@ -54,63 +54,37 @@ export default function AnalyticsPage() {
         }
       />
 
-      {/* Section 1: Signal Activity + Trade Performance — side by side */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Signal Activity + Trade Performance */}
+      <div className="grid gap-3 lg:grid-cols-2">
         <div>
           {summary.isError ? (
-            <ErrorState
-              title="Failed to load signal metrics"
-              message={summary.error?.message}
-              onRetry={() => summary.refetch()}
-            />
+            <ErrorState title="Failed to load signal metrics" message={summary.error?.message} onRetry={() => summary.refetch()} />
           ) : (
-            <MonthlySignalMetrics
-              data={summary.data}
-              loading={summary.isLoading}
-            />
+            <MonthlySignalMetrics data={summary.data} loading={summary.isLoading} />
           )}
         </div>
         <div>
           {summary.isError ? (
-            <ErrorState
-              title="Failed to load trade metrics"
-              message={summary.error?.message}
-              onRetry={() => summary.refetch()}
-            />
+            <ErrorState title="Failed to load trade metrics" message={summary.error?.message} onRetry={() => summary.refetch()} />
           ) : (
-            <MonthlyTradeMetrics
-              data={summary.data}
-              loading={summary.isLoading}
-            />
+            <MonthlyTradeMetrics data={summary.data} loading={summary.isLoading} />
           )}
         </div>
       </div>
 
-      {/* Section 2: Per-Coin Comparison — full width */}
-      <div>
-        {coins.isError ? (
-          <ErrorState
-            title="Failed to load coin comparison"
-            message={coins.error?.message}
-            onRetry={() => coins.refetch()}
-          />
-        ) : (
-          <CoinComparisonTable data={coins.data} loading={coins.isLoading} />
-        )}
-      </div>
+      {/* Per-Coin Comparison */}
+      {coins.isError ? (
+        <ErrorState title="Failed to load coin comparison" message={coins.error?.message} onRetry={() => coins.refetch()} />
+      ) : (
+        <CoinComparisonTable data={coins.data} loading={coins.isLoading} />
+      )}
 
-      {/* Section 3: Trading Frequency Analysis — full width */}
-      <div>
-        {frequency.isError ? (
-          <ErrorState
-            title="Failed to load frequency data"
-            message={frequency.error?.message}
-            onRetry={() => frequency.refetch()}
-          />
-        ) : (
-          <FrequencyChart data={frequency.data} loading={frequency.isLoading} />
-        )}
-      </div>
+      {/* Trading Frequency */}
+      {frequency.isError ? (
+        <ErrorState title="Failed to load frequency data" message={frequency.error?.message} onRetry={() => frequency.refetch()} />
+      ) : (
+        <FrequencyChart data={frequency.data} loading={frequency.isLoading} />
+      )}
     </div>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -34,9 +33,7 @@ export function BacktestForm() {
   const backtestMutation = useRunBacktest();
   const walkForwardMutation = useRunWalkForward();
 
-  const isSubmitting =
-    backtestMutation.isPending || walkForwardMutation.isPending;
-
+  const isSubmitting = backtestMutation.isPending || walkForwardMutation.isPending;
   const strategyVersion = config?.version ?? 1;
 
   function handleSubmit(e: React.FormEvent) {
@@ -63,182 +60,143 @@ export function BacktestForm() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Play className="size-4" />
-          Run Backtest
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Mode toggle */}
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant={mode === "backtest" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setMode("backtest")}
-            >
-              <Play className="size-3" />
-              Standard Backtest
-            </Button>
-            <Button
-              type="button"
-              variant={mode === "walk_forward" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setMode("walk_forward")}
-            >
-              <Shuffle className="size-3" />
-              Walk-Forward
-            </Button>
+    <div className="rounded-md border border-border bg-card p-3">
+      <div className="flex items-center gap-2 mb-2">
+        <Play className="size-3.5 text-muted-foreground" />
+        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Run Backtest</span>
+      </div>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        {/* Mode toggle */}
+        <div className="flex gap-1.5">
+          <Button
+            type="button"
+            variant={mode === "backtest" ? "default" : "outline"}
+            size="sm"
+            className="h-7 text-caption"
+            onClick={() => setMode("backtest")}
+          >
+            <Play className="size-3" />
+            Standard
+          </Button>
+          <Button
+            type="button"
+            variant={mode === "walk_forward" ? "default" : "outline"}
+            size="sm"
+            className="h-7 text-caption"
+            onClick={() => setMode("walk_forward")}
+          >
+            <Shuffle className="size-3" />
+            Walk-Forward
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {/* Symbol */}
+          <div className="space-y-1">
+            <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Symbol</label>
+            <Select value={symbol} onValueChange={(v) => setSymbol(v ?? "BTCUSDT")}>
+              <SelectTrigger className="h-8 text-caption">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="BTCUSDT">BTCUSDT</SelectItem>
+                <SelectItem value="ETHUSDT">ETHUSDT</SelectItem>
+                <SelectItem value="SOLUSDT">SOLUSDT</SelectItem>
+                <SelectItem value="BNBUSDT">BNBUSDT</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Symbol */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Symbol
-              </label>
-              <Select value={symbol} onValueChange={(v) => setSymbol(v ?? "BTCUSDT")}>
-                <SelectTrigger className="w-full">
+          {/* Strategy Version */}
+          <div className="space-y-1">
+            <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Version</label>
+            <Input value={`v${strategyVersion}`} disabled className="h-8 text-caption bg-muted/30" />
+          </div>
+
+          {/* Start Date */}
+          <div className="space-y-1">
+            <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Start Date</label>
+            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-8 text-caption" />
+          </div>
+
+          {/* End Date */}
+          <div className="space-y-1">
+            <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">End Date</label>
+            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-8 text-caption" />
+          </div>
+
+          {mode === "backtest" && (
+            <div className="space-y-1">
+              <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Data Split</label>
+              <Select value={dataSplit} onValueChange={(v) => setDataSplit(v ?? "IN_SAMPLE")}>
+                <SelectTrigger className="h-8 text-caption">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="BTCUSDT">BTCUSDT</SelectItem>
-                  <SelectItem value="ETHUSDT">ETHUSDT</SelectItem>
-                  <SelectItem value="SOLUSDT">SOLUSDT</SelectItem>
-                  <SelectItem value="BNBUSDT">BNBUSDT</SelectItem>
+                  <SelectItem value="IN_SAMPLE">In-Sample</SelectItem>
+                  <SelectItem value="OUT_OF_SAMPLE">Out-of-Sample</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+          )}
 
-            {/* Strategy Version (read-only) */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Strategy Version
-              </label>
-              <Input
-                value={`v${strategyVersion}`}
-                disabled
-                className="bg-muted/50"
-              />
-            </div>
-
-            {/* Start Date */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                Start Date
-              </label>
-              <Input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-            </div>
-
-            {/* End Date */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
-                End Date
-              </label>
-              <Input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-              />
-            </div>
-
-            {mode === "backtest" && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">
-                  Data Split
-                </label>
-                <Select value={dataSplit} onValueChange={(v) => setDataSplit(v ?? "IN_SAMPLE")}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="IN_SAMPLE">In-Sample</SelectItem>
-                    <SelectItem value="OUT_OF_SAMPLE">
-                      Out-of-Sample
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+          {mode === "walk_forward" && (
+            <>
+              <div className="space-y-1">
+                <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Train Mo.</label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={24}
+                  value={trainMonths}
+                  onChange={(e) => setTrainMonths(parseInt(e.target.value, 10) || 1)}
+                  className="h-8 text-caption"
+                />
               </div>
-            )}
-
-            {mode === "walk_forward" && (
-              <>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">
-                    Train Months
-                  </label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={24}
-                    value={trainMonths}
-                    onChange={(e) =>
-                      setTrainMonths(parseInt(e.target.value, 10) || 1)
-                    }
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">
-                    Test Months
-                  </label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={12}
-                    value={testMonths}
-                    onChange={(e) =>
-                      setTestMonths(parseInt(e.target.value, 10) || 1)
-                    }
-                  />
-                </div>
-              </>
-            )}
-          </div>
-
-          <Button type="submit" disabled={isSubmitting} className="w-full">
-            {isSubmitting ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                Running...
-              </>
-            ) : mode === "backtest" ? (
-              <>
-                <Play className="size-4" />
-                Run Backtest
-              </>
-            ) : (
-              <>
-                <Shuffle className="size-4" />
-                Run Walk-Forward Analysis
-              </>
-            )}
-          </Button>
-
-          {backtestMutation.isSuccess && (
-            <p className="text-xs text-success">
-              Backtest completed. ID: {backtestMutation.data.backtest_id}
-            </p>
+              <div className="space-y-1">
+                <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Test Mo.</label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={12}
+                  value={testMonths}
+                  onChange={(e) => setTestMonths(parseInt(e.target.value, 10) || 1)}
+                  className="h-8 text-caption"
+                />
+              </div>
+            </>
           )}
-          {walkForwardMutation.isSuccess && (
-            <p className="text-xs text-success">
-              Walk-forward completed. ID:{" "}
-              {walkForwardMutation.data.backtest_id}
-            </p>
+        </div>
+
+        <Button type="submit" disabled={isSubmitting} size="sm" className="h-8">
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-3 animate-spin" />
+              Running...
+            </>
+          ) : mode === "backtest" ? (
+            <>
+              <Play className="size-3" />
+              Run Backtest
+            </>
+          ) : (
+            <>
+              <Shuffle className="size-3" />
+              Run Walk-Forward
+            </>
           )}
-          {(backtestMutation.isError || walkForwardMutation.isError) && (
-            <p className="text-xs text-danger">
-              Failed to run. Please try again.
-            </p>
-          )}
-        </form>
-      </CardContent>
-    </Card>
+        </Button>
+
+        {backtestMutation.isSuccess && (
+          <p className="text-metadata text-success">Backtest completed. ID: {backtestMutation.data.backtest_id}</p>
+        )}
+        {walkForwardMutation.isSuccess && (
+          <p className="text-metadata text-success">Walk-forward completed. ID: {walkForwardMutation.data.backtest_id}</p>
+        )}
+        {(backtestMutation.isError || walkForwardMutation.isError) && (
+          <p className="text-metadata text-danger">Failed to run. Please try again.</p>
+        )}
+      </form>
+    </div>
   );
 }

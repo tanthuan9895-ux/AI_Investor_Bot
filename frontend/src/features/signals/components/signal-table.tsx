@@ -13,10 +13,10 @@ interface SignalTableProps {
 }
 
 function scoreColor(score: number): string {
-  if (score >= 80) return "bg-success/15 text-success";
-  if (score >= 60) return "bg-primary/15 text-primary";
-  if (score >= 40) return "bg-warning/15 text-warning";
-  return "bg-danger/15 text-danger";
+  if (score >= 80) return "text-success";
+  if (score >= 60) return "text-primary";
+  if (score >= 40) return "text-warning";
+  return "text-danger";
 }
 
 function directionColor(direction: string): string {
@@ -26,81 +26,97 @@ function directionColor(direction: string): string {
 export function SignalTable({ signals, loading }: SignalTableProps) {
   if (loading) {
     return (
-      <div className="space-y-3">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <Skeleton key={i} className="h-12 w-full rounded-lg" />
+      <div className="space-y-px">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <Skeleton key={i} className="h-8 w-full" />
         ))}
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto rounded border border-border/50 bg-surface">
+      <table className="w-full">
         <thead>
-          <tr className="border-b text-left text-xs text-muted-foreground">
-            <th className="pb-3 pr-4 font-medium">Time</th>
-            <th className="pb-3 pr-4 font-medium">Symbol</th>
-            <th className="pb-3 pr-4 font-medium">Direction</th>
-            <th className="pb-3 pr-4 font-medium">Score</th>
-            <th className="pb-3 pr-4 font-medium">Status</th>
-            <th className="pb-3 pr-4 font-medium text-right">Entry</th>
-            <th className="pb-3 pr-4 font-medium text-right">R:R</th>
-            <th className="pb-3 font-medium">Approval</th>
+          <tr className="border-b border-border/50 bg-surface-elevated">
+            <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Time
+            </th>
+            <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Symbol
+            </th>
+            <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Direction
+            </th>
+            <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Score
+            </th>
+            <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Status
+            </th>
+            <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Entry
+            </th>
+            <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              R:R
+            </th>
+            <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Approval
+            </th>
           </tr>
         </thead>
         <tbody>
           {signals.map((signal) => (
             <tr
               key={signal.signal_uid}
-              className="border-b border-border/50 transition-colors hover:bg-muted/50"
+              className="h-8 border-b border-border/30 transition-colors hover:bg-surface-elevated/60"
             >
-              <td className="py-3 pr-4">
+              <td className="px-3 text-caption text-muted-foreground">
                 <Link
                   href={`/signals/${signal.signal_uid}`}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="hover:text-foreground"
                 >
                   {formatRelativeTime(signal.created_at)}
                 </Link>
               </td>
-              <td className="py-3 pr-4">
+              <td className="px-3">
                 <Link
                   href={`/signals/${signal.signal_uid}`}
-                  className="font-medium text-foreground hover:underline"
+                  className="font-mono text-caption font-medium text-foreground hover:underline"
                 >
                   {signal.symbol}
                 </Link>
               </td>
-              <td className="py-3 pr-4">
+              <td className="px-3">
                 <span
                   className={cn(
-                    "font-semibold",
+                    "font-mono text-caption font-semibold",
                     directionColor(signal.direction),
                   )}
                 >
                   {signal.direction}
                 </span>
               </td>
-              <td className="py-3 pr-4">
+              <td className="px-3 text-right">
                 <span
                   className={cn(
-                    "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
+                    "font-mono text-caption font-medium tabular-nums",
                     scoreColor(signal.score_total),
                   )}
                 >
                   {signal.score_total}
                 </span>
               </td>
-              <td className="py-3 pr-4">
+              <td className="px-3">
                 <StatusBadge status={signal.status} size="sm" />
               </td>
-              <td className="py-3 pr-4 text-right tabular-nums">
+              <td className="px-3 text-right font-mono text-caption tabular-nums">
                 {formatPrice(signal.entry_price)}
               </td>
-              <td className="py-3 pr-4 text-right tabular-nums">
+              <td className="px-3 text-right font-mono text-caption tabular-nums">
                 {formatRR(signal.planned_rr)}
               </td>
-              <td className="py-3">
+              <td className="px-3">
                 <StatusBadge
                   status={signal.approval_status}
                   size="sm"

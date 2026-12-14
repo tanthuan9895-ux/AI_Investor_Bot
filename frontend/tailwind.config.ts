@@ -73,23 +73,92 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-sans)", "Inter", "system-ui", "sans-serif"],
+        mono: [
+          "var(--font-mono)",
+          "JetBrains Mono",
+          "Fira Code",
+          "ui-monospace",
+          "monospace",
+        ],
       },
       fontSize: {
-        "page-title": ["1.75rem", { lineHeight: "2.25rem", fontWeight: "700" }],
-        "section-title": ["1.125rem", { lineHeight: "1.75rem", fontWeight: "600" }],
-        "body": ["0.875rem", { lineHeight: "1.375rem" }],
-        "metadata": ["0.75rem", { lineHeight: "1rem" }],
+        /* Display — page titles, hero numbers */
+        display: [
+          "2rem",
+          { lineHeight: "2.5rem", fontWeight: "600", letterSpacing: "-0.025em" },
+        ],
+        /* Page title — section-level headings */
+        "page-title": [
+          "1.25rem",
+          { lineHeight: "1.75rem", fontWeight: "600", letterSpacing: "-0.015em" },
+        ],
+        /* Section title — card headers, panel titles */
+        "section-title": [
+          "1.125rem",
+          { lineHeight: "1.5rem", fontWeight: "500", letterSpacing: "-0.01em" },
+        ],
+        /* Body — standard reading text (13px base) */
+        body: ["1rem", { lineHeight: "1.5rem" }],
+        /* Body small — dense UI elements */
+        "body-sm": ["0.875rem", { lineHeight: "1.25rem" }],
+        /* Caption — metadata, timestamps, secondary info */
+        caption: ["0.846rem", { lineHeight: "1.125rem" }],
+        /* Metadata — smallest readable text, labels */
+        metadata: ["0.692rem", { lineHeight: "1rem", letterSpacing: "0.025em" }],
+        /* Financial value — large numeric displays */
+        "fin-value": [
+          "1.5rem",
+          {
+            lineHeight: "2rem",
+            fontWeight: "600",
+            letterSpacing: "-0.02em",
+          },
+        ],
       },
       spacing: {
-        "sidebar-width": "264px",
-        "sidebar-collapsed": "64px",
-        "header-height": "64px",
+        "sidebar-width": "248px",
+        "sidebar-collapsed": "56px",
+        "header-height": "48px",
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        lg: "0.5rem",
+        md: "var(--radius)",
+        sm: "0.25rem",
+      },
+      boxShadow: {
+        /* Very subtle shadows for dark mode */
+        "card": "0 1px 2px rgba(0, 0, 0, 0.3)",
+        "card-hover": "0 2px 8px rgba(0, 0, 0, 0.4)",
+        "elevated": "0 4px 12px rgba(0, 0, 0, 0.5)",
+        "glow-primary": "0 0 12px rgba(37, 99, 235, 0.15)",
+        "glow-success": "0 0 12px rgba(5, 150, 105, 0.15)",
+        "glow-danger": "0 0 12px rgba(220, 38, 38, 0.15)",
+        "inner-border": "inset 0 0 0 1px rgba(30, 41, 59, 0.3)",
+      },
+      keyframes: {
+        fadeIn: {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
+        slideUp: {
+          from: { opacity: "0", transform: "translateY(4px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        shimmer: {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
+        },
+        pulse: {
+          "0%, 100%": { opacity: "1" },
+          "50%": { opacity: "0.5" },
+        },
+      },
+      animation: {
+        fadeIn: "fadeIn 0.2s ease-out",
+        slideUp: "slideUp 0.25s ease-out",
+        shimmer: "shimmer 2s linear infinite",
+        "pulse-slow": "pulse 3s ease-in-out infinite",
       },
     },
   },

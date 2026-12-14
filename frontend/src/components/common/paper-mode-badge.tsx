@@ -1,20 +1,23 @@
-import { cn } from "cn";
-import { TestTube2 } from "lucide-react";
+"use client";
+
+import { cn } from "@/lib/utils";
 
 interface PaperModeBadgeProps {
   className?: string;
+  compact?: boolean;
 }
 
-export function PaperModeBadge({ className }: PaperModeBadgeProps) {
+export function PaperModeBadge({ className, compact }: PaperModeBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning",
-        className
+        "inline-flex items-center gap-1 uppercase tracking-wide text-warning",
+        compact ? "text-[9px]" : "text-[10px]",
+        className,
       )}
     >
-      <TestTube2 className="size-3.5" />
-      PAPER MODE
+      <span className="size-1.5 rounded-full bg-warning" />
+      PAPER
     </span>
   );
 }

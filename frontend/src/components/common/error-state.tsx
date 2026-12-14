@@ -18,24 +18,29 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 py-16 text-center",
+        "flex items-center gap-3 rounded-md border-l-2 border-l-danger bg-card px-3 py-3",
         className
       )}
     >
-      <div className="rounded-full bg-danger/10 p-4">
-        <AlertTriangle className="size-8 text-danger" />
-      </div>
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <AlertTriangle className="size-4 shrink-0 text-danger" />
+      <div className="flex flex-col gap-0.5 min-w-0">
+        <span className="text-caption font-medium text-foreground">
+          {title}
+        </span>
         {message && (
-          <p className="max-w-sm text-metadata text-muted-foreground">
+          <span className="text-metadata text-muted-foreground truncate">
             {message}
-          </p>
+          </span>
         )}
       </div>
       {onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          Try again
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onRetry}
+          className="ml-auto shrink-0 text-metadata h-7 px-2"
+        >
+          Retry
         </Button>
       )}
     </div>

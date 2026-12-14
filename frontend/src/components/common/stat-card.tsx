@@ -16,11 +16,11 @@ interface StatCardProps {
   className?: string;
 }
 
-const variantStyles: Record<string, string> = {
-  default: "",
-  success: "ring-success/20",
-  danger: "ring-danger/20",
-  warning: "ring-warning/20",
+const variantBorder: Record<string, string> = {
+  default: "border-l-primary/20",
+  success: "border-l-success/30",
+  danger: "border-l-danger/30",
+  warning: "border-l-warning/30",
 };
 
 const variantValueStyles: Record<string, string> = {
@@ -31,10 +31,10 @@ const variantValueStyles: Record<string, string> = {
 };
 
 const variantIconStyles: Record<string, string> = {
-  default: "text-muted-foreground",
-  success: "text-success",
-  danger: "text-danger",
-  warning: "text-warning",
+  default: "text-[var(--text-muted)]",
+  success: "text-success/70",
+  danger: "text-danger/70",
+  warning: "text-warning/70",
 };
 
 export function StatCard({
@@ -50,21 +50,31 @@ export function StatCard({
   const isEmpty = value === undefined || value === null || value === "--";
 
   return (
-    <Card className={cn(variantStyles[variant], className)}>
-      <CardContent className="flex flex-col gap-2">
+    <Card
+      className={cn(
+        "border-l-2 card-interactive",
+        variantBorder[variant],
+        className
+      )}
+    >
+      <CardContent className="flex flex-col gap-1 p-3">
+        {/* Header row: label + icon */}
         <div className="flex items-center justify-between">
-          <span className="text-metadata text-muted-foreground">{title}</span>
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+            {title}
+          </span>
           {Icon && (
-            <Icon className={cn("size-4", variantIconStyles[variant])} />
+            <Icon className={cn("size-3.5", variantIconStyles[variant])} />
           )}
         </div>
 
+        {/* Value */}
         {loading ? (
-          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-6 w-20" />
         ) : (
           <span
             className={cn(
-              "text-2xl font-semibold tracking-tight",
+              "font-mono text-fin-value tabular-nums tracking-tight",
               isEmpty ? "text-muted-foreground" : variantValueStyles[variant]
             )}
           >
@@ -72,29 +82,30 @@ export function StatCard({
           </span>
         )}
 
-        <div className="flex items-center justify-between gap-2">
+        {/* Footer row: trend + subtitle */}
+        <div className="flex items-center justify-between gap-1.5 min-h-[16px]">
           {loading ? (
-            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-3 w-16" />
           ) : (
             <>
               {trend && (
                 <span
                   className={cn(
-                    "inline-flex items-center gap-0.5 text-xs font-medium",
+                    "inline-flex items-center gap-0.5 font-mono text-[10px] font-medium tabular-nums",
                     trend.value >= 0 ? "text-success" : "text-danger"
                   )}
                 >
                   {trend.value >= 0 ? (
-                    <TrendingUp className="size-3" />
+                    <TrendingUp className="size-2.5" />
                   ) : (
-                    <TrendingDown className="size-3" />
+                    <TrendingDown className="size-2.5" />
                   )}
                   {trend.value >= 0 ? "+" : ""}
                   {trend.value}% {trend.label}
                 </span>
               )}
               {subtitle && (
-                <span className="text-metadata text-muted-foreground truncate">
+                <span className="text-[10px] text-[var(--text-muted)] truncate">
                   {subtitle}
                 </span>
               )}

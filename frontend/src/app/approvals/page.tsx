@@ -6,7 +6,6 @@ import { cn } from "cn";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApprovalDialog } from "@/features/signals/components/approval-dialog";
@@ -22,10 +21,10 @@ import { CheckCircle2, XCircle, ShieldCheck } from "lucide-react";
 import type { Signal } from "@/types";
 
 function scoreColor(score: number): string {
-  if (score >= 80) return "bg-success/15 text-success";
-  if (score >= 60) return "bg-primary/15 text-primary";
-  if (score >= 40) return "bg-warning/15 text-warning";
-  return "bg-danger/15 text-danger";
+  if (score >= 80) return "text-success";
+  if (score >= 60) return "text-primary";
+  if (score >= 40) return "text-warning";
+  return "text-danger";
 }
 
 export default function ApprovalsPage() {
@@ -54,14 +53,14 @@ export default function ApprovalsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
         <PageHeader
           title="Approval Queue"
           subtitle="Pending trade proposals requiring review"
         />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-48 rounded-xl" />
+        <div className="space-y-px">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-8 w-full" />
           ))}
         </div>
       </div>
@@ -69,7 +68,7 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="Approval Queue"
         subtitle="Pending trade proposals requiring review"
@@ -87,90 +86,109 @@ export default function ApprovalsPage() {
           description="All trade proposals have been reviewed. New proposals will appear here automatically."
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {pendingProposals.map((signal) => (
-            <Card key={signal.signal_uid} className="flex flex-col">
-              <CardContent className="flex flex-1 flex-col gap-3">
-                {/* Header */}
-                <div className="flex items-center justify-between">
-                  <Link
-                    href={`/signals/${signal.signal_uid}`}
-                    className="font-semibold text-foreground hover:underline"
-                  >
-                    {signal.symbol}
-                  </Link>
-                  <span
-                    className={cn(
-                      "font-semibold text-sm",
-                      signal.direction === "LONG"
-                        ? "text-success"
-                        : "text-danger",
-                    )}
-                  >
-                    {signal.direction}
-                  </span>
-                </div>
-
-                {/* Score + Age */}
-                <div className="flex items-center justify-between">
-                  <span
-                    className={cn(
-                      "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                      scoreColor(signal.score_total),
-                    )}
-                  >
-                    Score: {signal.score_total}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
+        <div className="overflow-x-auto rounded border border-border/50 bg-surface">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border/50 bg-surface-elevated">
+                <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Symbol
+                </th>
+                <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Direction
+                </th>
+                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Score
+                </th>
+                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Entry
+                </th>
+                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Risk
+                </th>
+                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  R:R
+                </th>
+                <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Age
+                </th>
+                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {pendingProposals.map((signal) => (
+                <tr
+                  key={signal.signal_uid}
+                  className="h-9 border-b border-border/30 transition-colors hover:bg-surface-elevated/60"
+                >
+                  <td className="px-3">
+                    <Link
+                      href={`/signals/${signal.signal_uid}`}
+                      className="font-mono text-caption font-medium text-foreground hover:underline"
+                    >
+                      {signal.symbol}
+                    </Link>
+                  </td>
+                  <td className="px-3">
+                    <span
+                      className={cn(
+                        "font-mono text-caption font-semibold",
+                        signal.direction === "LONG"
+                          ? "text-success"
+                          : "text-danger",
+                      )}
+                    >
+                      {signal.direction}
+                    </span>
+                  </td>
+                  <td className="px-3 text-right">
+                    <span
+                      className={cn(
+                        "font-mono text-caption font-medium tabular-nums",
+                        scoreColor(signal.score_total),
+                      )}
+                    >
+                      {signal.score_total}
+                    </span>
+                  </td>
+                  <td className="px-3 text-right font-mono text-caption tabular-nums">
+                    {formatPrice(signal.entry_price)}
+                  </td>
+                  <td className="px-3 text-right font-mono text-caption tabular-nums text-danger">
+                    {formatCurrency(signal.risk_usdt)}
+                  </td>
+                  <td className="px-3 text-right font-mono text-caption tabular-nums">
+                    {formatRR(signal.planned_rr)}
+                  </td>
+                  <td className="px-3 text-caption text-muted-foreground">
                     {formatRelativeTime(signal.created_at)}
-                  </span>
-                </div>
-
-                {/* Key metrics */}
-                <div className="grid grid-cols-3 gap-2 text-xs">
-                  <div>
-                    <p className="text-muted-foreground">Entry</p>
-                    <p className="font-medium tabular-nums">
-                      {formatPrice(signal.entry_price)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Risk</p>
-                    <p className="font-medium tabular-nums text-danger">
-                      {formatCurrency(signal.risk_usdt)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">R:R</p>
-                    <p className="font-medium tabular-nums">
-                      {formatRR(signal.planned_rr)}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="mt-auto flex gap-2 pt-2">
-                  <Button
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => handleApprove(signal)}
-                  >
-                    <CheckCircle2 className="size-3.5" />
-                    Approve
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    className="flex-1"
-                    onClick={() => handleReject(signal)}
-                  >
-                    <XCircle className="size-3.5" />
-                    Reject
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                  </td>
+                  <td className="px-3 text-right">
+                    <div className="inline-flex gap-1">
+                      <Button
+                        size="sm"
+                        className="h-6 px-2 text-[10px]"
+                        onClick={() => handleApprove(signal)}
+                      >
+                        <CheckCircle2 className="size-3" />
+                        Approve
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        className="h-6 px-2 text-[10px]"
+                        onClick={() => handleReject(signal)}
+                      >
+                        <XCircle className="size-3" />
+                        Reject
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import {
   TrendingUp,
   TrendingDown,
@@ -12,14 +13,7 @@ import {
   BarChart3,
   Wallet,
 } from "lucide-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
-import { StatCard } from "@/components/common/stat-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatNumber,
   formatPercent,
@@ -43,169 +37,82 @@ function formatHours(value: number | null | undefined): string {
   return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
 }
 
-export function MonthlyTradeMetrics({
-  data,
+function MetricCell({
+  label,
+  value,
+  icon: Icon,
   loading,
-}: MonthlyTradeMetricsProps) {
+  color,
+  sub,
+}: {
+  label: string;
+  value: string;
+  icon: React.ComponentType<{ className?: string }>;
+  loading: boolean;
+  color?: string;
+  sub?: string;
+}) {
+  if (loading) return <Skeleton className="h-12" />;
+  return (
+    <div className="rounded-sm border border-border/50 px-2 py-1.5">
+      <div className="flex items-center gap-1">
+        <Icon className="size-3 text-muted-foreground" />
+        <span className="text-metadata text-muted-foreground uppercase tracking-wider">{label}</span>
+      </div>
+      <p className={cn("font-data text-body-sm font-semibold mt-0.5", color)}>{value}</p>
+      {sub && <span className="text-metadata text-muted-foreground">{sub}</span>}
+    </div>
+  );
+}
+
+export function MonthlyTradeMetrics({ data, loading }: MonthlyTradeMetricsProps) {
   const hasClosed = data ? data.trades_closed > 0 : false;
-  const pnlVariant =
-    data && data.net_pnl > 0
-      ? "success"
-      : data && data.net_pnl < 0
-        ? "danger"
-        : "default";
+  const pnlColor = data && data.net_pnl > 0 ? "text-success" : data && data.net_pnl < 0 ? "text-danger" : "";
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Trade Performance</CardTitle>
-        <CardDescription>
-          Actual executed trades and their outcomes. All PnL values are net of
-          fees.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <StatCard
-            title="Trades Opened"
-            value={loading ? "--" : formatNumber(data?.trades_opened)}
-            icon={ArrowLeftRight}
-            loading={loading}
-          />
-          <StatCard
-            title="Trades Closed"
-            value={loading ? "--" : formatNumber(data?.trades_closed)}
-            icon={Target}
-            loading={loading}
-          />
-          <StatCard
-            title="Winning Trades"
-            value={loading ? "--" : formatNumber(data?.winning_trades)}
-            icon={TrendingUp}
-            variant="success"
-            loading={loading}
-          />
-          <StatCard
-            title="Losing Trades"
-            value={loading ? "--" : formatNumber(data?.losing_trades)}
-            icon={TrendingDown}
-            variant="danger"
-            loading={loading}
-          />
-          <StatCard
-            title="Win Rate"
-            value={
-              loading
-                ? "--"
-                : hasClosed
-                  ? formatPercent(data?.win_rate)
-                  : "--"
-            }
-            icon={BarChart3}
-            variant={
-              hasClosed && data?.win_rate !== null && data?.win_rate !== undefined
-                ? data.win_rate >= 50
-                  ? "success"
-                  : "danger"
-                : "default"
-            }
-            loading={loading}
-            subtitle={hasClosed ? undefined : "No closed trades"}
-          />
-          <StatCard
-            title="Net PnL"
-            value={loading ? "--" : formatPnl(data?.net_pnl)}
-            icon={DollarSign}
-            variant={pnlVariant}
-            loading={loading}
-            subtitle="After fees"
-          />
-          <StatCard
-            title="Total Fees"
-            value={loading ? "--" : formatCurrency(data?.total_fees)}
-            icon={Wallet}
-            loading={loading}
-          />
-          <StatCard
-            title="Avg R-Multiple"
-            value={
-              loading
-                ? "--"
-                : hasClosed
-                  ? formatRR(data?.avg_r_multiple)
-                  : "--"
-            }
-            icon={Activity}
-            loading={loading}
-          />
-          <StatCard
-            title="Expectancy / Trade"
-            value={
-              loading
-                ? "--"
-                : hasClosed
-                  ? formatCurrency(data?.expectancy_per_trade)
-                  : "--"
-            }
-            icon={Target}
-            loading={loading}
-          />
-          <StatCard
-            title="Max Drawdown"
-            value={
-              loading
-                ? "--"
-                : hasClosed
-                  ? formatPercent(data?.max_drawdown_pct)
-                  : "--"
-            }
-            icon={TrendingDown}
-            variant={
-              hasClosed &&
-              data?.max_drawdown_pct !== null &&
-              data?.max_drawdown_pct !== undefined
-                ? "danger"
-                : "default"
-            }
-            loading={loading}
-          />
-          <StatCard
-            title="Avg Hold Duration"
-            value={
-              loading
-                ? "--"
-                : hasClosed
-                  ? formatHours(data?.avg_hold_duration_hours)
-                  : "--"
-            }
-            icon={Clock}
-            loading={loading}
-          />
-          <StatCard
-            title="Avg Risk / Trade"
-            value={
-              loading
-                ? "--"
-                : hasClosed
-                  ? formatCurrency(data?.avg_risk_per_trade)
-                  : "--"
-            }
-            icon={Shield}
-            loading={loading}
-          />
-        </div>
+    <div className="rounded-md border border-border bg-card p-3 space-y-2">
+      <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Trade Performance</span>
+      <p className="text-metadata text-muted-foreground">
+        Actual executed trades. All PnL values net of fees.
+      </p>
 
-        {/* Open positions indicator */}
-        {!loading && data && data.open_positions > 0 && (
-          <div className="mt-4 flex items-center gap-2 rounded-md bg-primary/10 px-3 py-2">
-            <div className="size-2 rounded-full bg-primary animate-pulse" />
-            <span className="text-sm text-primary font-medium">
-              {data.open_positions} position{data.open_positions !== 1 ? "s" : ""}{" "}
-              currently open
-            </span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <MetricCell label="Opened" value={loading ? "--" : formatNumber(data?.trades_opened)} icon={ArrowLeftRight} loading={loading} />
+        <MetricCell label="Closed" value={loading ? "--" : formatNumber(data?.trades_closed)} icon={Target} loading={loading} />
+        <MetricCell label="Wins" value={loading ? "--" : formatNumber(data?.winning_trades)} icon={TrendingUp} loading={loading} color="text-success" />
+        <MetricCell label="Losses" value={loading ? "--" : formatNumber(data?.losing_trades)} icon={TrendingDown} loading={loading} color="text-danger" />
+        <MetricCell
+          label="Win Rate"
+          value={loading ? "--" : hasClosed ? formatPercent(data?.win_rate) : "--"}
+          icon={BarChart3}
+          loading={loading}
+          color={hasClosed && data?.win_rate != null ? (data.win_rate >= 50 ? "text-success" : "text-danger") : undefined}
+          sub={hasClosed ? undefined : "No closed trades"}
+        />
+        <MetricCell label="Net PnL" value={loading ? "--" : formatPnl(data?.net_pnl)} icon={DollarSign} loading={loading} color={pnlColor} sub="After fees" />
+        <MetricCell label="Total Fees" value={loading ? "--" : formatCurrency(data?.total_fees)} icon={Wallet} loading={loading} />
+        <MetricCell label="Avg R-Multiple" value={loading ? "--" : hasClosed ? formatRR(data?.avg_r_multiple) : "--"} icon={Activity} loading={loading} />
+        <MetricCell label="Expectancy" value={loading ? "--" : hasClosed ? formatCurrency(data?.expectancy_per_trade) : "--"} icon={Target} loading={loading} />
+        <MetricCell
+          label="Max Drawdown"
+          value={loading ? "--" : hasClosed ? formatPercent(data?.max_drawdown_pct) : "--"}
+          icon={TrendingDown}
+          loading={loading}
+          color={hasClosed && data?.max_drawdown_pct != null ? "text-danger" : undefined}
+        />
+        <MetricCell label="Avg Hold" value={loading ? "--" : hasClosed ? formatHours(data?.avg_hold_duration_hours) : "--"} icon={Clock} loading={loading} />
+        <MetricCell label="Avg Risk" value={loading ? "--" : hasClosed ? formatCurrency(data?.avg_risk_per_trade) : "--"} icon={Shield} loading={loading} />
+      </div>
+
+      {/* Open positions */}
+      {!loading && data && data.open_positions > 0 && (
+        <div className="flex items-center gap-2 rounded-sm bg-primary/10 px-2 py-1.5">
+          <div className="size-1.5 rounded-full bg-primary animate-pulse" />
+          <span className="text-caption text-primary font-medium">
+            {data.open_positions} position{data.open_positions !== 1 ? "s" : ""} currently open
+          </span>
+        </div>
+      )}
+    </div>
   );
 }

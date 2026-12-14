@@ -71,20 +71,22 @@ export function RejectDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Reject Signal</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="sm:max-w-sm gap-3">
+        <DialogHeader className="space-y-1">
+          <DialogTitle className="text-body-sm font-medium">
+            Reject Signal
+          </DialogTitle>
+          <DialogDescription className="text-caption text-muted-foreground">
             Reject {signal.symbol} {signal.direction} signal. Provide a reason
             for rejection.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-1.5">
+        <div className="space-y-3">
+          <div className="space-y-1">
             <label
               htmlFor="reject-reason"
-              className="text-xs font-medium text-muted-foreground"
+              className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
             >
               Reason <span className="text-danger">*</span>
             </label>
@@ -96,24 +98,25 @@ export function RejectDialog({
                 if (validationError) setValidationError(null);
               }}
               placeholder="Why is this signal being rejected?"
-              rows={3}
-              className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+              rows={2}
+              className="w-full rounded border border-input bg-transparent px-2 py-1.5 font-mono text-caption outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50"
             />
             {validationError && (
-              <p className="text-xs text-danger">{validationError}</p>
+              <p className="text-[10px] text-danger">{validationError}</p>
             )}
           </div>
 
           {rejectMutation.isError && (
-            <p className="text-xs text-danger">
+            <p className="text-[10px] text-danger">
               {rejectMutation.error?.message ?? "Failed to reject signal"}
             </p>
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="gap-1.5">
           <Button
             variant="outline"
+            size="sm"
             onClick={() => handleOpenChange(false)}
             disabled={rejectMutation.isPending}
           >
@@ -121,6 +124,7 @@ export function RejectDialog({
           </Button>
           <Button
             variant="destructive"
+            size="sm"
             onClick={handleSubmit}
             disabled={rejectMutation.isPending}
           >

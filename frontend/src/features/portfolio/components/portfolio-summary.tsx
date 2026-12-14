@@ -28,8 +28,8 @@ export function PortfolioSummary() {
   const drawdown = portfolio?.max_drawdown_pct ?? null;
 
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="space-y-1.5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard
           title="Starting Balance"
           value={formatCurrency(startingBalance)}
@@ -103,9 +103,9 @@ export function PortfolioSummary() {
           }
         />
       </div>
-      <p className="text-xs text-muted-foreground">
-        Paper Trading — All values are simulated and do not represent real funds.
-      </p>
+      <span className="text-[10px] text-[var(--text-muted)]">
+        PAPER TRADING -- SIMULATED
+      </span>
     </div>
   );
 }

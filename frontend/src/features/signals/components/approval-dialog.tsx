@@ -73,41 +73,49 @@ export function ApprovalDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Confirm Paper Trade</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="sm:max-w-sm gap-3">
+        <DialogHeader className="space-y-1">
+          <DialogTitle className="text-body-sm font-medium">
+            Confirm Paper Trade
+          </DialogTitle>
+          <DialogDescription className="text-caption text-muted-foreground">
             Review and approve this signal for paper trading.
           </DialogDescription>
         </DialogHeader>
 
         {successMessage ? (
-          <div className="rounded-lg bg-success/10 p-4 text-center text-sm font-medium text-success">
+          <div className="rounded border border-success/20 bg-success/8 px-3 py-2 text-center text-caption font-medium text-success">
             {successMessage}
           </div>
         ) : (
-          <div className="space-y-4">
-            {/* Paper trading warning */}
-            <div className="rounded-lg border border-warning/30 bg-warning/5 px-3 py-2">
-              <p className="text-xs font-semibold text-warning">
-                PAPER TRADING ONLY
-              </p>
-              <p className="text-[0.6875rem] text-muted-foreground">
-                This will execute a simulated trade. No real funds are at risk.
-              </p>
+          <div className="space-y-3">
+            {/* Paper trading warning — compact amber banner */}
+            <div className="rounded border border-warning/20 bg-warning/5 px-2.5 py-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-warning">
+                Paper Trading
+              </span>
+              <span className="ml-2 text-[10px] text-muted-foreground">
+                Simulated trade. No real funds at risk.
+              </span>
             </div>
 
-            {/* Summary */}
-            <div className="space-y-2 rounded-lg border border-border/50 p-3 text-sm">
+            {/* Dense key-value summary */}
+            <div className="rounded border border-border/50 bg-surface-elevated px-2.5 py-2 space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Symbol</span>
-                <span className="font-medium">{signal.symbol}</span>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Symbol
+                </span>
+                <span className="font-mono text-caption font-medium">
+                  {signal.symbol}
+                </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Direction</span>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Direction
+                </span>
                 <span
                   className={cn(
-                    "font-semibold",
+                    "font-mono text-caption font-semibold",
                     signal.direction === "LONG"
                       ? "text-success"
                       : "text-danger",
@@ -117,24 +125,28 @@ export function ApprovalDialog({
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Entry</span>
-                <span className="tabular-nums">
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Entry
+                </span>
+                <span className="font-mono text-caption tabular-nums">
                   {formatPrice(signal.entry_price)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Risk</span>
-                <span className="tabular-nums text-danger">
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Risk
+                </span>
+                <span className="font-mono text-caption tabular-nums text-danger">
                   {formatCurrency(signal.risk_usdt)}
                 </span>
               </div>
             </div>
 
             {/* Note textarea */}
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label
                 htmlFor="approval-note"
-                className="text-xs font-medium text-muted-foreground"
+                className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
               >
                 Note (optional)
               </label>
@@ -144,12 +156,12 @@ export function ApprovalDialog({
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Add a note about this approval..."
                 rows={2}
-                className="w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+                className="w-full rounded border border-input bg-transparent px-2 py-1.5 font-mono text-caption outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50"
               />
             </div>
 
             {approveMutation.isError && (
-              <p className="text-xs text-danger">
+              <p className="text-[10px] text-danger">
                 {approveMutation.error?.message ?? "Failed to approve signal"}
               </p>
             )}
@@ -157,15 +169,17 @@ export function ApprovalDialog({
         )}
 
         {!successMessage && (
-          <DialogFooter>
+          <DialogFooter className="gap-1.5">
             <Button
               variant="outline"
+              size="sm"
               onClick={() => handleOpenChange(false)}
               disabled={approveMutation.isPending}
             >
               Cancel
             </Button>
             <Button
+              size="sm"
               onClick={handleSubmit}
               disabled={approveMutation.isPending}
             >

@@ -13,18 +13,8 @@ import {
 import { useAvailableMonths } from "../hooks/use-analytics";
 
 const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
 ];
 
 const SYMBOL_OPTIONS = ["All", "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"];
@@ -48,7 +38,6 @@ export function MonthSelector({
 
   const monthOptions = useMemo(() => {
     if (!availableData?.months?.length) {
-      // Fallback: just show current month
       return [{ year, month, label: `${MONTH_NAMES[month - 1]} ${year}` }];
     }
     return availableData.months
@@ -59,9 +48,7 @@ export function MonthSelector({
       .sort((a, b) => b.year - a.year || b.month - a.month);
   }, [availableData, year, month]);
 
-  const currentIndex = monthOptions.findIndex(
-    (m) => m.year === year && m.month === month,
-  );
+  const currentIndex = monthOptions.findIndex((m) => m.year === year && m.month === month);
   const hasPrev = currentIndex < monthOptions.length - 1;
   const hasNext = currentIndex > 0;
 
@@ -80,17 +67,18 @@ export function MonthSelector({
   const displayLabel = `${MONTH_NAMES[month - 1]} ${year}`;
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      {/* Month navigation */}
-      <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-2">
+      {/* Month navigation — inline control bar, 36px height */}
+      <div className="flex items-center gap-0.5">
         <Button
           variant="outline"
           size="icon-sm"
+          className="h-7 w-7"
           onClick={goPrev}
           disabled={!hasPrev}
           aria-label="Previous month"
         >
-          <ChevronLeft className="size-4" />
+          <ChevronLeft className="size-3.5" />
         </Button>
 
         <Select
@@ -101,8 +89,8 @@ export function MonthSelector({
             onMonthChange(y, m);
           }}
         >
-          <SelectTrigger className="min-w-[180px]">
-            <Calendar className="size-4 text-muted-foreground" />
+          <SelectTrigger className="h-7 min-w-[160px] text-caption">
+            <Calendar className="size-3 text-muted-foreground" />
             <SelectValue>{displayLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -117,11 +105,12 @@ export function MonthSelector({
         <Button
           variant="outline"
           size="icon-sm"
+          className="h-7 w-7"
           onClick={goNext}
           disabled={!hasNext}
           aria-label="Next month"
         >
-          <ChevronRight className="size-4" />
+          <ChevronRight className="size-3.5" />
         </Button>
       </div>
 
@@ -134,7 +123,7 @@ export function MonthSelector({
             onSymbolChange(val === "All" ? undefined : val);
           }}
         >
-          <SelectTrigger className="min-w-[130px]">
+          <SelectTrigger className="h-7 min-w-[110px] text-caption">
             <SelectValue>{symbol ?? "All Coins"}</SelectValue>
           </SelectTrigger>
           <SelectContent>

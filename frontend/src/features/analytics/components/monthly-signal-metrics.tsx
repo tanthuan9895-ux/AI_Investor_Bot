@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import {
   Zap,
   CheckCircle,
@@ -8,14 +9,7 @@ import {
   Clock,
   ArrowRightLeft,
 } from "lucide-react";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
-import { StatCard } from "@/components/common/stat-card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber, formatPercent } from "@/lib/formatters";
 import type { MonthlySummary } from "@/types";
 
@@ -24,81 +18,67 @@ interface MonthlySignalMetricsProps {
   loading: boolean;
 }
 
-export function MonthlySignalMetrics({
-  data,
+function MetricCell({
+  label,
+  value,
+  icon: Icon,
   loading,
-}: MonthlySignalMetricsProps) {
+  color,
+  sub,
+}: {
+  label: string;
+  value: string;
+  icon: React.ComponentType<{ className?: string }>;
+  loading: boolean;
+  color?: string;
+  sub?: string;
+}) {
+  if (loading) return <Skeleton className="h-12" />;
+  return (
+    <div className="rounded-sm border border-border/50 px-2 py-1.5">
+      <div className="flex items-center gap-1">
+        <Icon className="size-3 text-muted-foreground" />
+        <span className="text-metadata text-muted-foreground uppercase tracking-wider">{label}</span>
+      </div>
+      <p className={cn("font-data text-body-sm font-semibold mt-0.5", color)}>{value}</p>
+      {sub && <span className="text-metadata text-muted-foreground">{sub}</span>}
+    </div>
+  );
+}
+
+export function MonthlySignalMetrics({ data, loading }: MonthlySignalMetricsProps) {
   const conversionRate =
     data && data.signals_generated > 0
       ? (data.trades_opened / data.signals_generated) * 100
       : null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Signal Activity</CardTitle>
-        <CardDescription>
-          Signals are not trades. Only approved signals that were executed count
-          as trades.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatCard
-            title="Signals Generated"
-            value={loading ? "--" : formatNumber(data?.signals_generated)}
-            icon={Zap}
-            loading={loading}
-          />
-          <StatCard
-            title="Signals Approved"
-            value={loading ? "--" : formatNumber(data?.signals_approved)}
-            icon={CheckCircle}
-            variant="success"
-            loading={loading}
-          />
-          <StatCard
-            title="Signals Rejected"
-            value={loading ? "--" : formatNumber(data?.signals_rejected)}
-            icon={XCircle}
-            variant="danger"
-            loading={loading}
-          />
-          <StatCard
-            title="Watchlist Signals"
-            value={loading ? "--" : formatNumber(data?.signals_watchlist)}
-            icon={Eye}
-            variant="warning"
-            loading={loading}
-          />
-          <StatCard
-            title="Expired Signals"
-            value={loading ? "--" : formatNumber(data?.signals_expired)}
-            icon={Clock}
-            loading={loading}
-          />
-          <StatCard
-            title="Signal to Execution"
-            value={
-              loading
-                ? "--"
-                : conversionRate !== null
-                  ? formatPercent(conversionRate)
-                  : "--"
-            }
-            icon={ArrowRightLeft}
-            loading={loading}
-            subtitle="Conversion rate"
-          />
-        </div>
-        {!loading && (
-          <p className="mt-4 text-xs text-muted-foreground">
-            Signal to Execution rate measures how many generated signals
-            resulted in an opened trade. A low rate is normal when the strategy
-            is selective.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+    <div className="rounded-md border border-border bg-card p-3 space-y-2">
+      <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Signal Activity</span>
+      <p className="text-metadata text-muted-foreground">
+        Signals are not trades. Only executed signals count as trades.
+      </p>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <MetricCell label="Generated" value={loading ? "--" : formatNumber(data?.signals_generated)} icon={Zap} loading={loading} />
+        <MetricCell label="Approved" value={loading ? "--" : formatNumber(data?.signals_approved)} icon={CheckCircle} loading={loading} color="text-success" />
+        <MetricCell label="Rejected" value={loading ? "--" : formatNumber(data?.signals_rejected)} icon={XCircle} loading={loading} color="text-danger" />
+        <MetricCell label="Watchlist" value={loading ? "--" : formatNumber(data?.signals_watchlist)} icon={Eye} loading={loading} color="text-warning" />
+        <MetricCell label="Expired" value={loading ? "--" : formatNumber(data?.signals_expired)} icon={Clock} loading={loading} />
+        <MetricCell
+          label="Conversion"
+          value={loading ? "--" : conversionRate !== null ? formatPercent(conversionRate) : "--"}
+          icon={ArrowRightLeft}
+          loading={loading}
+          sub="Signal to execution"
+        />
+      </div>
+
+      {!loading && (
+        <p className="text-metadata text-muted-foreground">
+          A low conversion rate is normal when the strategy is selective.
+        </p>
+      )}
+    </div>
   );
 }

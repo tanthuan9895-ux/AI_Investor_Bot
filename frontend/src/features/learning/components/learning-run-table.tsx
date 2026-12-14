@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, FileText } from "lucide-react";
 import { cn } from "cn";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/common/status-badge";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -12,23 +11,22 @@ import {
   formatNumber,
   formatPercent,
   formatRR,
-  formatDateTime,
   formatRelativeTime,
 } from "@/lib/formatters";
 import { useLearningRuns, useLearningRunDetail } from "../hooks/use-learning";
 import type { LearningRun } from "@/types";
 
 const RUN_TYPE_COLORS: Record<string, string> = {
-  DAILY: "bg-primary/10 text-primary",
-  WEEKLY: "bg-warning/10 text-warning",
-  MONTHLY: "bg-success/10 text-success",
+  DAILY: "text-primary",
+  WEEKLY: "text-warning",
+  MONTHLY: "text-success",
 };
 
 function RunTypeBadge({ type }: { type: string }) {
   const upper = type.toUpperCase();
-  const color = RUN_TYPE_COLORS[upper] ?? "bg-muted text-muted-foreground";
+  const color = RUN_TYPE_COLORS[upper] ?? "text-muted-foreground";
   return (
-    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-[0.6875rem] font-medium", color)}>
+    <span className={cn("font-data text-metadata font-medium uppercase tracking-wide", color)}>
       {upper}
     </span>
   );
@@ -53,8 +51,8 @@ function ExpandedRunRow({ runId }: { runId: number }) {
   if (isLoading) {
     return (
       <tr>
-        <td colSpan={11} className="px-4 py-3">
-          <Skeleton className="h-24 w-full" />
+        <td colSpan={11} className="px-3 py-2">
+          <Skeleton className="h-20 w-full" />
         </td>
       </tr>
     );
@@ -63,7 +61,7 @@ function ExpandedRunRow({ runId }: { runId: number }) {
   if (isError || !data) {
     return (
       <tr>
-        <td colSpan={11} className="px-4 py-3 text-sm text-muted-foreground">
+        <td colSpan={11} className="px-3 py-2 text-caption text-muted-foreground">
           Failed to load run details.
         </td>
       </tr>
@@ -72,24 +70,24 @@ function ExpandedRunRow({ runId }: { runId: number }) {
 
   return (
     <tr>
-      <td colSpan={11} className="bg-muted/30 px-4 py-3">
-        <div className="space-y-2">
-          <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+      <td colSpan={11} className="bg-muted/20 px-3 py-2">
+        <div className="space-y-1.5">
+          <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">
             Report Summary
-          </h4>
+          </span>
           {data.report_summary ? (
-            <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+            <pre className="max-h-56 overflow-auto rounded-sm border border-border/50 bg-muted/30 p-2 font-mono text-metadata leading-relaxed whitespace-pre-wrap text-foreground/80">
               {data.report_summary}
             </pre>
           ) : (
-            <p className="text-sm text-muted-foreground">No report summary available.</p>
+            <p className="text-caption text-muted-foreground">No report summary available.</p>
           )}
           {data.error_message && (
             <>
-              <h4 className="text-xs font-medium text-danger uppercase tracking-wide">
+              <span className="text-metadata font-medium uppercase tracking-wider text-danger">
                 Error
-              </h4>
-              <pre className="max-h-32 overflow-auto rounded-md bg-danger/5 p-3 font-mono text-xs text-danger whitespace-pre-wrap">
+              </span>
+              <pre className="max-h-28 overflow-auto rounded-sm border border-danger/20 bg-danger/5 p-2 font-mono text-metadata text-danger whitespace-pre-wrap">
                 {data.error_message}
               </pre>
             </>
@@ -112,46 +110,46 @@ function RunRow({
   return (
     <>
       <tr
-        className="cursor-pointer border-b border-border/50 transition-colors hover:bg-muted/30"
+        className="cursor-pointer border-b border-border/30 transition-colors hover:bg-muted/20 h-8"
         onClick={onToggle}
       >
-        <td className="px-3 py-2">
+        <td className="px-2 py-0 w-6">
           {isExpanded ? (
-            <ChevronDown className="size-4 text-muted-foreground" />
+            <ChevronDown className="size-3.5 text-muted-foreground" />
           ) : (
-            <ChevronRight className="size-4 text-muted-foreground" />
+            <ChevronRight className="size-3.5 text-muted-foreground" />
           )}
         </td>
-        <td className="px-3 py-2 text-xs font-mono text-muted-foreground">
+        <td className="px-2 py-0 font-data text-metadata text-muted-foreground">
           #{run.id}
         </td>
-        <td className="px-3 py-2">
+        <td className="px-2 py-0">
           <RunTypeBadge type={run.run_type} />
         </td>
-        <td className="px-3 py-2">
+        <td className="px-2 py-0">
           <StatusBadge status={run.status} size="sm" />
         </td>
-        <td className="px-3 py-2 text-right font-mono">
+        <td className="px-2 py-0 text-right font-data text-caption">
           {formatNumber(run.total_trades)}
         </td>
-        <td className="px-3 py-2 text-right font-mono">
+        <td className="px-2 py-0 text-right font-data text-caption">
           {formatPercent(run.win_rate)}
         </td>
-        <td className="px-3 py-2 text-right font-mono">
+        <td className="px-2 py-0 text-right font-data text-caption">
           {formatNumber(run.profit_factor, 2)}
         </td>
-        <td className="px-3 py-2 text-right font-mono">
+        <td className="px-2 py-0 text-right font-data text-caption">
           {formatRR(run.expectancy_r)}
         </td>
-        <td className="px-3 py-2 text-center font-mono">
+        <td className="px-2 py-0 text-center font-data text-caption">
           {formatNumber(run.insights_generated)}
         </td>
-        <td className="px-3 py-2 text-center font-mono">
+        <td className="px-2 py-0 text-center font-data text-caption">
           {formatNumber(run.proposals_generated)}
         </td>
-        <td className="px-3 py-2 text-right text-xs text-muted-foreground">
+        <td className="px-2 py-0 text-right text-metadata text-muted-foreground">
           <div>{formatRelativeTime(run.started_at)}</div>
-          <div>
+          <div className="font-data">
             <RunDuration started_at={run.started_at} completed_at={run.completed_at} />
           </div>
         </td>
@@ -171,21 +169,17 @@ export function LearningRunTable() {
 
   if (isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="size-4 text-muted-foreground" />
-            Learning Runs
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="rounded-md border border-border bg-card p-3">
+        <div className="flex items-center gap-2 mb-2">
+          <FileText className="size-3.5 text-muted-foreground" />
+          <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Learning Runs</span>
+        </div>
+        <div className="space-y-1">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-8 w-full" />
+          ))}
+        </div>
+      </div>
     );
   }
 
@@ -202,46 +196,42 @@ export function LearningRunTable() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="size-4 text-muted-foreground" />
-          Learning Runs
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="w-8 px-3 py-2" />
-                <th className="px-3 py-2 font-medium">ID</th>
-                <th className="px-3 py-2 font-medium">Type</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 text-right font-medium">Trades</th>
-                <th className="px-3 py-2 text-right font-medium">Win Rate</th>
-                <th className="px-3 py-2 text-right font-medium">PF</th>
-                <th className="px-3 py-2 text-right font-medium">Expect.</th>
-                <th className="px-3 py-2 text-center font-medium">Insights</th>
-                <th className="px-3 py-2 text-center font-medium">Proposals</th>
-                <th className="px-3 py-2 text-right font-medium">Started</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((run) => (
-                <RunRow
-                  key={run.id}
-                  run={run}
-                  isExpanded={expandedId === run.id}
-                  onToggle={() =>
-                    setExpandedId((prev) => (prev === run.id ? null : run.id))
-                  }
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="rounded-md border border-border bg-card p-3">
+      <div className="flex items-center gap-2 mb-2">
+        <FileText className="size-3.5 text-muted-foreground" />
+        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Learning Runs</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-border/50">
+              <th className="w-6 px-2 py-1" />
+              <th className="px-2 py-1 text-left text-metadata font-medium uppercase tracking-wider text-muted-foreground">ID</th>
+              <th className="px-2 py-1 text-left text-metadata font-medium uppercase tracking-wider text-muted-foreground">Type</th>
+              <th className="px-2 py-1 text-left text-metadata font-medium uppercase tracking-wider text-muted-foreground">Status</th>
+              <th className="px-2 py-1 text-right text-metadata font-medium uppercase tracking-wider text-muted-foreground">Trades</th>
+              <th className="px-2 py-1 text-right text-metadata font-medium uppercase tracking-wider text-muted-foreground">Win%</th>
+              <th className="px-2 py-1 text-right text-metadata font-medium uppercase tracking-wider text-muted-foreground">PF</th>
+              <th className="px-2 py-1 text-right text-metadata font-medium uppercase tracking-wider text-muted-foreground">Exp.</th>
+              <th className="px-2 py-1 text-center text-metadata font-medium uppercase tracking-wider text-muted-foreground">Ins.</th>
+              <th className="px-2 py-1 text-center text-metadata font-medium uppercase tracking-wider text-muted-foreground">Prop.</th>
+              <th className="px-2 py-1 text-right text-metadata font-medium uppercase tracking-wider text-muted-foreground">Started</th>
+            </tr>
+          </thead>
+          <tbody>
+            {runs.map((run) => (
+              <RunRow
+                key={run.id}
+                run={run}
+                isExpanded={expandedId === run.id}
+                onToggle={() =>
+                  setExpandedId((prev) => (prev === run.id ? null : run.id))
+                }
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

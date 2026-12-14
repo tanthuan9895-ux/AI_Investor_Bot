@@ -5,7 +5,7 @@ import { StrategyConfigCard } from "@/features/strategies/components/strategy-co
 
 export default function StrategyVersionsPage() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="Strategy Versions"
         subtitle="Active strategy configuration and parameter details"

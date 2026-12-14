@@ -38,10 +38,10 @@ export function InsightsTab() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Select value={category} onValueChange={(v) => setCategory(v ?? "")}>
-          <SelectTrigger size="sm" className="w-40">
+          <SelectTrigger size="sm" className="w-36 h-7 text-caption">
             <SelectValue placeholder="All Categories" />
           </SelectTrigger>
           <SelectContent>
@@ -55,9 +55,9 @@ export function InsightsTab() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-48 w-full" />
+            <Skeleton key={i} className="h-36 w-full" />
           ))}
         </div>
       ) : (data?.insights ?? []).length === 0 ? (
@@ -67,7 +67,7 @@ export function InsightsTab() {
           description="Run a learning analysis to generate insights from your trade data."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {(data?.insights ?? []).map((insight) => (
             <InsightCard key={insight.id} insight={insight} />
           ))}

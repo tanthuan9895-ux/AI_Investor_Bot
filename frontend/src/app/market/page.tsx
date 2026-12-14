@@ -27,7 +27,7 @@ export default function MarketPage() {
   const hasError = candlesQuery.isError || indicatorsQuery.isError;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="Market Intelligence"
         subtitle="BTC, ETH, SOL & BNB multi-timeframe analysis"

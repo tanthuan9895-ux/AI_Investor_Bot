@@ -2,12 +2,6 @@
 
 import { useMemo } from "react";
 import { cn } from "cn";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import {
@@ -25,9 +19,11 @@ interface StatRowProps {
 
 function StatRow({ label, value, className }: StatRowProps) {
   return (
-    <div className="flex items-center justify-between py-1.5">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className={cn("text-sm font-medium font-mono", className)}>
+    <div className="flex items-center justify-between h-7">
+      <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </span>
+      <span className={cn("font-mono text-caption font-medium tabular-nums", className)}>
         {value}
       </span>
     </div>
@@ -93,62 +89,64 @@ export function PerformanceBreakdown() {
 
   if (loading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Performance Breakdown</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <div className="rounded border border-border/50 bg-surface p-3 space-y-2">
+        <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+          Performance Breakdown
+        </span>
+        <div className="space-y-1">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-6 w-full" />
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
   if (!stats) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Performance Breakdown</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <EmptyState
-            title="No performance data"
-            description="Stats will populate once closed trades are recorded."
-          />
-        </CardContent>
-      </Card>
+      <div className="rounded border border-border/50 bg-surface p-3 space-y-2">
+        <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+          Performance Breakdown
+        </span>
+        <EmptyState
+          title="No performance data"
+          description="Stats will populate once closed trades are recorded."
+        />
+      </div>
     );
   }
 
   const winRatePct = stats.winRate * 100;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Performance Breakdown</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-1">
-        {/* Win rate visual bar */}
-        <div className="space-y-1 pb-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Win Rate</span>
-            <span className="font-medium font-mono">
-              {formatPercent(winRatePct, 1)}
-            </span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className={cn(
-                "h-full rounded-full transition-all",
-                winRatePct >= 50 ? "bg-success" : "bg-danger",
-              )}
-              style={{ width: `${Math.min(winRatePct, 100)}%` }}
-            />
-          </div>
-        </div>
+    <div className="rounded border border-border/50 bg-surface p-3 space-y-2">
+      <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        Performance Breakdown
+      </span>
 
+      {/* Win rate visual bar */}
+      <div className="space-y-1 pb-1">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Win Rate
+          </span>
+          <span className="font-mono text-caption font-medium tabular-nums">
+            {formatPercent(winRatePct, 1)}
+          </span>
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-sm bg-muted">
+          <div
+            className={cn(
+              "h-full rounded-sm transition-all",
+              winRatePct >= 50 ? "bg-success" : "bg-danger",
+            )}
+            style={{ width: `${Math.min(winRatePct, 100)}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Stats in 2-column dense grid */}
+      <div className="grid grid-cols-2 gap-x-6">
         <StatRow
           label="Profit Factor"
           value={
@@ -159,22 +157,26 @@ export function PerformanceBreakdown() {
           className={stats.profitFactor >= 1 ? "text-success" : "text-danger"}
         />
         <StatRow
-          label="Total Wins"
+          label="Total Trades"
+          value={String(stats.totalTrades)}
+        />
+        <StatRow
+          label="Wins"
           value={String(stats.winCount)}
           className="text-success"
         />
         <StatRow
-          label="Total Losses"
+          label="Losses"
           value={String(stats.lossCount)}
           className="text-danger"
         />
         <StatRow
-          label="Average Win"
+          label="Avg Win"
           value={formatCurrency(stats.avgWin)}
           className="text-success"
         />
         <StatRow
-          label="Average Loss"
+          label="Avg Loss"
           value={formatCurrency(stats.avgLoss)}
           className="text-danger"
         />
@@ -193,15 +195,15 @@ export function PerformanceBreakdown() {
           />
         )}
         <StatRow
-          label="Max Consecutive Losses"
+          label="Max Consec. Losses"
           value={String(stats.maxConsecLosses)}
           className={stats.maxConsecLosses >= 5 ? "text-danger" : undefined}
         />
+      </div>
 
-        <p className="pt-2 text-xs text-muted-foreground">
-          Paper Trading — Simulated performance metrics.
-        </p>
-      </CardContent>
-    </Card>
+      <span className="text-[10px] text-[var(--text-muted)]">
+        Paper Trading -- Simulated performance metrics
+      </span>
+    </div>
   );
 }

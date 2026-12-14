@@ -1,12 +1,6 @@
 "use client";
 
 import { PageHeader } from "@/components/layout/page-header";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card";
 import { StatusBadge } from "@/components/common/status-badge";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -37,114 +31,89 @@ export default function ExperimentsPage() {
   const proposals = data?.proposals ?? [];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="Experiments"
         subtitle="Strategy proposals currently in testing status"
       />
 
       {isLoading && (
-        <Card>
-          <CardContent className="space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-16 w-full" />
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {isError && (
-        <Card>
-          <CardContent>
-            <ErrorState
-              title="Failed to load experiments"
-              onRetry={() => refetch()}
-            />
-          </CardContent>
-        </Card>
-      )}
-
-      {!isLoading && !isError && proposals.length === 0 && (
-        <Card>
-          <CardContent>
-            <EmptyState
-              icon={FlaskConical}
-              title="No active experiments"
-              description="Proposals promoted to TESTING status will appear here. Approving an experiment does not deploy a strategy."
-            />
-          </CardContent>
-        </Card>
-      )}
-
-      {proposals.length > 0 && (
-        <div className="space-y-3">
-          {proposals.map((proposal) => (
-            <Card key={proposal.id}>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-sm">
-                  <FlaskConical className="size-4" />
-                  {proposal.title}
-                  <StatusBadge status={proposal.status} size="sm" />
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="text-xs text-muted-foreground">
-                  {proposal.description}
-                </p>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-                  <div>
-                    <span className="text-muted-foreground">Change Type</span>
-                    <p className="font-medium">{proposal.change_type}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Sample Size</span>
-                    <p className="font-medium">{proposal.sample_size}</p>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Created</span>
-                    <p className="font-medium">
-                      {formatRelativeTime(proposal.created_at)}
-                    </p>
-                  </div>
-                  {proposal.reviewed_by && (
-                    <div>
-                      <span className="text-muted-foreground">
-                        Reviewed By
-                      </span>
-                      <p className="font-medium">{proposal.reviewed_by}</p>
-                    </div>
-                  )}
-                </div>
-                <details className="pt-1">
-                  <summary className="text-xs text-muted-foreground cursor-pointer">
-                    View rationale & proposed change
-                  </summary>
-                  <div className="mt-2 space-y-2 text-xs">
-                    <div>
-                      <span className="font-medium">Rationale:</span>
-                      <p className="text-muted-foreground">
-                        {proposal.rationale}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="font-medium">Proposed Change:</span>
-                      <pre className="mt-1 rounded-md bg-muted p-2 text-muted-foreground whitespace-pre-wrap font-mono">
-                        {proposal.proposed_change}
-                      </pre>
-                    </div>
-                  </div>
-                </details>
-              </CardContent>
-            </Card>
+        <div className="rounded-md border border-border bg-card p-3 space-y-1">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
       )}
 
-      <div className="rounded-md border border-warning/20 bg-warning/5 px-3 py-2">
-        <p className="text-xs text-warning/90">
-          Approving an experiment promotes it for testing. It does NOT deploy
-          any strategy change. All strategy changes require separate Quality
-          Gate validation and manual human review.
+      {isError && (
+        <div className="rounded-md border border-border bg-card p-3">
+          <ErrorState title="Failed to load experiments" onRetry={() => refetch()} />
+        </div>
+      )}
+
+      {!isLoading && !isError && proposals.length === 0 && (
+        <div className="rounded-md border border-border bg-card p-3">
+          <EmptyState
+            icon={FlaskConical}
+            title="No active experiments"
+            description="Proposals promoted to TESTING status will appear here."
+          />
+        </div>
+      )}
+
+      {proposals.length > 0 && (
+        <div className="space-y-2">
+          {proposals.map((proposal) => (
+            <div key={proposal.id} className="rounded-md border border-border bg-card p-3">
+              <div className="flex items-center gap-2 mb-1.5">
+                <FlaskConical className="size-3.5 text-muted-foreground" />
+                <span className="text-caption font-medium">{proposal.title}</span>
+                <StatusBadge status={proposal.status} size="sm" />
+              </div>
+              <p className="text-metadata text-muted-foreground">{proposal.description}</p>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-0.5 mt-2 text-metadata">
+                <div className="flex justify-between h-5 items-center">
+                  <span className="text-muted-foreground">Change Type</span>
+                  <span className="font-data font-medium">{proposal.change_type}</span>
+                </div>
+                <div className="flex justify-between h-5 items-center">
+                  <span className="text-muted-foreground">Sample</span>
+                  <span className="font-data font-medium">{proposal.sample_size}</span>
+                </div>
+                <div className="flex justify-between h-5 items-center">
+                  <span className="text-muted-foreground">Created</span>
+                  <span className="font-data font-medium">{formatRelativeTime(proposal.created_at)}</span>
+                </div>
+                {proposal.reviewed_by && (
+                  <div className="flex justify-between h-5 items-center">
+                    <span className="text-muted-foreground">Reviewed By</span>
+                    <span className="font-data font-medium">{proposal.reviewed_by}</span>
+                  </div>
+                )}
+              </div>
+              <details className="mt-1.5">
+                <summary className="text-metadata text-muted-foreground cursor-pointer">View rationale & change</summary>
+                <div className="mt-1 space-y-1 text-metadata">
+                  <div>
+                    <span className="font-medium">Rationale:</span>
+                    <p className="text-muted-foreground">{proposal.rationale}</p>
+                  </div>
+                  <div>
+                    <span className="font-medium">Proposed Change:</span>
+                    <pre className="mt-0.5 rounded-sm bg-muted/30 border border-border/50 p-2 text-muted-foreground whitespace-pre-wrap font-mono">
+                      {proposal.proposed_change}
+                    </pre>
+                  </div>
+                </div>
+              </details>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="rounded-sm border border-warning/20 bg-warning/5 px-2 py-1.5">
+        <p className="text-metadata text-warning/90 italic">
+          Approving an experiment does NOT deploy any strategy change. All changes require Quality Gate validation and manual human review.
         </p>
       </div>
     </div>

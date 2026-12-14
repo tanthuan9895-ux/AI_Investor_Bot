@@ -10,34 +10,33 @@ interface StatusBadgeProps {
   className?: string;
 }
 
-const STATUS_MAP: Record<string, { bg: string; text: string; dot: string }> = {
+const STATUS_MAP: Record<string, { bg: string; text: string }> = {
   // Green
-  HEALTHY: { bg: "bg-success/10", text: "text-success", dot: "bg-success" },
-  PASS: { bg: "bg-success/10", text: "text-success", dot: "bg-success" },
-  APPROVED: { bg: "bg-success/10", text: "text-success", dot: "bg-success" },
-  FRESH: { bg: "bg-success/10", text: "text-success", dot: "bg-success" },
+  HEALTHY: { bg: "bg-success/8", text: "text-success" },
+  PASS: { bg: "bg-success/8", text: "text-success" },
+  APPROVED: { bg: "bg-success/8", text: "text-success" },
+  FRESH: { bg: "bg-success/8", text: "text-success" },
   // Amber
-  DEGRADED: { bg: "bg-warning/10", text: "text-warning", dot: "bg-warning" },
-  STALE: { bg: "bg-warning/10", text: "text-warning", dot: "bg-warning" },
-  WARNING: { bg: "bg-warning/10", text: "text-warning", dot: "bg-warning" },
-  INCONCLUSIVE: { bg: "bg-warning/10", text: "text-warning", dot: "bg-warning" },
-  PENDING: { bg: "bg-warning/10", text: "text-warning", dot: "bg-warning" },
-  WATCHLIST: { bg: "bg-warning/10", text: "text-warning", dot: "bg-warning" },
+  DEGRADED: { bg: "bg-warning/8", text: "text-warning" },
+  STALE: { bg: "bg-warning/8", text: "text-warning" },
+  WARNING: { bg: "bg-warning/8", text: "text-warning" },
+  INCONCLUSIVE: { bg: "bg-warning/8", text: "text-warning" },
+  PENDING: { bg: "bg-warning/8", text: "text-warning" },
+  WATCHLIST: { bg: "bg-warning/8", text: "text-warning" },
   // Red
-  ERROR: { bg: "bg-danger/10", text: "text-danger", dot: "bg-danger" },
-  FAIL: { bg: "bg-danger/10", text: "text-danger", dot: "bg-danger" },
-  REJECTED: { bg: "bg-danger/10", text: "text-danger", dot: "bg-danger" },
-  DANGER: { bg: "bg-danger/10", text: "text-danger", dot: "bg-danger" },
+  ERROR: { bg: "bg-danger/8", text: "text-danger" },
+  FAIL: { bg: "bg-danger/8", text: "text-danger" },
+  REJECTED: { bg: "bg-danger/8", text: "text-danger" },
+  DANGER: { bg: "bg-danger/8", text: "text-danger" },
   // Blue
-  PROPOSAL: { bg: "bg-primary/10", text: "text-primary", dot: "bg-primary" },
-  STRONG_PROPOSAL: { bg: "bg-primary/10", text: "text-primary", dot: "bg-primary" },
-  TRADE_PROPOSAL: { bg: "bg-primary/10", text: "text-primary", dot: "bg-primary" },
+  PROPOSAL: { bg: "bg-primary/8", text: "text-primary" },
+  STRONG_PROPOSAL: { bg: "bg-primary/8", text: "text-primary" },
+  TRADE_PROPOSAL: { bg: "bg-primary/8", text: "text-primary" },
 };
 
 const DEFAULT_STYLE = {
   bg: "bg-muted",
   text: "text-muted-foreground",
-  dot: "bg-muted-foreground",
 };
 
 export function StatusBadge({ status, size = "md", className }: StatusBadgeProps) {
@@ -47,20 +46,15 @@ export function StatusBadge({ status, size = "md", className }: StatusBadgeProps
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full font-medium",
+        "inline-flex items-center rounded font-medium uppercase tracking-wide",
         style.bg,
         style.text,
-        size === "sm" ? "px-2 py-0.5 text-[0.6875rem]" : "px-2.5 py-1 text-xs",
+        size === "sm"
+          ? "px-1.5 py-px text-[10px]"
+          : "px-2 py-0.5 text-[10px]",
         className
       )}
     >
-      <span
-        className={cn(
-          "shrink-0 rounded-full",
-          style.dot,
-          size === "sm" ? "size-1.5" : "size-2"
-        )}
-      />
       {status}
     </span>
   );

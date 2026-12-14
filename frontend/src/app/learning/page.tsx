@@ -1,9 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
-import { cn } from "cn";
 import { PageHeader } from "@/components/layout/page-header";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { LearningOverview } from "@/features/learning/components/learning-overview";
@@ -12,17 +10,22 @@ import { PatternTable } from "@/features/learning/components/pattern-table";
 import { InsightsTab } from "./insights-tab";
 import { ProposalsTab } from "./proposals-tab";
 
-function InsightsTabContent() {
-  return <InsightsTab />;
-}
-
-function ProposalsTabContent() {
-  return <ProposalsTab />;
+function FullPageLink({ href }: { href: string }) {
+  return (
+    <div className="flex justify-end">
+      <Link
+        href={href}
+        className="inline-flex items-center gap-1 text-metadata text-muted-foreground transition-colors hover:text-foreground"
+      >
+        Full page <ExternalLink className="size-2.5" />
+      </Link>
+    </div>
+  );
 }
 
 export default function LearningPage() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="AI Learning Center"
         subtitle="Evidence-based strategy analysis"
@@ -42,58 +45,30 @@ export default function LearningPage() {
         </TabsContent>
 
         <TabsContent value="reports">
-          <div className="flex flex-col gap-4">
-            <div className="flex justify-end">
-              <Link
-                href="/learning/reports"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Full page <ExternalLink className="size-3" />
-              </Link>
-            </div>
+          <div className="flex flex-col gap-3">
+            <FullPageLink href="/learning/reports" />
             <LearningRunTable />
           </div>
         </TabsContent>
 
         <TabsContent value="patterns">
-          <div className="flex flex-col gap-4">
-            <div className="flex justify-end">
-              <Link
-                href="/learning/patterns"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Full page <ExternalLink className="size-3" />
-              </Link>
-            </div>
+          <div className="flex flex-col gap-3">
+            <FullPageLink href="/learning/patterns" />
             <PatternTable />
           </div>
         </TabsContent>
 
         <TabsContent value="insights">
-          <div className="flex flex-col gap-4">
-            <div className="flex justify-end">
-              <Link
-                href="/learning/insights"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Full page <ExternalLink className="size-3" />
-              </Link>
-            </div>
-            <InsightsTabContent />
+          <div className="flex flex-col gap-3">
+            <FullPageLink href="/learning/insights" />
+            <InsightsTab />
           </div>
         </TabsContent>
 
         <TabsContent value="proposals">
-          <div className="flex flex-col gap-4">
-            <div className="flex justify-end">
-              <Link
-                href="/learning/proposals"
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Full page <ExternalLink className="size-3" />
-              </Link>
-            </div>
-            <ProposalsTabContent />
+          <div className="flex flex-col gap-3">
+            <FullPageLink href="/learning/proposals" />
+            <ProposalsTab />
           </div>
         </TabsContent>
       </Tabs>

@@ -32,14 +32,12 @@ export function KpiRow({ data, loading }: KpiRowProps) {
   const profitFactor =
     data && data.total_trades > 0 && data.loss_count > 0
       ? data.win_count > 0
-        ? // profit_factor not in API; approximate as win_rate / (1 - win_rate) * 1
-          // Actually: show "--" since the backend doesn't return profit_factor
-          null
+        ? null
         : null
       : null;
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       <StatCard
         title="Paper Equity"
         value={data ? formatCurrency(data.equity) : "--"}

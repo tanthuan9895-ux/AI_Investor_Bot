@@ -21,7 +21,7 @@ export default function StrategyLabPage() {
   const displayGateId = latestReport?.id ?? null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title="Strategy Lab"
         subtitle="Strategy configuration, backtesting, and quality gate validation"
@@ -31,9 +31,7 @@ export default function StrategyLabPage() {
 
       <Tabs
         value={activeTab}
-        onValueChange={(val: string | number | null) =>
-          setActiveTab(String(val))
-        }
+        onValueChange={(val: string | number | null) => setActiveTab(String(val))}
       >
         <TabsList>
           <TabsTrigger value="backtests">Backtests</TabsTrigger>
@@ -42,29 +40,27 @@ export default function StrategyLabPage() {
         </TabsList>
 
         <TabsContent value="backtests">
-          <div className="flex flex-col gap-4 mt-4">
+          <div className="flex flex-col gap-3 mt-2">
             <BacktestForm />
             <BacktestTable />
           </div>
         </TabsContent>
 
         <TabsContent value="quality-gate">
-          <div className="flex flex-col gap-4 mt-4">
+          <div className="flex flex-col gap-3 mt-2">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="size-5 text-muted-foreground" />
-                <h3 className="text-sm font-semibold">Quality Gate Evaluation</h3>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="size-3.5 text-muted-foreground" />
+                <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Quality Gate Evaluation</span>
               </div>
               <Button
                 size="sm"
+                className="h-7 text-caption"
                 onClick={() => evaluateMutation.mutate(undefined)}
                 disabled={evaluateMutation.isPending}
               >
                 {evaluateMutation.isPending ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    Evaluating...
-                  </>
+                  <><Loader2 className="size-3 animate-spin" /> Evaluating...</>
                 ) : (
                   "Run Quality Gate"
                 )}
@@ -72,9 +68,8 @@ export default function StrategyLabPage() {
             </div>
 
             {evaluateMutation.isSuccess && (
-              <p className="text-xs text-success">
-                Quality gate evaluation completed. Gate ID:{" "}
-                {evaluateMutation.data.gate_id}
+              <p className="text-metadata text-success">
+                Evaluation completed. Gate ID: {evaluateMutation.data.gate_id}
               </p>
             )}
 
@@ -83,7 +78,7 @@ export default function StrategyLabPage() {
         </TabsContent>
 
         <TabsContent value="forward-paper">
-          <div className="mt-4">
+          <div className="mt-2">
             <ForwardPaperChart />
           </div>
         </TabsContent>

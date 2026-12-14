@@ -5,10 +5,10 @@ import { DataFreshnessIndicator } from "@/components/common/data-freshness-indic
 import type { SymbolId, TimeframeId, SymbolFreshness } from "@/types";
 
 const SYMBOLS: { id: SymbolId; label: string }[] = [
-  { id: "BTCUSDT", label: "BTC/USDT" },
-  { id: "ETHUSDT", label: "ETH/USDT" },
-  { id: "SOLUSDT", label: "SOL/USDT" },
-  { id: "BNBUSDT", label: "BNB/USDT" },
+  { id: "BTCUSDT", label: "BTC" },
+  { id: "ETHUSDT", label: "ETH" },
+  { id: "SOLUSDT", label: "SOL" },
+  { id: "BNBUSDT", label: "BNB" },
 ];
 
 const TIMEFRAMES: { id: TimeframeId; label: string }[] = [
@@ -37,47 +37,51 @@ export function MarketControls({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+        "flex items-center gap-3 h-9 rounded-md bg-surface border border-[var(--border)] px-2",
         className,
       )}
     >
-      <div className="flex items-center gap-4">
-        {/* Symbol selector */}
-        <div className="flex rounded-lg border border-border bg-muted/50 p-0.5">
-          {SYMBOLS.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => onSymbolChange(s.id)}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                symbol === s.id
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Timeframe selector */}
-        <div className="flex rounded-lg border border-border bg-muted/50 p-0.5">
-          {TIMEFRAMES.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => onTimeframeChange(t.id)}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                timeframe === t.id
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+      {/* Symbol selector */}
+      <div className="flex items-center gap-0.5">
+        {SYMBOLS.map((s) => (
+          <button
+            key={s.id}
+            onClick={() => onSymbolChange(s.id)}
+            className={cn(
+              "rounded-sm px-2 py-1 text-metadata font-medium transition-colors",
+              symbol === s.id
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated",
+            )}
+          >
+            {s.label}
+          </button>
+        ))}
       </div>
+
+      {/* Divider */}
+      <div className="w-px h-4 bg-[var(--border)]" />
+
+      {/* Timeframe selector */}
+      <div className="flex items-center gap-0.5">
+        {TIMEFRAMES.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => onTimeframeChange(t.id)}
+            className={cn(
+              "rounded-sm px-2 py-1 text-metadata font-medium transition-colors",
+              timeframe === t.id
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Spacer */}
+      <div className="flex-1" />
 
       {/* Freshness indicator */}
       {freshness && (

@@ -11,7 +11,7 @@ import {
   type HistogramData,
   type Time,
 } from "lightweight-charts";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { SkeletonChart } from "@/components/common/loading-skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { BarChart3 } from "lucide-react";
@@ -45,35 +45,35 @@ export function CandlestickChart({
 
     const chart = createChart(containerRef.current, {
       layout: {
-        background: { color: "#0B1020" },
-        textColor: "#9CA3AF",
+        background: { color: "#070B14" },
+        textColor: "#475569",
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: "rgba(255, 255, 255, 0.04)" },
-        horzLines: { color: "rgba(255, 255, 255, 0.04)" },
+        vertLines: { color: "rgba(30, 41, 59, 0.2)" },
+        horzLines: { color: "rgba(30, 41, 59, 0.2)" },
       },
       crosshair: {
-        vertLine: { color: "rgba(255, 255, 255, 0.1)" },
-        horzLine: { color: "rgba(255, 255, 255, 0.1)" },
+        vertLine: { color: "#475569", width: 1, style: 2 },
+        horzLine: { color: "#475569", width: 1, style: 2 },
       },
       rightPriceScale: {
-        borderColor: "rgba(255, 255, 255, 0.1)",
+        borderColor: "rgba(30, 41, 59, 0.3)",
       },
       timeScale: {
-        borderColor: "rgba(255, 255, 255, 0.1)",
+        borderColor: "rgba(30, 41, 59, 0.3)",
         timeVisible: true,
         secondsVisible: false,
       },
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "#10B981",
-      downColor: "#EF4444",
-      borderUpColor: "#10B981",
-      borderDownColor: "#EF4444",
-      wickUpColor: "#10B981",
-      wickDownColor: "#EF4444",
+      upColor: "#059669",
+      downColor: "#DC2626",
+      borderUpColor: "#059669",
+      borderDownColor: "#DC2626",
+      wickUpColor: "#059669",
+      wickDownColor: "#DC2626",
     });
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
@@ -124,7 +124,7 @@ export function CandlestickChart({
     const volumeData: HistogramData[] = candles.map((c) => ({
       time: toUTCTimestamp(c.open_time),
       value: c.volume,
-      color: c.close >= c.open ? "rgba(16, 185, 129, 0.3)" : "rgba(239, 68, 68, 0.3)",
+      color: c.close >= c.open ? "rgba(5, 150, 105, 0.2)" : "rgba(220, 38, 38, 0.2)",
     }));
 
     candleSeriesRef.current.setData(candleData);
@@ -138,8 +138,8 @@ export function CandlestickChart({
 
   if (!candles || candles.length === 0) {
     return (
-      <Card className={className}>
-        <CardContent>
+      <Card className={className} size="sm">
+        <CardContent className="py-4">
           <EmptyState
             icon={BarChart3}
             title="No candle data"
@@ -151,13 +151,13 @@ export function CandlestickChart({
   }
 
   return (
-    <Card className={className}>
-      <CardHeader className="pb-2">
-        <p className="text-xs text-muted-foreground">
-          {symbol} &middot; {candles.length} candles
-        </p>
-      </CardHeader>
-      <CardContent className="p-0 pb-2 px-2">
+    <Card className={className} size="sm">
+      <CardContent className="p-0">
+        <div className="px-3 pt-2 pb-1">
+          <span className="text-metadata text-muted-foreground font-mono">
+            {symbol} &middot; {candles.length} candles
+          </span>
+        </div>
         <div ref={containerRef} style={{ width: "100%", height: 400 }} />
       </CardContent>
     </Card>

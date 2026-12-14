@@ -36,10 +36,10 @@ export function ProposalsTab() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Select value={status} onValueChange={(v) => setStatus(v ?? "")}>
-          <SelectTrigger size="sm" className="w-36">
+          <SelectTrigger size="sm" className="w-32 h-7 text-caption">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -53,9 +53,9 @@ export function ProposalsTab() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-56 w-full" />
+            <Skeleton key={i} className="h-44 w-full" />
           ))}
         </div>
       ) : (data?.proposals ?? []).length === 0 ? (
@@ -65,7 +65,7 @@ export function ProposalsTab() {
           description="Run a learning analysis to generate strategy improvement proposals."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {(data?.proposals ?? []).map((proposal) => (
             <ProposalCard key={proposal.id} proposal={proposal} />
           ))}

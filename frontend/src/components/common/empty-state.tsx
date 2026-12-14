@@ -20,23 +20,26 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 py-16 text-center",
+        "flex items-center gap-3 py-6 px-2",
         className
       )}
     >
-      <div className="rounded-full bg-muted p-4">
-        <Icon className="size-8 text-muted-foreground" />
-      </div>
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <Icon className="size-[32px] shrink-0 text-[var(--text-muted)]" />
+      <div className="flex flex-col gap-0.5">
+        <span className="text-caption text-muted-foreground">{title}</span>
         {description && (
-          <p className="max-w-sm text-metadata text-muted-foreground">
+          <span className="text-metadata text-[var(--text-muted)]">
             {description}
-          </p>
+          </span>
         )}
       </div>
       {action && (
-        <Button variant="outline" size="sm" onClick={action.onClick}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={action.onClick}
+          className="ml-auto shrink-0 text-metadata h-7 px-2"
+        >
           {action.label}
         </Button>
       )}

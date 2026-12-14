@@ -4,7 +4,6 @@ import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ErrorState } from "@/components/common/error-state";
 import { StatusBadge } from "@/components/common/status-badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SignalScoreBreakdown } from "@/features/signals/components/signal-score-breakdown";
@@ -30,11 +29,11 @@ export default function SignalDetailPage({ params }: { params: { id: string } })
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-8 w-64" />
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Skeleton className="h-80" />
-          <Skeleton className="h-80" />
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-7 w-64" />
+        <div className="grid gap-3 lg:grid-cols-2">
+          <Skeleton className="h-64" />
+          <Skeleton className="h-64" />
         </div>
       </div>
     );
@@ -52,16 +51,16 @@ export default function SignalDetailPage({ params }: { params: { id: string } })
   const actionable = isActionable(signal);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-3">
       <PageHeader
         title={`${signal.symbol} ${signal.direction}`}
         subtitle={signal.signal_uid}
         actions={<StatusBadge status={signal.status} />}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         {/* Left column */}
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
           <SignalScoreBreakdown
             score_total={signal.score_total}
             score_trend={signal.score_trend}
@@ -72,112 +71,113 @@ export default function SignalDetailPage({ params }: { params: { id: string } })
           />
 
           {signal.setup_description && (
-            <Card>
-              <CardContent className="space-y-2">
-                <h3 className="text-sm font-semibold">Setup Description</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {signal.setup_description}
-                </p>
-              </CardContent>
-            </Card>
+            <div className="rounded border border-border/50 bg-surface p-3 space-y-1.5">
+              <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                Setup Description
+              </span>
+              <p className="text-caption text-muted-foreground leading-relaxed">
+                {signal.setup_description}
+              </p>
+            </div>
           )}
 
           {signal.trend_1d && (
-            <Card>
-              <CardContent className="space-y-2">
-                <h3 className="text-sm font-semibold">Trend Context (1D)</h3>
-                <p className="text-sm text-muted-foreground">
-                  {signal.trend_1d}
-                </p>
-              </CardContent>
-            </Card>
+            <div className="rounded border border-border/50 bg-surface p-3 space-y-1.5">
+              <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                Trend Context (1D)
+              </span>
+              <p className="text-caption text-muted-foreground">
+                {signal.trend_1d}
+              </p>
+            </div>
           )}
         </div>
 
         {/* Right column */}
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
           <TradeRiskSummary signal={signal} />
 
           {/* Approval Actions */}
           {actionable && (
-            <Card>
-              <CardContent className="space-y-3">
-                <h3 className="text-sm font-semibold">Actions</h3>
-                <div className="flex gap-2">
-                  <Button onClick={() => setApproveOpen(true)}>
-                    <CheckCircle2 className="size-4" />
-                    Approve
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    onClick={() => setRejectOpen(true)}
-                  >
-                    <XCircle className="size-4" />
-                    Reject
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="rounded border border-border/50 bg-surface p-3 space-y-2">
+              <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                Actions
+              </span>
+              <div className="flex gap-1.5">
+                <Button size="sm" onClick={() => setApproveOpen(true)}>
+                  <CheckCircle2 className="size-3.5" />
+                  Approve
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setRejectOpen(true)}
+                >
+                  <XCircle className="size-3.5" />
+                  Reject
+                </Button>
+              </div>
+            </div>
           )}
 
           {/* Approved info */}
           {signal.approval_status === "APPROVED" && (
-            <Card>
-              <CardContent className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-success" />
-                  <h3 className="text-sm font-semibold text-success">
-                    Approved
-                  </h3>
-                </div>
-                {signal.approved_at && (
-                  <p className="text-xs text-muted-foreground">
-                    Approved at {formatDateTime(signal.approved_at)}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+            <div className="rounded border border-success/20 bg-success/5 p-3 space-y-1">
+              <div className="flex items-center gap-1.5">
+                <CheckCircle2 className="size-3.5 text-success" />
+                <span className="text-caption font-medium text-success">
+                  Approved
+                </span>
+              </div>
+              {signal.approved_at && (
+                <p className="text-[10px] text-muted-foreground">
+                  Approved at {formatDateTime(signal.approved_at)}
+                </p>
+              )}
+            </div>
           )}
 
           {/* Rejected info */}
           {signal.approval_status === "REJECTED" && (
-            <Card>
-              <CardContent className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <XCircle className="size-4 text-danger" />
-                  <h3 className="text-sm font-semibold text-danger">
-                    Rejected
-                  </h3>
-                </div>
-                {signal.rejection_reason && (
-                  <p className="text-sm text-muted-foreground">
-                    {signal.rejection_reason}
-                  </p>
-                )}
-              </CardContent>
-            </Card>
+            <div className="rounded border border-danger/20 bg-danger/5 p-3 space-y-1">
+              <div className="flex items-center gap-1.5">
+                <XCircle className="size-3.5 text-danger" />
+                <span className="text-caption font-medium text-danger">
+                  Rejected
+                </span>
+              </div>
+              {signal.rejection_reason && (
+                <p className="text-caption text-muted-foreground">
+                  {signal.rejection_reason}
+                </p>
+              )}
+            </div>
           )}
 
           {/* Timestamps */}
-          <Card>
-            <CardContent className="space-y-2">
-              <h3 className="text-sm font-semibold">Timestamps</h3>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <p className="text-muted-foreground">Created</p>
-                  <p className="font-medium">
-                    {formatDateTime(signal.created_at)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">Expires</p>
-                  <p className="font-medium">
-                    {formatDateTime(signal.expires_at)}
-                  </p>
-                </div>
+          <div className="rounded border border-border/50 bg-surface p-3 space-y-2">
+            <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              Timestamps
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Created
+                </span>
+                <p className="font-mono text-caption tabular-nums">
+                  {formatDateTime(signal.created_at)}
+                </p>
               </div>
-            </CardContent>
-          </Card>
+              <div>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  Expires
+                </span>
+                <p className="font-mono text-caption tabular-nums">
+                  {formatDateTime(signal.expires_at)}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

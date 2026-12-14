@@ -11,13 +11,6 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-  CardDescription,
-} from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,10 +32,7 @@ export function ForwardPaperChart({
   strategyVersion,
   limit = 90,
 }: ForwardPaperChartProps) {
-  const { data, isLoading, isError, refetch } = useForwardPaper(
-    strategyVersion,
-    limit,
-  );
+  const { data, isLoading, isError, refetch } = useForwardPaper(strategyVersion, limit);
 
   const snapshots = data?.snapshots ?? [];
 
@@ -53,9 +43,7 @@ export function ForwardPaperChart({
       label: format(parseISO(snap.date), "MMM d"),
       equity: snap.equity,
       pnl: snap.net_pnl,
-      drawdown: snap.max_drawdown_pct
-        ? -Math.abs(snap.max_drawdown_pct)
-        : 0,
+      drawdown: snap.max_drawdown_pct ? -Math.abs(snap.max_drawdown_pct) : 0,
     }));
   }, [snapshots]);
 
@@ -71,218 +59,127 @@ export function ForwardPaperChart({
 
   if (isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Forward Paper Trading</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-64 w-full" />
-        </CardContent>
-      </Card>
+      <div className="rounded-md border border-border bg-card p-3">
+        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Forward Paper Trading</span>
+        <Skeleton className="mt-2 h-56 w-full" />
+      </div>
     );
   }
 
   if (isError) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Forward Paper Trading</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ErrorState
-            title="Failed to load forward paper data"
-            onRetry={() => refetch()}
-          />
-        </CardContent>
-      </Card>
+      <div className="rounded-md border border-border bg-card p-3">
+        <ErrorState title="Failed to load forward paper data" onRetry={() => refetch()} />
+      </div>
     );
   }
 
   if (chartData.length === 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Forward Paper Trading</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <EmptyState
-            icon={TrendingUp}
-            title="No forward paper data"
-            description="Forward paper trading snapshots will appear here once the system starts tracking."
-          />
-        </CardContent>
-      </Card>
+      <div className="rounded-md border border-border bg-card p-3">
+        <EmptyState
+          icon={TrendingUp}
+          title="No forward paper data"
+          description="Forward paper trading snapshots will appear here once the system starts tracking."
+        />
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <TrendingUp className="size-4" />
-          Forward Paper Trading
-        </CardTitle>
-        <CardDescription>
-          Live paper-trading performance over time
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Summary stats */}
-        {latestSnapshot && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="rounded-md border border-border/50 p-2.5 space-y-0.5">
-              <span className="text-[0.625rem] text-muted-foreground flex items-center gap-1">
-                <Calendar className="size-3" />
-                Days Running
-              </span>
-              <p className="text-sm font-semibold">
-                {latestSnapshot.days_running}
-              </p>
-            </div>
-            <div className="rounded-md border border-border/50 p-2.5 space-y-0.5">
-              <span className="text-[0.625rem] text-muted-foreground">
-                Equity
-              </span>
-              <p className="text-sm font-semibold">
-                {formatCurrency(latestSnapshot.equity)}
-              </p>
-            </div>
-            <div className="rounded-md border border-border/50 p-2.5 space-y-0.5">
-              <span className="text-[0.625rem] text-muted-foreground">
-                Net PnL
-              </span>
-              <p className="text-sm font-semibold">
-                {formatPnl(latestSnapshot.net_pnl)}
-              </p>
-            </div>
-            <div className="rounded-md border border-border/50 p-2.5 space-y-0.5">
-              <span className="text-[0.625rem] text-muted-foreground">
-                Max Drawdown
-              </span>
-              <p className="text-sm font-semibold">
-                {latestSnapshot.max_drawdown_pct !== null
-                  ? formatPercent(-Math.abs(latestSnapshot.max_drawdown_pct))
-                  : "--"}
-              </p>
-            </div>
-          </div>
-        )}
+    <div className="rounded-md border border-border bg-card p-3 space-y-3">
+      <div className="flex items-center gap-2">
+        <TrendingUp className="size-3.5 text-muted-foreground" />
+        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Forward Paper Trading</span>
+        <span className="text-metadata text-muted-foreground ml-auto">Live paper-trading performance</span>
+      </div>
 
-        {/* Chart */}
-        <ResponsiveContainer width="100%" height={300}>
+      {/* Summary stats — compact */}
+      {latestSnapshot && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+          {[
+            { label: "Days Running", value: String(latestSnapshot.days_running), icon: Calendar },
+            { label: "Equity", value: formatCurrency(latestSnapshot.equity) },
+            { label: "Net PnL", value: formatPnl(latestSnapshot.net_pnl) },
+            { label: "Max Drawdown", value: latestSnapshot.max_drawdown_pct !== null ? formatPercent(-Math.abs(latestSnapshot.max_drawdown_pct)) : "--" },
+          ].map((stat) => (
+            <div key={stat.label} className="rounded-sm border border-border/50 px-2 py-1.5">
+              <span className="text-metadata text-muted-foreground">{stat.label}</span>
+              <p className="font-data text-caption font-semibold">{stat.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Chart — dark bg */}
+      <div className="rounded-sm bg-background/50 p-2">
+        <ResponsiveContainer width="100%" height={260}>
           <LineChart data={chartData}>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="var(--color-border, #333)"
-            />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(30, 41, 59, 0.4)" />
             <XAxis
               dataKey="label"
-              tick={{
-                fontSize: 11,
-                fill: "var(--color-muted-foreground, #888)",
-              }}
+              tick={{ fontSize: 10, fill: "var(--text-muted, #475569)" }}
               interval="preserveStartEnd"
             />
             <YAxis
               yAxisId="equity"
               orientation="left"
               tickFormatter={(v: number) => formatCurrency(v, 0)}
-              tick={{
-                fontSize: 11,
-                fill: "var(--color-muted-foreground, #888)",
-              }}
-              width={80}
+              tick={{ fontSize: 10, fill: "var(--text-muted, #475569)" }}
+              width={70}
             />
             <YAxis
               yAxisId="dd"
               orientation="right"
               tickFormatter={(v: number) => `${v.toFixed(1)}%`}
-              tick={{
-                fontSize: 11,
-                fill: "var(--color-muted-foreground, #888)",
-              }}
-              width={50}
+              tick={{ fontSize: 10, fill: "var(--text-muted, #475569)" }}
+              width={45}
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: "var(--color-card, #1a1a1a)",
-                border: "1px solid var(--color-border, #333)",
-                borderRadius: "8px",
-                fontSize: "12px",
+                backgroundColor: "var(--card, #0F1629)",
+                border: "1px solid var(--border, rgba(30,41,59,0.5))",
+                borderRadius: "4px",
+                fontSize: "11px",
               }}
               formatter={(value, name) => {
                 const v = Number(value);
                 if (name === "Equity") return [formatCurrency(v), name];
                 if (name === "PnL") return [formatPnl(v), name];
-                if (name === "Drawdown")
-                  return [`${v.toFixed(2)}%`, name];
+                if (name === "Drawdown") return [`${v.toFixed(2)}%`, name];
                 return [String(v), name];
               }}
             />
-            <Legend />
-            <Line
-              yAxisId="equity"
-              type="monotone"
-              dataKey="equity"
-              name="Equity"
-              stroke={CHART_BLUE}
-              strokeWidth={2}
-              dot={false}
-            />
-            <Line
-              yAxisId="equity"
-              type="monotone"
-              dataKey="pnl"
-              name="PnL"
-              stroke={CHART_GREEN}
-              strokeWidth={1.5}
-              dot={false}
-              strokeDasharray="4 2"
-            />
-            <Line
-              yAxisId="dd"
-              type="monotone"
-              dataKey="drawdown"
-              name="Drawdown"
-              stroke={CHART_RED}
-              strokeWidth={1.5}
-              dot={false}
-              strokeDasharray="4 2"
-            />
+            <Legend wrapperStyle={{ fontSize: "10px" }} />
+            <Line yAxisId="equity" type="monotone" dataKey="equity" name="Equity" stroke={CHART_BLUE} strokeWidth={2} dot={false} />
+            <Line yAxisId="equity" type="monotone" dataKey="pnl" name="PnL" stroke={CHART_GREEN} strokeWidth={1.5} dot={false} strokeDasharray="4 2" />
+            <Line yAxisId="dd" type="monotone" dataKey="drawdown" name="Drawdown" stroke={CHART_RED} strokeWidth={1.5} dot={false} strokeDasharray="4 2" />
           </LineChart>
         </ResponsiveContainer>
+      </div>
 
-        {/* Regime coverage */}
-        {allRegimes.length > 0 && (
-          <div className="flex items-start gap-2">
-            <Layers className="size-4 text-muted-foreground shrink-0 mt-0.5" />
-            <div>
-              <span className="text-xs font-medium text-muted-foreground">
-                Regimes Covered ({allRegimes.length})
-              </span>
-              <div className="flex flex-wrap gap-1.5 mt-1">
-                {allRegimes.map((regime) => (
-                  <span
-                    key={regime}
-                    className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[0.625rem] font-medium text-muted-foreground"
-                  >
-                    {regime}
-                  </span>
-                ))}
-              </div>
+      {/* Regime coverage */}
+      {allRegimes.length > 0 && (
+        <div className="flex items-start gap-2">
+          <Layers className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
+          <div>
+            <span className="text-metadata font-medium text-muted-foreground">Regimes ({allRegimes.length})</span>
+            <div className="flex flex-wrap gap-1 mt-0.5">
+              {allRegimes.map((regime) => (
+                <span key={regime} className="font-data text-metadata text-muted-foreground bg-muted/30 px-1.5 py-0.5 rounded-sm">
+                  {regime}
+                </span>
+              ))}
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {latestSnapshot?.current_regime && (
-          <p className="text-xs text-muted-foreground">
-            Current regime:{" "}
-            <span className="font-medium text-foreground">
-              {latestSnapshot.current_regime}
-            </span>
-          </p>
-        )}
-      </CardContent>
-    </Card>
+      {latestSnapshot?.current_regime && (
+        <p className="text-metadata text-muted-foreground">
+          Current regime: <span className="font-medium text-foreground">{latestSnapshot.current_regime}</span>
+        </p>
+      )}
+    </div>
   );
 }
