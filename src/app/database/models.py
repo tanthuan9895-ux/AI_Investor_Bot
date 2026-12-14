@@ -1,0 +1,671 @@
+"""SQLAlchemy models — Phase 1 + Phase 2 + Phase 3 + Phase 4 + Phase 5."""
+
+from datetime import datetime
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    Float,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.database.database import Base
+
+
+# ── Phase 1: System tables ───────────────────────────────
+
+
+class SystemEvent(Base):
+    """Audit log for system-level events (startup, backup, errors)."""
+
+    __tablename__ = "system_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    event_type: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    source: Mapped[str] = mapped_column(String(100), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class HealthCheck(Base):
+    """Periodic health-check snapshots."""
+
+    __tablename__ = "health_checks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    service: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    cpu_percent: Mapped[float | None] = mapped_column(Float, nullable=True)
+    memory_mb: Mapped[float | None] = mapped_column(Float, nullable=True)
+    disk_percent: Mapped[float | None] = mapped_column(Float, nullable=True)
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    checked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+# ── Phase 2: Market data tables ──────────────────────────
+
+
+class OHLCVCandle(Base):
+    """OHLCV candle data from Binance."""
+
+    __tablename__ = "ohlcv_candles"
+    __table_args__ = (
+        UniqueConstraint("symbol", "timeframe", "open_time", name="uq_candle"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    timeframe: Mapped[str] = mapped_column(String(5), nullable=False, index=True)
+    open_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    close_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    open: Mapped[float] = mapped_column(Float, nullable=False)
+    high: Mapped[float] = mapped_column(Float, nullable=False)
+    low: Mapped[float] = mapped_column(Float, nullable=False)
+    close: Mapped[float] = mapped_column(Float, nullable=False)
+    volume: Mapped[float] = mapped_column(Float, nullable=False)
+    quote_volume: Mapped[float] = mapped_column(Float, nullable=False)
+    trades_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class Indicator(Base):
+    """Computed technical indicators tied to a candle."""
+
+    __tablename__ = "indicators"
+    __table_args__ = (
+        UniqueConstraint("symbol", "timeframe", "open_time", name="uq_indicator"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    timeframe: Mapped[str] = mapped_column(String(5), nullable=False, index=True)
+    open_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+
+    ema_20: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ema_50: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ema_200: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rsi_14: Mapped[float | None] = mapped_column(Float, nullable=True)
+    macd_line: Mapped[float | None] = mapped_column(Float, nullable=True)
+    macd_signal: Mapped[float | None] = mapped_column(Float, nullable=True)
+    macd_histogram: Mapped[float | None] = mapped_column(Float, nullable=True)
+    atr_14: Mapped[float | None] = mapped_column(Float, nullable=True)
+    atr_percent: Mapped[float | None] = mapped_column(Float, nullable=True)
+    volume_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class DataFreshness(Base):
+    """Tracks the latest candle collected per symbol/timeframe for staleness checks."""
+
+    __tablename__ = "data_freshness"
+    __table_args__ = (
+        UniqueConstraint("symbol", "timeframe", name="uq_freshness"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    timeframe: Mapped[str] = mapped_column(String(5), nullable=False)
+    latest_open_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    candle_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_collected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    gap_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    duplicate_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+# ── Phase 3: Strategy, Signals, Paper Trading ────────────
+
+
+class StrategyConfig(Base):
+    """Versioned strategy configuration. Every change creates a new row."""
+
+    __tablename__ = "strategy_configs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # Risk parameters
+    paper_equity: Mapped[float] = mapped_column(Float, nullable=False, default=10000.0)
+    risk_per_trade_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.5)
+    max_concurrent_positions: Mapped[int] = mapped_column(Integer, nullable=False, default=4)
+    min_reward_risk_ratio: Mapped[float] = mapped_column(Float, nullable=False, default=2.0)
+
+    # Fee assumptions
+    maker_fee_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.1)
+    taker_fee_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.1)
+    slippage_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.05)
+
+    # Signal score thresholds
+    reject_below: Mapped[float] = mapped_column(Float, nullable=False, default=40.0)
+    watchlist_below: Mapped[float] = mapped_column(Float, nullable=False, default=60.0)
+    strong_above: Mapped[float] = mapped_column(Float, nullable=False, default=80.0)
+
+    # Score weights (must sum to 100)
+    weight_trend: Mapped[float] = mapped_column(Float, nullable=False, default=25.0)
+    weight_pullback: Mapped[float] = mapped_column(Float, nullable=False, default=25.0)
+    weight_momentum: Mapped[float] = mapped_column(Float, nullable=False, default=20.0)
+    weight_volume: Mapped[float] = mapped_column(Float, nullable=False, default=15.0)
+    weight_rr: Mapped[float] = mapped_column(Float, nullable=False, default=15.0)
+
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class Signal(Base):
+    """Trade signal proposal generated by the strategy engine."""
+
+    __tablename__ = "signals"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    signal_uid: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    strategy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    direction: Mapped[str] = mapped_column(String(10), nullable=False)  # LONG / SHORT
+
+    # Signal classification
+    status: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
+    # REJECT / WATCHLIST / TRADE_PROPOSAL / STRONG_PROPOSAL
+
+    # Score breakdown
+    score_total: Mapped[float] = mapped_column(Float, nullable=False)
+    score_trend: Mapped[float] = mapped_column(Float, nullable=False)
+    score_pullback: Mapped[float] = mapped_column(Float, nullable=False)
+    score_momentum: Mapped[float] = mapped_column(Float, nullable=False)
+    score_volume: Mapped[float] = mapped_column(Float, nullable=False)
+    score_rr: Mapped[float] = mapped_column(Float, nullable=False)
+
+    # Trade plan
+    entry_price: Mapped[float] = mapped_column(Float, nullable=False)
+    stop_loss: Mapped[float] = mapped_column(Float, nullable=False)
+    take_profit: Mapped[float] = mapped_column(Float, nullable=False)
+    position_size_usdt: Mapped[float] = mapped_column(Float, nullable=False)
+    position_size_qty: Mapped[float] = mapped_column(Float, nullable=False)
+    planned_rr: Mapped[float] = mapped_column(Float, nullable=False)
+    risk_usdt: Mapped[float] = mapped_column(Float, nullable=False)
+
+    # Multi-timeframe context snapshot
+    trend_1d: Mapped[str | None] = mapped_column(String(20), nullable=True)  # UP/DOWN/NEUTRAL
+    trend_4h: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    setup_description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # Approval
+    approval_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="PENDING"
+    )  # PENDING / APPROVED / REJECTED
+    approved_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    approval_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # Candle reference (the candle that triggered this signal)
+    trigger_timeframe: Mapped[str] = mapped_column(String(5), nullable=False)
+    trigger_open_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PaperTrade(Base):
+    """Paper-traded position — simulated execution with fees and slippage."""
+
+    __tablename__ = "paper_trades"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    trade_uid: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    signal_uid: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    strategy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    direction: Mapped[str] = mapped_column(String(10), nullable=False)
+
+    # Status
+    status: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    # OPEN / CLOSED_TP / CLOSED_SL / CLOSED_MANUAL / CLOSED_EXPIRED
+
+    # Entry
+    planned_entry: Mapped[float] = mapped_column(Float, nullable=False)
+    actual_entry: Mapped[float] = mapped_column(Float, nullable=False)
+    entry_slippage: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    entry_fee: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    entry_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    order_type: Mapped[str] = mapped_column(String(10), nullable=False, default="MARKET")
+
+    # Position
+    quantity: Mapped[float] = mapped_column(Float, nullable=False)
+    notional_usdt: Mapped[float] = mapped_column(Float, nullable=False)
+
+    # Stop-loss and take-profit
+    stop_loss: Mapped[float] = mapped_column(Float, nullable=False)
+    take_profit: Mapped[float] = mapped_column(Float, nullable=False)
+
+    # Exit (filled when closed)
+    exit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exit_slippage: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exit_fee: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exit_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    exit_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+
+    # PnL (all computed deterministically)
+    gross_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_fees: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_pnl_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    realized_rr: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # Duration
+    hold_duration_hours: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PortfolioState(Base):
+    """Point-in-time snapshot of the paper portfolio."""
+
+    __tablename__ = "portfolio_states"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    equity: Mapped[float] = mapped_column(Float, nullable=False)
+    cash: Mapped[float] = mapped_column(Float, nullable=False)
+    unrealized_pnl: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    realized_pnl: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    open_positions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    total_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    win_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    loss_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_drawdown_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    peak_equity: Mapped[float] = mapped_column(Float, nullable=False)
+    aggregate_risk_usdt: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    snapshot_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+# ── Phase 4: Learning Engine & Decision Replay ──────────
+
+
+class FeatureSnapshot(Base):
+    """Indicator/market snapshot captured at signal creation time. No look-ahead."""
+
+    __tablename__ = "feature_snapshots"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    signal_uid: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    strategy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    # 1D indicators at signal time
+    d1_close: Mapped[float | None] = mapped_column(Float, nullable=True)
+    d1_ema_20: Mapped[float | None] = mapped_column(Float, nullable=True)
+    d1_ema_50: Mapped[float | None] = mapped_column(Float, nullable=True)
+    d1_ema_200: Mapped[float | None] = mapped_column(Float, nullable=True)
+    d1_rsi: Mapped[float | None] = mapped_column(Float, nullable=True)
+    d1_atr: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # 4H indicators at signal time
+    h4_close: Mapped[float | None] = mapped_column(Float, nullable=True)
+    h4_ema_20: Mapped[float | None] = mapped_column(Float, nullable=True)
+    h4_ema_50: Mapped[float | None] = mapped_column(Float, nullable=True)
+    h4_rsi: Mapped[float | None] = mapped_column(Float, nullable=True)
+    h4_atr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    h4_volume_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # 1H indicators at signal time
+    h1_close: Mapped[float | None] = mapped_column(Float, nullable=True)
+    h1_ema_20: Mapped[float | None] = mapped_column(Float, nullable=True)
+    h1_macd_hist: Mapped[float | None] = mapped_column(Float, nullable=True)
+    h1_rsi: Mapped[float | None] = mapped_column(Float, nullable=True)
+    h1_volume_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # Market regime at signal time
+    market_regime: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # UPTREND / DOWNTREND / SIDEWAYS / HIGH_VOL / LOW_VOL
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class TradeOutcome(Base):
+    """
+    Outcome record for all signal populations:
+    - EXECUTED: actual paper trade results
+    - WATCHLIST: hypothetical outcome (what would have happened)
+    - REJECTED: hypothetical outcome + rejection reason
+    Never mix hypothetical with actual PnL.
+    """
+
+    __tablename__ = "trade_outcomes"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    signal_uid: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    trade_uid: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    population: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    # EXECUTED / WATCHLIST / REJECTED
+
+    direction: Mapped[str] = mapped_column(String(10), nullable=False)
+    strategy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    # Entry/exit (actual for EXECUTED, hypothetical for WATCHLIST/REJECTED)
+    entry_price: Mapped[float] = mapped_column(Float, nullable=False)
+    exit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    stop_loss: Mapped[float] = mapped_column(Float, nullable=False)
+    take_profit: Mapped[float] = mapped_column(Float, nullable=False)
+
+    # Outcome
+    exit_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    gross_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_fees: Mapped[float | None] = mapped_column(Float, nullable=True)
+    r_multiple: Mapped[float | None] = mapped_column(Float, nullable=True)
+    hold_duration_hours: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # Context
+    market_regime: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    setup_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # Score at signal time
+    score_total: Mapped[float | None] = mapped_column(Float, nullable=True)
+    score_trend: Mapped[float | None] = mapped_column(Float, nullable=True)
+    score_pullback: Mapped[float | None] = mapped_column(Float, nullable=True)
+    score_momentum: Mapped[float | None] = mapped_column(Float, nullable=True)
+    score_volume: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    is_hypothetical: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class LearningRun(Base):
+    """Record of each daily learning engine execution."""
+
+    __tablename__ = "learning_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    # DAILY / WEEKLY / MONTHLY
+    run_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    # RUNNING / COMPLETED / FAILED
+
+    # Summary metrics at time of run
+    total_closed_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    win_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
+    profit_factor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    expectancy_r: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    insights_generated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    proposals_generated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    report_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class LearningInsight(Base):
+    """Evidence-backed observation from the learning engine."""
+
+    __tablename__ = "learning_insights"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
+    # REGIME / ENTRY_QUALITY / TIMING / EXIT / VOLUME / PATTERN
+
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence: Mapped[str] = mapped_column(Text, nullable=False)
+
+    # Grouping context
+    symbol: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    setup_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    market_regime: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
+    # Evidence strength
+    sample_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    confidence: Mapped[str] = mapped_column(String(20), nullable=False)
+    # LOW (n<10) / MEDIUM (10-30) / HIGH (30+) — NOT statistical significance
+
+    metric_value: Mapped[float | None] = mapped_column(Float, nullable=True)
+    metric_name: Mapped[str | None] = mapped_column(String(50), nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class StrategyProposal(Base):
+    """
+    Proposed strategy experiment from the learning engine.
+    Cannot modify the active strategy — requires explicit user approval.
+    """
+
+    __tablename__ = "strategy_proposals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, nullable=False)
+
+    # What to change
+    change_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    # FILTER / THRESHOLD / WEIGHT / PARAMETER / NEW_RULE
+    proposed_change: Mapped[str] = mapped_column(Text, nullable=False)
+
+    # Evidence
+    supporting_insights: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sample_size: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    # Approval
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    # PENDING / APPROVED / REJECTED / TESTING / PROMOTED / DISCARDED
+    reviewed_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+# ── Phase 5: Quality Gate, Backtest, Forward Paper ───────
+
+
+class BacktestRun(Base):
+    """Record of a historical backtest execution."""
+
+    __tablename__ = "backtest_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    strategy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)  # RUNNING / COMPLETED / FAILED
+
+    # Date range
+    start_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    end_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    data_split: Mapped[str] = mapped_column(String(20), nullable=False)
+    # IN_SAMPLE / OUT_OF_SAMPLE / WALK_FORWARD
+
+    # Results
+    total_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    win_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    loss_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    win_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
+    profit_factor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    expectancy_r: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_fees: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # Assumptions
+    fee_model: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    slippage_model: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    intrabar_assumption: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="SL_FIRST"
+    )
+
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class WalkForwardWindow(Base):
+    """Individual window result in a walk-forward test."""
+
+    __tablename__ = "walk_forward_windows"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    backtest_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    window_index: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    train_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    train_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    test_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    test_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    train_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    test_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    train_pf: Mapped[float | None] = mapped_column(Float, nullable=True)
+    test_pf: Mapped[float | None] = mapped_column(Float, nullable=True)
+    train_expectancy: Mapped[float | None] = mapped_column(Float, nullable=True)
+    test_expectancy: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class SystemValidationCheck(Base):
+    """Individual system validation check result."""
+
+    __tablename__ = "system_validation_checks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    gate_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(30), nullable=False)
+    # DATA_INTEGRITY / RISK_CONTROLS / IDEMPOTENCY / RECOVERY / AUDITABILITY / SOFTWARE
+    check_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    status: Mapped[str] = mapped_column(String(15), nullable=False)  # PASS / FAIL / SKIP
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    checked_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class QualityGateReport(Base):
+    """
+    Quality Gate evaluation report.
+    Two independent tracks: System Validation + Trading Performance.
+    Status: PASS / FAIL / INCONCLUSIVE.
+    No automatic transition to LIVE — explicit user approval required.
+    """
+
+    __tablename__ = "quality_gate_reports"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    strategy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    overall_status: Mapped[str] = mapped_column(String(15), nullable=False)
+    # PASS / FAIL / INCONCLUSIVE
+
+    # Track 1: System Validation
+    system_status: Mapped[str] = mapped_column(String(15), nullable=False)
+    system_checks_total: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    system_checks_passed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    system_checks_failed: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    # Track 2: Trading Performance
+    trading_status: Mapped[str] = mapped_column(String(15), nullable=False)
+    closed_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    profit_factor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    expectancy_r: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    win_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # Evidence coverage
+    forward_paper_days: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    regimes_covered: Mapped[str | None] = mapped_column(Text, nullable=True)
+    backtest_ids: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sample_sufficient: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    # Human review
+    reviewed_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    review_decision: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    # CONTINUE_PAPER / CONSIDER_LIVE / REJECT
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    report_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class ForwardPaperStatus(Base):
+    """Daily snapshot of forward paper trading progress."""
+
+    __tablename__ = "forward_paper_status"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    strategy_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    days_running: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_trades: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    win_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
+    profit_factor: Mapped[float | None] = mapped_column(Float, nullable=True)
+    expectancy_r: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    current_equity: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    regimes_seen: Mapped[str | None] = mapped_column(Text, nullable=True)
+    current_regime: Mapped[str | None] = mapped_column(String(30), nullable=True)
+
+    data_gaps: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    system_uptime_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    signals_generated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    signals_expired: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

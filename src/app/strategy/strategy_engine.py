@@ -1,0 +1,354 @@
+"""
+Main strategy engine — orchestrates multi-timeframe analysis and signal generation.
+Trend Following + Pullback hypothesis.
+
+Flow:
+1. Load latest indicators for all timeframes
+2. Detect 1D trend
+3. Detect 4H pullback
+4. Confirm 1H entry
+5. Calculate entry/stop/target/sizing
+6. Score and classify signal
+7. Store signal (never duplicates)
+"""
+
+import hashlib
+from datetime import datetime, timedelta, timezone
+
+import structlog
+from sqlalchemy.orm import Session
+
+from app.collector.validator import check_data_freshness
+from app.database.database import SessionLocal
+from app.database.models import (
+    DataFreshness,
+    Indicator,
+    OHLCVCandle,
+    Signal,
+    StrategyConfig,
+)
+from app.strategy.signal_scorer import ScoreThresholds, ScoreWeights, SignalScore, score_signal
+from app.strategy.trend_detector import (
+    confirm_entry_1h,
+    detect_pullback_4h,
+    detect_trend_1d,
+)
+
+logger = structlog.get_logger()
+
+
+def _get_latest_indicators(db: Session, symbol: str, timeframe: str) -> dict | None:
+    """Get the most recent indicator row for a symbol/timeframe."""
+    row = (
+        db.query(Indicator)
+        .filter_by(symbol=symbol, timeframe=timeframe)
+        .order_by(Indicator.open_time.desc())
+        .first()
+    )
+    if not row:
+        return None
+
+    # Also get the matching candle for close price
+    candle = (
+        db.query(OHLCVCandle)
+        .filter_by(symbol=symbol, timeframe=timeframe, open_time=row.open_time)
+        .first()
+    )
+
+    return {
+        "open_time": row.open_time,
+        "close": candle.close if candle else None,
+        "high": candle.high if candle else None,
+        "low": candle.low if candle else None,
+        "open": candle.open if candle else None,
+        "volume": candle.volume if candle else None,
+        "ema_20": row.ema_20,
+        "ema_50": row.ema_50,
+        "ema_200": row.ema_200,
+        "rsi_14": row.rsi_14,
+        "macd_line": row.macd_line,
+        "macd_signal": row.macd_signal,
+        "macd_histogram": row.macd_histogram,
+        "atr_14": row.atr_14,
+        "atr_percent": row.atr_percent,
+        "volume_ratio": row.volume_ratio,
+    }
+
+
+def _get_active_strategy(db: Session) -> StrategyConfig | None:
+    """Get the current active strategy configuration."""
+    return (
+        db.query(StrategyConfig)
+        .filter_by(is_active=True)
+        .order_by(StrategyConfig.version.desc())
+        .first()
+    )
+
+
+def _check_all_data_fresh(db: Session, symbol: str) -> bool:
+    """Check if all required timeframes have fresh data. Stale data blocks signals."""
+    for tf in ["1d", "4h", "1h"]:
+        freshness = db.query(DataFreshness).filter_by(symbol=symbol, timeframe=tf).first()
+        if not freshness:
+            logger.warning("No data freshness record", symbol=symbol, timeframe=tf)
+            return False
+        result = check_data_freshness(freshness.latest_open_time, tf)
+        if not result["is_fresh"]:
+            logger.warning("Stale data blocks signal generation", symbol=symbol, timeframe=tf, **result)
+            return False
+    return True
+
+
+def _generate_signal_uid(symbol: str, timeframe: str, open_time: datetime, strategy_version: int) -> str:
+    """Generate a deterministic unique ID to prevent duplicate signals."""
+    raw = f"{symbol}:{timeframe}:{open_time.isoformat()}:v{strategy_version}"
+    return hashlib.sha256(raw.encode()).hexdigest()[:16]
+
+
+def _calculate_trade_plan(
+    direction: str,
+    price: float,
+    atr: float,
+    config: StrategyConfig,
+    portfolio_equity: float,
+) -> dict | None:
+    """
+    Calculate entry, stop-loss, take-profit, position size.
+
+    Uses ATR-based stops:
+    - Stop: 1.5 * ATR from entry
+    - Target: stop_distance * min_reward_risk_ratio from entry
+    """
+    if atr <= 0 or price <= 0:
+        return None
+
+    stop_distance = atr * 1.5
+
+    if direction == "LONG":
+        entry = price
+        stop_loss = entry - stop_distance
+        take_profit = entry + (stop_distance * config.min_reward_risk_ratio)
+    else:  # SHORT
+        entry = price
+        stop_loss = entry + stop_distance
+        take_profit = entry - (stop_distance * config.min_reward_risk_ratio)
+
+    if stop_loss <= 0 or take_profit <= 0:
+        return None
+
+    # Risk per trade
+    risk_usdt = portfolio_equity * (config.risk_per_trade_pct / 100)
+
+    # Position size from risk
+    risk_per_unit = abs(entry - stop_loss)
+    if risk_per_unit <= 0:
+        return None
+
+    quantity = risk_usdt / risk_per_unit
+    notional = quantity * entry
+
+    # Planned R:R
+    reward = abs(take_profit - entry)
+    planned_rr = reward / risk_per_unit if risk_per_unit > 0 else 0
+
+    return {
+        "entry_price": round(entry, 2),
+        "stop_loss": round(stop_loss, 2),
+        "take_profit": round(take_profit, 2),
+        "position_size_usdt": round(notional, 2),
+        "position_size_qty": round(quantity, 6),
+        "planned_rr": round(planned_rr, 2),
+        "risk_usdt": round(risk_usdt, 2),
+    }
+
+
+def scan_for_signals(symbol: str) -> list[dict]:
+    """
+    Run the full strategy scan for a symbol.
+    Returns list of generated signal summaries.
+    """
+    db = SessionLocal()
+    try:
+        # Check data freshness — stale data blocks signals
+        if not _check_all_data_fresh(db, symbol):
+            return [{"symbol": symbol, "status": "BLOCKED", "reason": "stale data"}]
+
+        # Get active strategy config
+        config = _get_active_strategy(db)
+        if not config:
+            return [{"symbol": symbol, "status": "BLOCKED", "reason": "no active strategy config"}]
+
+        # Load latest indicators for each timeframe
+        ind_1d = _get_latest_indicators(db, symbol, "1d")
+        ind_4h = _get_latest_indicators(db, symbol, "4h")
+        ind_1h = _get_latest_indicators(db, symbol, "1h")
+
+        if not all([ind_1d, ind_4h, ind_1h]):
+            missing = [tf for tf, ind in [("1d", ind_1d), ("4h", ind_4h), ("1h", ind_1h)] if not ind]
+            return [{"symbol": symbol, "status": "BLOCKED", "reason": f"missing indicators: {missing}"}]
+
+        # 1. Detect 1D trend
+        trend_1d = detect_trend_1d(ind_1d)
+        logger.info("Trend detected", symbol=symbol, **{"trend": trend_1d.description})
+
+        if trend_1d.direction == "NEUTRAL":
+            return [{"symbol": symbol, "status": "NO_SIGNAL", "reason": "neutral 1D trend"}]
+
+        # 2. Detect 4H pullback
+        pullback_4h = detect_pullback_4h(ind_4h, trend_1d)
+        logger.info("Pullback check", symbol=symbol, **{"pullback": pullback_4h.description})
+
+        if not pullback_4h.is_pullback:
+            return [{"symbol": symbol, "status": "NO_SIGNAL", "reason": "no 4H pullback detected"}]
+
+        # 3. Confirm 1H entry
+        entry_1h = confirm_entry_1h(ind_1h, trend_1d)
+        logger.info("Entry confirmation", symbol=symbol, **{"entry": entry_1h.description})
+
+        # 4. Calculate trade plan
+        direction = "LONG" if trend_1d.direction == "UP" else "SHORT"
+        atr_1h = ind_1h.get("atr_14") or ind_4h.get("atr_14", 0)
+        current_price = ind_1h["close"] or ind_4h["close"]
+
+        trade_plan = _calculate_trade_plan(
+            direction=direction,
+            price=current_price,
+            atr=atr_1h,
+            config=config,
+            portfolio_equity=config.paper_equity,
+        )
+
+        if not trade_plan:
+            return [{"symbol": symbol, "status": "NO_SIGNAL", "reason": "invalid trade plan calculation"}]
+
+        # 5. Score the signal
+        weights = ScoreWeights(
+            trend=config.weight_trend,
+            pullback=config.weight_pullback,
+            momentum=config.weight_momentum,
+            volume=config.weight_volume,
+            rr=config.weight_rr,
+        )
+        thresholds = ScoreThresholds(
+            reject_below=config.reject_below,
+            watchlist_below=config.watchlist_below,
+            strong_above=config.strong_above,
+        )
+
+        signal_score = score_signal(
+            trend_1d=trend_1d,
+            pullback_4h=pullback_4h,
+            entry_1h=entry_1h,
+            planned_rr=trade_plan["planned_rr"],
+            volume_ratio=ind_1h.get("volume_ratio"),
+            weights=weights,
+            thresholds=thresholds,
+        )
+
+        logger.info("Signal scored", symbol=symbol, **{"score": signal_score.description})
+
+        # 6. Generate unique ID and check for duplicates
+        trigger_time = ind_1h["open_time"]
+        signal_uid = _generate_signal_uid(symbol, "1h", trigger_time, config.version)
+
+        existing = db.query(Signal).filter_by(signal_uid=signal_uid).first()
+        if existing:
+            return [{"symbol": symbol, "status": "DUPLICATE", "signal_uid": signal_uid}]
+
+        # 7. Store the signal
+        signal = Signal(
+            signal_uid=signal_uid,
+            strategy_version=config.version,
+            symbol=symbol,
+            direction=direction,
+            status=signal_score.status,
+            score_total=signal_score.total,
+            score_trend=signal_score.trend,
+            score_pullback=signal_score.pullback,
+            score_momentum=signal_score.momentum,
+            score_volume=signal_score.volume,
+            score_rr=signal_score.rr,
+            entry_price=trade_plan["entry_price"],
+            stop_loss=trade_plan["stop_loss"],
+            take_profit=trade_plan["take_profit"],
+            position_size_usdt=trade_plan["position_size_usdt"],
+            position_size_qty=trade_plan["position_size_qty"],
+            planned_rr=trade_plan["planned_rr"],
+            risk_usdt=trade_plan["risk_usdt"],
+            trend_1d=trend_1d.direction,
+            trend_4h="PULLBACK" if pullback_4h.is_pullback else "NONE",
+            setup_description=(
+                f"{trend_1d.description}\n{pullback_4h.description}\n{entry_1h.description}"
+            ),
+            trigger_timeframe="1h",
+            trigger_open_time=trigger_time,
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=4),
+        )
+        db.add(signal)
+        db.commit()
+
+        summary = {
+            "symbol": symbol,
+            "signal_uid": signal_uid,
+            "direction": direction,
+            "status": signal_score.status,
+            "score": signal_score.total,
+            "entry": trade_plan["entry_price"],
+            "stop_loss": trade_plan["stop_loss"],
+            "take_profit": trade_plan["take_profit"],
+            "planned_rr": trade_plan["planned_rr"],
+            "risk_usdt": trade_plan["risk_usdt"],
+        }
+
+        logger.info("Signal generated", **summary)
+        return [summary]
+
+    except Exception as e:
+        db.rollback()
+        logger.error("Strategy scan failed", symbol=symbol, error=str(e))
+        return [{"symbol": symbol, "status": "ERROR", "reason": str(e)}]
+    finally:
+        db.close()
+
+
+def scan_all_symbols() -> list[dict]:
+    """Scan all symbols for signals."""
+    from app.collector.collector_service import SYMBOLS
+    results = []
+    for symbol in SYMBOLS:
+        results.extend(scan_for_signals(symbol))
+    return results
+
+
+def ensure_default_strategy_config():
+    """Create the default v1 strategy config if none exists."""
+    db = SessionLocal()
+    try:
+        existing = db.query(StrategyConfig).first()
+        if not existing:
+            config = StrategyConfig(
+                version=1,
+                name="Trend Following + Pullback v1",
+                description="Initial hypothesis: multi-timeframe trend detection with pullback entry",
+                paper_equity=10000.0,
+                risk_per_trade_pct=0.5,
+                max_concurrent_positions=4,
+                min_reward_risk_ratio=2.0,
+                maker_fee_pct=0.1,
+                taker_fee_pct=0.1,
+                slippage_pct=0.05,
+                reject_below=40.0,
+                watchlist_below=60.0,
+                strong_above=80.0,
+                weight_trend=25.0,
+                weight_pullback=25.0,
+                weight_momentum=20.0,
+                weight_volume=15.0,
+                weight_rr=15.0,
+                is_active=True,
+            )
+            db.add(config)
+            db.commit()
+            logger.info("Default strategy config v1 created")
+    finally:
+        db.close()

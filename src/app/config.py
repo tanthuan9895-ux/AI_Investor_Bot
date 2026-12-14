@@ -1,0 +1,45 @@
+"""Application configuration loaded from environment variables."""
+
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    # --- Application ---
+    app_name: str = "AI Investor Bot"
+    app_version: str = "0.1.0"
+    debug: bool = False
+    timezone: str = "Asia/Ho_Chi_Minh"
+
+    # --- Database ---
+    postgres_user: str = "investor_bot"
+    postgres_password: str = "changeme"
+    postgres_db: str = "investor_bot"
+    postgres_host: str = "postgres"
+    postgres_port: int = 5432
+
+    @property
+    def database_url(self) -> str:
+        return (
+            f"postgresql://{self.postgres_user}:{self.postgres_password}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+        )
+
+    # --- Binance (public data only — no trading credentials) ---
+    binance_base_url: str = "https://api.binance.com"
+
+    # --- Paper Trading ---
+    paper_equity: float = 10000.0
+    risk_per_trade_pct: float = 0.5
+    max_concurrent_positions: int = 4
+
+    # --- OpenAI (explanations only) ---
+    openai_api_key: str = ""
+
+    # --- Security ---
+    secret_key: str = "changeme-generate-a-real-secret"
+    allowed_hosts: str = "*"
+
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+
+
+settings = Settings()

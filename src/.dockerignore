@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+__pycache__
+*.pyc
+*.pyo
+.venv
+venv
+.vscode
+.idea
+*.md
+docs/
+backups/*.sql
+backups/*.gz

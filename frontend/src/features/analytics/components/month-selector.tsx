@@ -1,0 +1,151 @@
+"use client";
+
+import { useMemo } from "react";
+import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useAvailableMonths } from "../hooks/use-analytics";
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const SYMBOL_OPTIONS = ["All", "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"];
+
+interface MonthSelectorProps {
+  year: number;
+  month: number;
+  symbol?: string;
+  onMonthChange: (year: number, month: number) => void;
+  onSymbolChange?: (symbol: string | undefined) => void;
+}
+
+export function MonthSelector({
+  year,
+  month,
+  symbol,
+  onMonthChange,
+  onSymbolChange,
+}: MonthSelectorProps) {
+  const { data: availableData } = useAvailableMonths();
+
+  const monthOptions = useMemo(() => {
+    if (!availableData?.months?.length) {
+      // Fallback: just show current month
+      return [{ year, month, label: `${MONTH_NAMES[month - 1]} ${year}` }];
+    }
+    return availableData.months
+      .map((m) => ({
+        ...m,
+        label: `${MONTH_NAMES[m.month - 1]} ${m.year}`,
+      }))
+      .sort((a, b) => b.year - a.year || b.month - a.month);
+  }, [availableData, year, month]);
+
+  const currentIndex = monthOptions.findIndex(
+    (m) => m.year === year && m.month === month,
+  );
+  const hasPrev = currentIndex < monthOptions.length - 1;
+  const hasNext = currentIndex > 0;
+
+  function goPrev() {
+    if (!hasPrev) return;
+    const prev = monthOptions[currentIndex + 1];
+    onMonthChange(prev.year, prev.month);
+  }
+
+  function goNext() {
+    if (!hasNext) return;
+    const next = monthOptions[currentIndex - 1];
+    onMonthChange(next.year, next.month);
+  }
+
+  const displayLabel = `${MONTH_NAMES[month - 1]} ${year}`;
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {/* Month navigation */}
+      <div className="flex items-center gap-1">
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={goPrev}
+          disabled={!hasPrev}
+          aria-label="Previous month"
+        >
+          <ChevronLeft className="size-4" />
+        </Button>
+
+        <Select
+          value={`${year}-${month}`}
+          onValueChange={(val) => {
+            if (!val) return;
+            const [y, m] = val.split("-").map(Number);
+            onMonthChange(y, m);
+          }}
+        >
+          <SelectTrigger className="min-w-[180px]">
+            <Calendar className="size-4 text-muted-foreground" />
+            <SelectValue>{displayLabel}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {monthOptions.map((opt) => (
+              <SelectItem key={`${opt.year}-${opt.month}`} value={`${opt.year}-${opt.month}`}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Button
+          variant="outline"
+          size="icon-sm"
+          onClick={goNext}
+          disabled={!hasNext}
+          aria-label="Next month"
+        >
+          <ChevronRight className="size-4" />
+        </Button>
+      </div>
+
+      {/* Symbol filter */}
+      {onSymbolChange && (
+        <Select
+          value={symbol ?? "All"}
+          onValueChange={(val) => {
+            if (!val) return;
+            onSymbolChange(val === "All" ? undefined : val);
+          }}
+        >
+          <SelectTrigger className="min-w-[130px]">
+            <SelectValue>{symbol ?? "All Coins"}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {SYMBOL_OPTIONS.map((s) => (
+              <SelectItem key={s} value={s}>
+                {s === "All" ? "All Coins" : s}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </div>
+  );
+}

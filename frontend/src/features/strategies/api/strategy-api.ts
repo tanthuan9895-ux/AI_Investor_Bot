@@ -1,0 +1,157 @@
+import { apiGet, apiPost } from "@/lib/api/client";
+import type {
+  StrategyConfig,
+  BacktestRun,
+  ForwardPaperSnapshot,
+  QualityGateDetail,
+  QualityGateReport,
+} from "@/types";
+
+// ---------- Response Types ----------
+
+export interface BacktestsResponse {
+  backtests: BacktestRun[];
+}
+
+export interface BacktestResultResponse {
+  backtest_id: number;
+  status: string;
+  total_trades: number;
+  win_rate: number | null;
+  profit_factor: number | null;
+  expectancy_r: number | null;
+  net_pnl: number | null;
+  max_drawdown_pct: number | null;
+}
+
+export interface WalkForwardResultResponse {
+  backtest_id: number;
+  status: string;
+  windows: number;
+  total_test_trades: number;
+  total_test_pnl: number | null;
+  avg_test_profit_factor: number | null;
+}
+
+export interface EvaluateGateResponse {
+  gate_id: number;
+  strategy_version: number;
+  overall_status: string;
+  system_status: string;
+  trading_status: string;
+  system_checks: { total: number; passed: number; failed: number };
+  trading_metrics: Record<string, unknown>;
+  report: string | null;
+}
+
+export interface GateReportsResponse {
+  reports: QualityGateReport[];
+}
+
+export interface ForwardPaperResponse {
+  snapshots: ForwardPaperSnapshot[];
+}
+
+export interface ReviewGateBody {
+  decision: string;
+  reviewed_by: string;
+  note?: string;
+}
+
+export interface RunBacktestBody {
+  symbol: string;
+  strategy_version: number;
+  start_date: string;
+  end_date: string;
+  data_split: string;
+}
+
+export interface RunWalkForwardBody {
+  symbol: string;
+  strategy_version: number;
+  start_date: string;
+  end_date: string;
+  train_months: number;
+  test_months: number;
+}
+
+// ---------- Fetch Functions ----------
+
+export function fetchStrategyConfig(): Promise<StrategyConfig> {
+  return apiGet<StrategyConfig>("/api/trading/config");
+}
+
+export function fetchBacktests(
+  strategyVersion?: number,
+  limit?: number,
+): Promise<BacktestsResponse> {
+  const params: Record<string, string> = {};
+  if (strategyVersion !== undefined)
+    params.strategy_version = String(strategyVersion);
+  if (limit !== undefined) params.limit = String(limit);
+  return apiGet<BacktestsResponse>("/api/quality-gate/backtests", params);
+}
+
+export function runBacktest(
+  body: RunBacktestBody,
+): Promise<BacktestResultResponse> {
+  return apiPost<BacktestResultResponse>("/api/quality-gate/backtest", body);
+}
+
+export function runWalkForward(
+  body: RunWalkForwardBody,
+): Promise<WalkForwardResultResponse> {
+  return apiPost<WalkForwardResultResponse>(
+    "/api/quality-gate/walk-forward",
+    body,
+  );
+}
+
+export function evaluateQualityGate(
+  strategyVersion?: number,
+): Promise<EvaluateGateResponse> {
+  const params: Record<string, string> = {};
+  if (strategyVersion !== undefined)
+    params.strategy_version = String(strategyVersion);
+  return apiPost<EvaluateGateResponse>(
+    `/api/quality-gate/evaluate${params.strategy_version ? `?strategy_version=${params.strategy_version}` : ""}`,
+  );
+}
+
+export function fetchGateReports(
+  limit?: number,
+): Promise<GateReportsResponse> {
+  const params: Record<string, string> = {};
+  if (limit !== undefined) params.limit = String(limit);
+  return apiGet<GateReportsResponse>("/api/quality-gate/reports", params);
+}
+
+export function fetchGateReportDetail(
+  gateId: number,
+): Promise<QualityGateDetail> {
+  return apiGet<QualityGateDetail>(`/api/quality-gate/reports/${gateId}`);
+}
+
+export function reviewGateReport(
+  gateId: number,
+  body: ReviewGateBody,
+): Promise<QualityGateDetail> {
+  return apiPost<QualityGateDetail>(
+    `/api/quality-gate/reports/${gateId}/review`,
+    body,
+  );
+}
+
+export function fetchForwardPaper(
+  strategyVersion?: number,
+  limit?: number,
+): Promise<ForwardPaperResponse> {
+  const params: Record<string, string> = {};
+  if (strategyVersion !== undefined)
+    params.strategy_version = String(strategyVersion);
+  if (limit !== undefined) params.limit = String(limit);
+  return apiGet<ForwardPaperResponse>(
+    "/api/quality-gate/forward-paper",
+    params,
+  );
+}

@@ -1,0 +1,199 @@
+"""
+Risk manager — enforces position sizing, exposure limits, and trade discipline.
+All calculations are deterministic.
+
+Rules:
+- Max 0.5% equity risk per trade
+- Max 2 concurrent positions
+- Min 1:2 R:R ratio
+- Track aggregate open risk
+- No martingale, no averaging down
+"""
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+import structlog
+from sqlalchemy.orm import Session
+
+from app.database.database import SessionLocal
+from app.database.models import PaperTrade, PortfolioState, Signal, StrategyConfig
+
+logger = structlog.get_logger()
+
+
+@dataclass
+class RiskCheck:
+    """Result of a pre-trade risk check."""
+    approved: bool
+    reason: str
+    current_equity: float
+    open_positions: int
+    aggregate_risk_usdt: float
+    max_risk_per_trade: float
+    signal_risk_usdt: float
+
+
+def get_current_portfolio(db: Session) -> PortfolioState | None:
+    """Get the latest portfolio snapshot."""
+    return (
+        db.query(PortfolioState)
+        .order_by(PortfolioState.snapshot_at.desc())
+        .first()
+    )
+
+
+def get_open_positions(db: Session) -> list[PaperTrade]:
+    """Get all currently open paper trades."""
+    return db.query(PaperTrade).filter_by(status="OPEN").all()
+
+
+def calculate_aggregate_risk(open_trades: list[PaperTrade]) -> float:
+    """Sum the risk (entry-to-stop distance * qty) of all open positions."""
+    total = 0.0
+    for trade in open_trades:
+        risk = abs(trade.actual_entry - trade.stop_loss) * trade.quantity
+        total += risk
+    return round(total, 2)
+
+
+def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
+    """
+    Pre-trade risk validation.
+
+    Checks:
+    1. Max concurrent positions not exceeded
+    2. Aggregate risk within budget
+    3. Signal risk within per-trade limit
+    4. R:R meets minimum
+    5. No duplicate symbol/direction (no averaging down)
+    """
+    db = SessionLocal()
+    try:
+        portfolio = get_current_portfolio(db)
+        equity = portfolio.equity if portfolio else config.paper_equity
+
+        open_trades = get_open_positions(db)
+        open_count = len(open_trades)
+        aggregate_risk = calculate_aggregate_risk(open_trades)
+
+        max_risk_per_trade = equity * (config.risk_per_trade_pct / 100)
+
+        # Check 1: Max concurrent positions
+        if open_count >= config.max_concurrent_positions:
+            return RiskCheck(
+                approved=False,
+                reason=f"Max positions reached ({open_count}/{config.max_concurrent_positions})",
+                current_equity=equity,
+                open_positions=open_count,
+                aggregate_risk_usdt=aggregate_risk,
+                max_risk_per_trade=max_risk_per_trade,
+                signal_risk_usdt=signal.risk_usdt,
+            )
+
+        # Check 2: Per-trade risk limit
+        if signal.risk_usdt > max_risk_per_trade * 1.05:  # 5% tolerance
+            return RiskCheck(
+                approved=False,
+                reason=f"Signal risk {signal.risk_usdt:.2f} > max {max_risk_per_trade:.2f}",
+                current_equity=equity,
+                open_positions=open_count,
+                aggregate_risk_usdt=aggregate_risk,
+                max_risk_per_trade=max_risk_per_trade,
+                signal_risk_usdt=signal.risk_usdt,
+            )
+
+        # Check 3: Aggregate risk (max 2% of equity across all positions)
+        max_aggregate = equity * 0.02
+        if aggregate_risk + signal.risk_usdt > max_aggregate:
+            return RiskCheck(
+                approved=False,
+                reason=f"Aggregate risk would be {aggregate_risk + signal.risk_usdt:.2f} > max {max_aggregate:.2f}",
+                current_equity=equity,
+                open_positions=open_count,
+                aggregate_risk_usdt=aggregate_risk,
+                max_risk_per_trade=max_risk_per_trade,
+                signal_risk_usdt=signal.risk_usdt,
+            )
+
+        # Check 4: Minimum R:R
+        if signal.planned_rr < config.min_reward_risk_ratio:
+            return RiskCheck(
+                approved=False,
+                reason=f"R:R {signal.planned_rr:.2f} < minimum {config.min_reward_risk_ratio:.2f}",
+                current_equity=equity,
+                open_positions=open_count,
+                aggregate_risk_usdt=aggregate_risk,
+                max_risk_per_trade=max_risk_per_trade,
+                signal_risk_usdt=signal.risk_usdt,
+            )
+
+        # Check 5: No averaging down (same symbol + direction already open)
+        for trade in open_trades:
+            if trade.symbol == signal.symbol and trade.direction == signal.direction:
+                return RiskCheck(
+                    approved=False,
+                    reason=f"Already have an open {signal.direction} position on {signal.symbol}",
+                    current_equity=equity,
+                    open_positions=open_count,
+                    aggregate_risk_usdt=aggregate_risk,
+                    max_risk_per_trade=max_risk_per_trade,
+                    signal_risk_usdt=signal.risk_usdt,
+                )
+
+        return RiskCheck(
+            approved=True,
+            reason="All risk checks passed",
+            current_equity=equity,
+            open_positions=open_count,
+            aggregate_risk_usdt=aggregate_risk,
+            max_risk_per_trade=max_risk_per_trade,
+            signal_risk_usdt=signal.risk_usdt,
+        )
+
+    finally:
+        db.close()
+
+
+def update_portfolio_snapshot(db: Session, config: StrategyConfig):
+    """Create a new portfolio state snapshot."""
+    open_trades = get_open_positions(db)
+    closed_trades = (
+        db.query(PaperTrade)
+        .filter(PaperTrade.status.like("CLOSED_%"))
+        .all()
+    )
+
+    # Calculate realized PnL from closed trades
+    realized_pnl = sum(t.net_pnl or 0.0 for t in closed_trades)
+    win_count = sum(1 for t in closed_trades if (t.net_pnl or 0) > 0)
+    loss_count = sum(1 for t in closed_trades if (t.net_pnl or 0) <= 0)
+
+    # Unrealized PnL would need current price — approximate from last candle
+    unrealized_pnl = 0.0  # Will be computed with live price in Phase 5
+
+    equity = config.paper_equity + realized_pnl + unrealized_pnl
+    cash = equity - sum(t.notional_usdt for t in open_trades)
+    aggregate_risk = calculate_aggregate_risk(open_trades)
+
+    # Get previous peak
+    prev = get_current_portfolio(db)
+    peak = max(equity, prev.peak_equity if prev else config.paper_equity)
+    drawdown_pct = ((peak - equity) / peak * 100) if peak > 0 else 0
+
+    snapshot = PortfolioState(
+        equity=round(equity, 2),
+        cash=round(cash, 2),
+        unrealized_pnl=round(unrealized_pnl, 2),
+        realized_pnl=round(realized_pnl, 2),
+        open_positions=len(open_trades),
+        total_trades=len(closed_trades),
+        win_count=win_count,
+        loss_count=loss_count,
+        max_drawdown_pct=round(drawdown_pct, 4),
+        peak_equity=round(peak, 2),
+        aggregate_risk_usdt=aggregate_risk,
+    )
+    db.add(snapshot)
+    db.commit()
+    return snapshot
