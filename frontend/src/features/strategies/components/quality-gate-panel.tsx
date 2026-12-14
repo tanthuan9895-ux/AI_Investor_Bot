@@ -19,7 +19,6 @@ import {
   useGateReportDetail,
   useReviewGateReport,
 } from "../hooks/use-strategies";
-import type { QualityGateDetail } from "@/types";
 import {
   ShieldCheck,
   ShieldX,
@@ -27,7 +26,6 @@ import {
   CheckCircle2,
   XCircle,
   MinusCircle,
-  AlertTriangle,
   HelpCircle,
   ClipboardCheck,
   BarChart3,
@@ -35,7 +33,6 @@ import {
   User,
   Loader2,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 // ---------- Thresholds (display only) ----------
 const THRESHOLDS = {

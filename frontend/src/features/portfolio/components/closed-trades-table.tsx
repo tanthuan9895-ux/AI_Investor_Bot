@@ -7,7 +7,6 @@ import { StatusBadge } from "@/components/common/status-badge";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import { ArrowUpDown } from "lucide-react";
 import {
   formatPrice,
@@ -17,7 +16,6 @@ import {
   formatDateTime,
 } from "@/lib/formatters";
 import { useClosedTrades } from "../hooks/use-portfolio";
-import type { PaperTrade } from "@/types";
 
 type SortField = "net_pnl" | "entry_time";
 type SortDir = "asc" | "desc";

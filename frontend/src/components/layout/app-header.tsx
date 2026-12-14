@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { PanelLeft, Bell, Settings } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useUiStore } from "@/stores/ui-store";
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/common/status-badge";
 
 interface ScoreBreakdownProps {

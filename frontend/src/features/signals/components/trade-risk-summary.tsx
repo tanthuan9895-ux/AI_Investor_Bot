@@ -1,6 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/common/status-badge";
 import { formatPrice, formatCurrency, formatRR } from "@/lib/formatters";
 import type { Signal } from "@/types";
