@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Activity, Database, Shield } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/common/status-badge";
@@ -12,7 +12,7 @@ function StatusDot({ ok }: { ok: boolean | undefined }) {
     <span
       className={cn(
         "inline-block size-2 shrink-0 rounded-full",
-        ok === undefined ? "bg-muted-foreground" : ok ? "bg-success" : "bg-danger",
+        ok === undefined ? "bg-tm" : ok ? "bg-positive animate-pulse-soft" : "bg-negative",
       )}
     />
   );
@@ -32,21 +32,21 @@ function HealthCard({
   loading: boolean;
 }) {
   return (
-    <div className="rounded-md border border-border bg-card px-3 py-2 flex items-center gap-3">
+    <div className="rounded-lg bg-surface-1 px-4 py-3 flex items-center gap-3">
       <div className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-sm",
-        ok === undefined ? "bg-muted" : ok ? "bg-success/10" : "bg-danger/10",
+        "flex size-9 shrink-0 items-center justify-center rounded-md",
+        ok === undefined ? "bg-surface-2" : ok ? "bg-positive-muted" : "bg-negative-muted",
       )}>
-        <Icon className={cn("size-4", ok === undefined ? "text-muted-foreground" : ok ? "text-success" : "text-danger")} />
+        <Icon className={cn("size-4", ok === undefined ? "text-tm" : ok ? "text-positive" : "text-negative")} />
       </div>
       <div className="flex flex-1 flex-col">
-        <span className="text-caption font-medium">{label}</span>
+        <span className="text-[13px] font-medium text-tp">{label}</span>
         {loading ? (
-          <Skeleton className="h-3 w-16 mt-0.5" />
+          <Skeleton className="h-3 w-16 mt-1" />
         ) : (
           <div className="flex items-center gap-1.5 mt-0.5">
             <StatusDot ok={ok} />
-            <span className="text-metadata text-muted-foreground">{detail}</span>
+            <span className="text-[11px] text-tm">{detail}</span>
           </div>
         )}
       </div>
@@ -67,33 +67,33 @@ export function ServiceHealthCards() {
   const dbDetail = dbOk === undefined ? "--" : dbOk ? "Connected" : health?.database ?? "Error";
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <HealthCard icon={Activity} label="API Service" ok={apiOk} detail={apiDetail} loading={isLoading} />
         <HealthCard icon={Database} label="Database" ok={dbOk} detail={dbDetail} loading={isLoading} />
-        <div className="rounded-md border border-border bg-card px-3 py-2 flex items-center gap-3">
+        <div className="rounded-lg bg-surface-1 px-4 py-3 flex items-center gap-3">
           <div className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-sm",
-            overallStatus === undefined ? "bg-muted" : overallStatus === "HEALTHY" ? "bg-success/10" : overallStatus === "DEGRADED" ? "bg-warning/10" : "bg-danger/10",
+            "flex size-9 shrink-0 items-center justify-center rounded-md",
+            overallStatus === undefined ? "bg-surface-2" : overallStatus === "HEALTHY" ? "bg-positive-muted" : overallStatus === "DEGRADED" ? "bg-caution-muted" : "bg-negative-muted",
           )}>
             <Shield className={cn(
               "size-4",
-              overallStatus === undefined ? "text-muted-foreground" : overallStatus === "HEALTHY" ? "text-success" : overallStatus === "DEGRADED" ? "text-warning" : "text-danger",
+              overallStatus === undefined ? "text-tm" : overallStatus === "HEALTHY" ? "text-positive" : overallStatus === "DEGRADED" ? "text-caution" : "text-negative",
             )} />
           </div>
           <div className="flex flex-1 flex-col">
-            <span className="text-caption font-medium">Overall Status</span>
+            <span className="text-[13px] font-medium text-tp">Overall Status</span>
             {isLoading ? (
-              <Skeleton className="h-4 w-20 mt-0.5" />
+              <Skeleton className="h-4 w-20 mt-1" />
             ) : overallStatus ? (
               <StatusBadge status={overallStatus} size="sm" />
             ) : (
-              <span className="text-metadata text-muted-foreground">--</span>
+              <span className="text-[11px] text-tm">--</span>
             )}
           </div>
         </div>
       </div>
-      <span className="text-metadata text-muted-foreground">
+      <span className="text-[11px] text-tm">
         Last checked: {health ? formatRelativeTime(health.timestamp) : "--"}
       </span>
     </div>

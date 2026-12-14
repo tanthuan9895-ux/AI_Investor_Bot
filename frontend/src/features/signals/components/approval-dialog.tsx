@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { z } from "zod/v4";
 import {
   Dialog,
@@ -75,78 +75,78 @@ export function ApprovalDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-sm gap-3">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-body-sm font-medium">
+          <DialogTitle className="text-body-sm font-medium text-tp">
             Confirm Paper Trade
           </DialogTitle>
-          <DialogDescription className="text-caption text-muted-foreground">
+          <DialogDescription className="text-caption text-ts">
             Review and approve this signal for paper trading.
           </DialogDescription>
         </DialogHeader>
 
         {successMessage ? (
-          <div className="rounded border border-success/20 bg-success/8 px-3 py-2 text-center text-caption font-medium text-success">
+          <div className="rounded-md border border-positive/20 bg-positive-muted px-3 py-2 text-center text-[12px] font-medium text-positive">
             {successMessage}
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Paper trading warning — compact amber banner */}
-            <div className="rounded border border-warning/20 bg-warning/5 px-2.5 py-1.5">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-warning">
+            {/* Paper trading warning */}
+            <div className="rounded-md border border-caution/20 bg-caution-muted p-3">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-caution">
                 Paper Trading
               </span>
-              <span className="ml-2 text-[10px] text-muted-foreground">
+              <span className="ml-2 text-[12px] text-ts">
                 Simulated trade. No real funds at risk.
               </span>
             </div>
 
             {/* Dense key-value summary */}
-            <div className="rounded border border-border/50 bg-surface-elevated px-2.5 py-2 space-y-1.5">
+            <div className="rounded-md border border-subtle bg-surface-2 px-3 py-2.5 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-[11px] uppercase tracking-wide text-tt">
                   Symbol
                 </span>
-                <span className="font-mono text-caption font-medium">
+                <span className="font-mono text-[13px] font-medium text-tp">
                   {signal.symbol}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-[11px] uppercase tracking-wide text-tt">
                   Direction
                 </span>
                 <span
                   className={cn(
-                    "font-mono text-caption font-semibold",
+                    "font-mono text-[13px] font-semibold",
                     signal.direction === "LONG"
-                      ? "text-success"
-                      : "text-danger",
+                      ? "text-positive"
+                      : "text-negative",
                   )}
                 >
                   {signal.direction}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-[11px] uppercase tracking-wide text-tt">
                   Entry
                 </span>
-                <span className="font-mono text-caption tabular-nums">
+                <span className="font-mono text-[13px] tabular-nums text-tp">
                   {formatPrice(signal.entry_price)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-[11px] uppercase tracking-wide text-tt">
                   Risk
                 </span>
-                <span className="font-mono text-caption tabular-nums text-danger">
+                <span className="font-mono text-[13px] tabular-nums text-negative">
                   {formatCurrency(signal.risk_usdt)}
                 </span>
               </div>
             </div>
 
             {/* Note textarea */}
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="approval-note"
-                className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+                className="text-[11px] font-medium uppercase tracking-wide text-tt"
               >
                 Note (optional)
               </label>
@@ -156,12 +156,12 @@ export function ApprovalDialog({
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Add a note about this approval..."
                 rows={2}
-                className="w-full rounded border border-input bg-transparent px-2 py-1.5 font-mono text-caption outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50"
+                className="w-full rounded-md border border-subtle bg-surface-1 px-3 py-2 font-mono text-[13px] text-tp outline-none placeholder:text-tm focus-visible:border-border-focus focus-visible:ring-1 focus-visible:ring-primary/50"
               />
             </div>
 
             {approveMutation.isError && (
-              <p className="text-[10px] text-danger">
+              <p className="text-[11px] text-negative">
                 {approveMutation.error?.message ?? "Failed to approve signal"}
               </p>
             )}

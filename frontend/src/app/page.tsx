@@ -29,7 +29,7 @@ export default function OverviewPage() {
 
   if (hasError) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
         <PageHeader title="Overview" subtitle="Paper Trading Dashboard" />
         <ErrorState
           title="Unable to connect to backend"
@@ -50,14 +50,14 @@ export default function OverviewPage() {
     portfolio.isLoading && health.isLoading;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <PageHeader title="Overview" subtitle="Paper Trading Dashboard" />
 
       {/* KPI Row */}
       <KpiRow data={portfolio.data} loading={portfolio.isLoading} />
 
       {/* Equity Curve + System Health */}
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">
           {isInitialLoading ? (
             <SkeletonChart />
@@ -82,7 +82,7 @@ export default function OverviewPage() {
       </div>
 
       {/* Signals + Recent Activity */}
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         {isInitialLoading ? (
           <>
             <SkeletonCard />

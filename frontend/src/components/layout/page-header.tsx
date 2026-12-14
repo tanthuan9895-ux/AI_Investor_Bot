@@ -16,20 +16,20 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "flex items-center justify-between border-b border-[var(--border)] pb-3",
+        "flex items-center justify-between mb-1",
         className,
       )}
     >
-      <div className="flex items-baseline gap-3">
-        <h1 className="text-lg font-medium tracking-tight text-[var(--text-primary)]">
+      <div>
+        <h1 className="text-page-title font-semibold text-tp tracking-tight">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-xs text-[var(--text-muted)]">{subtitle}</p>
+          <p className="text-[13px] text-ts mt-0.5">{subtitle}</p>
         )}
       </div>
       {actions && (
-        <div className="flex items-center gap-1.5">{actions}</div>
+        <div className="flex items-center gap-2">{actions}</div>
       )}
     </div>
   );

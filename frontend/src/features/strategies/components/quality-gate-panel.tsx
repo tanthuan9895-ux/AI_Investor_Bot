@@ -35,7 +35,7 @@ import {
   User,
   Loader2,
 } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 // ---------- Thresholds (display only) ----------
 const THRESHOLDS = {
@@ -46,12 +46,12 @@ const THRESHOLDS = {
   regimes_min: { min: 2, label: "Regimes Covered" },
 };
 
-// ---------- Overall Status Badge — THE MOST IMPORTANT VISUAL ----------
+// ---------- Overall Status Badge -- THE HERO COMPONENT ----------
 function OverallStatusBadge({ status }: { status: "PASS" | "FAIL" | "INCONCLUSIVE" }) {
   const styles = {
-    PASS: "bg-success/10 border-success/30 text-success",
-    FAIL: "bg-danger/10 border-danger/30 text-danger",
-    INCONCLUSIVE: "bg-warning/10 border-warning/30 text-warning",
+    PASS: "bg-positive-muted text-positive border-positive/20",
+    FAIL: "bg-negative-muted text-negative border-negative/20",
+    INCONCLUSIVE: "bg-caution-muted text-caution border-caution/20",
   };
   const icons = {
     PASS: ShieldCheck,
@@ -65,11 +65,11 @@ function OverallStatusBadge({ status }: { status: "PASS" | "FAIL" | "INCONCLUSIV
   };
   const Icon = icons[status];
   return (
-    <div className={cn("flex items-center gap-3 rounded-md border px-4 py-2.5", styles[status])}>
+    <div className={cn("flex items-center justify-center gap-3 rounded-lg border px-5 py-3", styles[status])}>
       <Icon className="size-7" />
       <div>
-        <span className="text-page-title font-bold">{status}</span>
-        <p className="text-metadata opacity-80">{descriptions[status]}</p>
+        <span className="text-[20px] font-bold">{status}</span>
+        <p className="text-[12px] opacity-80">{descriptions[status]}</p>
       </div>
     </div>
   );
@@ -78,10 +78,10 @@ function OverallStatusBadge({ status }: { status: "PASS" | "FAIL" | "INCONCLUSIV
 // ---------- Check Status Icon ----------
 function CheckIcon({ status }: { status: string }) {
   const upper = status.toUpperCase();
-  if (upper === "PASS") return <CheckCircle2 className="size-3.5 text-success" />;
-  if (upper === "FAIL") return <XCircle className="size-3.5 text-danger" />;
-  if (upper === "SKIP") return <MinusCircle className="size-3.5 text-muted-foreground" />;
-  return <HelpCircle className="size-3.5 text-warning" />;
+  if (upper === "PASS") return <CheckCircle2 className="size-3.5 text-positive" />;
+  if (upper === "FAIL") return <XCircle className="size-3.5 text-negative" />;
+  if (upper === "SKIP") return <MinusCircle className="size-3.5 text-tm" />;
+  return <HelpCircle className="size-3.5 text-caution" />;
 }
 
 // ---------- Metric Row in dense table format ----------
@@ -101,21 +101,21 @@ function MetricRow({
   invertComparison?: boolean;
 }) {
   return (
-    <tr className="border-b border-border/20 last:border-0 h-6">
+    <tr className="border-b border-subtle/30 last:border-0 h-7">
       <td className="py-0 pr-2">
         <div className="flex items-center gap-1.5">
-          {passed ? <CheckCircle2 className="size-3 text-success" /> : <XCircle className="size-3 text-danger" />}
-          <span className="text-metadata">{label}</span>
+          {passed ? <CheckCircle2 className="size-3 text-positive" /> : <XCircle className="size-3 text-negative" />}
+          <span className="text-[11px] text-ts">{label}</span>
         </div>
       </td>
-      <td className={cn("py-0 pr-2 text-right font-data text-metadata font-semibold", passed ? "text-foreground" : "text-danger")}>
+      <td className={cn("py-0 pr-2 text-right font-mono text-[12px] font-semibold", passed ? "text-tp" : "text-negative")}>
         {actual}{unit ?? ""}
       </td>
-      <td className="py-0 pr-2 text-right font-data text-metadata text-muted-foreground">
+      <td className="py-0 pr-2 text-right font-mono text-[12px] text-tm">
         {invertComparison ? "<=" : ">="} {threshold}{unit ?? ""}
       </td>
       <td className="py-0 w-5 text-center">
-        {passed ? <CheckCircle2 className="size-3 text-success inline" /> : <XCircle className="size-3 text-danger inline" />}
+        {passed ? <CheckCircle2 className="size-3 text-positive inline" /> : <XCircle className="size-3 text-negative inline" />}
       </td>
     </tr>
   );
@@ -157,9 +157,9 @@ function ReviewDialog({
   }
 
   const decisions = [
-    { value: "CONTINUE_PAPER", label: "Continue Paper", desc: "Keep paper trading, gather more data", color: "border-warning/40 bg-warning/5 hover:bg-warning/10", activeColor: "border-warning bg-warning/20" },
-    { value: "CONSIDER_LIVE", label: "Consider Live", desc: "Flag for live trading review (manual step)", color: "border-success/40 bg-success/5 hover:bg-success/10", activeColor: "border-success bg-success/20" },
-    { value: "REJECT", label: "Reject", desc: "Strategy does not meet requirements", color: "border-danger/40 bg-danger/5 hover:bg-danger/10", activeColor: "border-danger bg-danger/20" },
+    { value: "CONTINUE_PAPER", label: "Continue Paper", desc: "Keep paper trading, gather more data", color: "border-caution/40 bg-caution-muted hover:bg-caution-muted/80", activeColor: "border-caution bg-caution-muted" },
+    { value: "CONSIDER_LIVE", label: "Consider Live", desc: "Flag for live trading review (manual step)", color: "border-positive/40 bg-positive-muted hover:bg-positive-muted/80", activeColor: "border-positive bg-positive-muted" },
+    { value: "REJECT", label: "Reject", desc: "Strategy does not meet requirements", color: "border-negative/40 bg-negative-muted hover:bg-negative-muted/80", activeColor: "border-negative bg-negative-muted" },
   ];
 
   return (
@@ -176,17 +176,17 @@ function ReviewDialog({
             <button
               key={d.value}
               type="button"
-              className={cn("w-full text-left rounded-md border p-2 transition-colors", decision === d.value ? d.activeColor : d.color)}
+              className={cn("w-full text-left rounded-lg border p-3 transition-colors", decision === d.value ? d.activeColor : d.color)}
               onClick={() => setDecision(d.value)}
             >
-              <span className="text-caption font-medium">{d.label}</span>
-              <p className="text-metadata text-muted-foreground">{d.desc}</p>
+              <span className="text-[13px] font-medium text-tp">{d.label}</span>
+              <p className="text-[11px] text-ts">{d.desc}</p>
             </button>
           ))}
         </div>
         <div className="space-y-1">
-          <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Note (optional)</label>
-          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Additional context..." className="h-7 text-caption" />
+          <label className="text-[11px] font-medium uppercase tracking-wider text-tm">Note (optional)</label>
+          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Additional context..." className="h-7 text-[13px]" />
         </div>
         <DialogFooter>
           <Button size="sm" onClick={handleSubmit} disabled={!decision || reviewMutation.isPending}>
@@ -209,7 +209,7 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
 
   if (gateId === null) {
     return (
-      <div className="rounded-md border border-border bg-card p-3">
+      <div className="rounded-lg bg-surface-1 p-4">
         <EmptyState icon={ShieldQuestion} title="No quality gate report selected" description="Run a quality gate evaluation or select a report from the history table." />
       </div>
     );
@@ -217,11 +217,11 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
 
   if (isLoading) {
     return (
-      <div className="rounded-md border border-border bg-card p-3 space-y-3">
-        <Skeleton className="h-14 w-full" />
-        <div className="grid md:grid-cols-2 gap-3">
-          <Skeleton className="h-40 w-full" />
-          <Skeleton className="h-40 w-full" />
+      <div className="rounded-lg bg-surface-1 p-4 space-y-4">
+        <Skeleton className="h-16 w-full" />
+        <div className="grid md:grid-cols-2 gap-4">
+          <Skeleton className="h-44 w-full" />
+          <Skeleton className="h-44 w-full" />
         </div>
       </div>
     );
@@ -229,7 +229,7 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
 
   if (isError || !report) {
     return (
-      <div className="rounded-md border border-border bg-card p-3">
+      <div className="rounded-lg bg-surface-1 p-4">
         <ErrorState title="Failed to load report" onRetry={() => refetch()} />
       </div>
     );
@@ -240,97 +240,96 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
   const isReviewed = report.review?.decision !== null;
 
   return (
-    <div className="rounded-md border border-border bg-card p-3 space-y-3">
+    <div className="rounded-lg bg-surface-1 p-4 space-y-4">
       {/* Header */}
       <div className="flex items-center gap-2">
-        <ClipboardCheck className="size-3.5 text-muted-foreground" />
-        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">
+        <ClipboardCheck className="size-3.5 text-tm" />
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">
           Quality Gate Report #{report.id}
         </span>
-        <span className="text-metadata text-muted-foreground ml-auto">
+        <span className="text-[11px] text-tm ml-auto">
           v{report.strategy_version} &mdash; {formatRelativeTime(report.created_at)}
         </span>
       </div>
 
-      {/* Overall Status — Large visual */}
+      {/* Overall Status -- Large visual hero */}
       <OverallStatusBadge status={report.overall_status} />
 
-      {/* Warning */}
-      <div className="flex items-start gap-2 rounded-sm border border-warning/20 bg-warning/5 px-2 py-1.5">
-        <AlertTriangle className="size-3.5 text-warning shrink-0 mt-0.5" />
-        <p className="text-metadata text-warning/90 italic">
+      {/* Warning banner */}
+      <div className="rounded-md bg-surface-2 p-3">
+        <p className="text-[12px] text-tt italic">
           No automatic transition to LIVE. PASS does not guarantee future profitability. All decisions require manual human review.
         </p>
       </div>
 
-      {/* Two-track layout: System (left) + Trading (right) */}
-      <div className="grid md:grid-cols-2 gap-3">
+      {/* Two-column layout: System + Trading */}
+      <div className="grid md:grid-cols-2 gap-4">
         {/* Track 1: System Validation */}
-        <div className="rounded-sm border border-border/50 p-2.5 space-y-2">
+        <div className="rounded-md border border-subtle p-3 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5" />
-              <span className="text-metadata font-medium uppercase tracking-wider">System Validation</span>
+              <ShieldCheck className="size-3.5 text-ts" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-ts">System Validation</span>
             </div>
             <span className={cn(
-              "font-data text-metadata font-medium",
-              report.system_status.toUpperCase() === "PASS" ? "text-success" :
-              report.system_status.toUpperCase() === "FAIL" ? "text-danger" : "text-warning"
+              "font-mono text-[11px] font-medium",
+              report.system_status.toUpperCase() === "PASS" ? "text-positive" :
+              report.system_status.toUpperCase() === "FAIL" ? "text-negative" : "text-caution"
             )}>
               {report.system_status}
             </span>
           </div>
 
           {/* Progress */}
-          <div className="flex justify-between text-metadata text-muted-foreground">
+          <div className="flex justify-between text-[11px] text-tm">
             <span>Checks passed</span>
-            <span className="font-data">
+            <span className="font-mono">
               {report.system_checks.filter((c) => c.status.toUpperCase() === "PASS").length} / {report.system_checks.length}
             </span>
           </div>
-          <div className="h-1 rounded-full bg-muted overflow-hidden">
+          <div className="h-1 rounded-full bg-surface-2 overflow-hidden">
             <div
-              className="h-full rounded-full bg-success transition-all"
+              className="h-full rounded-full bg-positive transition-all"
               style={{ width: `${report.system_checks.length > 0 ? (report.system_checks.filter((c) => c.status.toUpperCase() === "PASS").length / report.system_checks.length) * 100 : 0}%` }}
             />
           </div>
 
-          {/* Individual checks — compact 24px rows */}
+          {/* Individual checks */}
           <div className="max-h-52 overflow-y-auto space-y-0">
             {report.system_checks.map((check, idx) => (
-              <div key={idx} className="flex items-center justify-between h-6 border-b border-border/10 last:border-0">
+              <div key={idx} className="flex items-center justify-between h-7 border-b border-subtle/20 last:border-0">
                 <div className="flex items-center gap-1.5">
                   <CheckIcon status={check.status} />
-                  <span className="text-metadata">{check.check_name}</span>
+                  <span className="text-[11px] text-ts">{check.check_name}</span>
                   {check.category && (
-                    <span className="text-[8px] text-muted-foreground">[{check.category}]</span>
+                    <span className="text-[9px] text-tm">[{check.category}]</span>
                   )}
                 </div>
                 {check.details && (
-                  <span className="text-[8px] text-muted-foreground max-w-[100px] truncate">{check.details}</span>
+                  <span className="text-[9px] text-tm max-w-[100px] truncate">{check.details}</span>
                 )}
               </div>
             ))}
           </div>
         </div>
 
-        {/* Track 2: Trading Performance — dense table */}
-        <div className="rounded-sm border border-border/50 p-2.5 space-y-2">
+        {/* Track 2: Trading Performance */}
+        <div className="rounded-md border border-subtle p-3 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <BarChart3 className="size-3.5" />
-              <span className="text-metadata font-medium uppercase tracking-wider">Trading Performance</span>
+              <BarChart3 className="size-3.5 text-ts" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-ts">Trading Performance</span>
             </div>
             <span className={cn(
-              "font-data text-metadata font-medium",
-              report.trading_status.toUpperCase() === "PASS" ? "text-success" :
-              report.trading_status.toUpperCase() === "FAIL" ? "text-danger" : "text-warning"
+              "font-mono text-[11px] font-medium",
+              report.trading_status.toUpperCase() === "PASS" ? "text-positive" :
+              report.trading_status.toUpperCase() === "FAIL" ? "text-negative" : "text-caution"
             )}>
               {report.trading_status}
             </span>
           </div>
 
-          {/* Dense metrics table: label | actual | threshold | pass/fail */}
+          {/* Dense metrics table */}
           <table className="w-full">
             <tbody>
               <MetricRow label={THRESHOLDS.closed_trades.label} actual={formatNumber(tm.closed_trades)} threshold={String(THRESHOLDS.closed_trades.min)} passed={tm.closed_trades >= THRESHOLDS.closed_trades.min} />
@@ -339,33 +338,33 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
               <MetricRow label="Expectancy" actual={formatRR(tm.expectancy_r)} threshold="0.0R" passed={tm.expectancy_r !== null && tm.expectancy_r > 0} />
               <MetricRow label={THRESHOLDS.forward_paper_days.label} actual={String(tm.forward_paper_days)} threshold={String(THRESHOLDS.forward_paper_days.min)} passed={tm.forward_paper_days >= THRESHOLDS.forward_paper_days.min} />
               <MetricRow label={THRESHOLDS.regimes_min.label} actual={String(regimesCount)} threshold={String(THRESHOLDS.regimes_min.min)} passed={regimesCount >= THRESHOLDS.regimes_min.min} />
-              <tr className="h-6">
+              <tr className="h-7">
                 <td className="py-0 pr-2">
                   <div className="flex items-center gap-1.5">
-                    {tm.sample_sufficient ? <CheckCircle2 className="size-3 text-success" /> : <XCircle className="size-3 text-danger" />}
-                    <span className="text-metadata">Sample Sufficient</span>
+                    {tm.sample_sufficient ? <CheckCircle2 className="size-3 text-positive" /> : <XCircle className="size-3 text-negative" />}
+                    <span className="text-[11px] text-ts">Sample Sufficient</span>
                   </div>
                 </td>
-                <td className={cn("py-0 pr-2 text-right font-data text-metadata font-semibold", tm.sample_sufficient ? "text-success" : "text-danger")}>
+                <td className={cn("py-0 pr-2 text-right font-mono text-[12px] font-semibold", tm.sample_sufficient ? "text-positive" : "text-negative")}>
                   {tm.sample_sufficient ? "Yes" : "No"}
                 </td>
                 <td />
                 <td className="py-0 w-5 text-center">
-                  {tm.sample_sufficient ? <CheckCircle2 className="size-3 text-success inline" /> : <XCircle className="size-3 text-danger inline" />}
+                  {tm.sample_sufficient ? <CheckCircle2 className="size-3 text-positive inline" /> : <XCircle className="size-3 text-negative inline" />}
                 </td>
               </tr>
             </tbody>
           </table>
 
           {/* Additional metrics */}
-          <div className="border-t border-border/30 pt-1.5 space-y-0">
-            <div className="flex justify-between h-5 items-center text-metadata">
-              <span className="text-muted-foreground">Win Rate</span>
-              <span className="font-data font-medium">{tm.win_rate !== null ? formatPercent(tm.win_rate) : "--"}</span>
+          <div className="border-t border-subtle/30 pt-2 space-y-0">
+            <div className="flex justify-between h-6 items-center text-[11px]">
+              <span className="text-tm">Win Rate</span>
+              <span className="font-mono font-medium text-tp">{tm.win_rate !== null ? formatPercent(tm.win_rate) : "--"}</span>
             </div>
-            <div className="flex justify-between h-5 items-center text-metadata">
-              <span className="text-muted-foreground">Net PnL</span>
-              <span className="font-data font-medium">{formatPnl(tm.net_pnl)}</span>
+            <div className="flex justify-between h-6 items-center text-[11px]">
+              <span className="text-tm">Net PnL</span>
+              <span className="font-mono font-medium text-tp">{formatPnl(tm.net_pnl)}</span>
             </div>
           </div>
         </div>
@@ -373,48 +372,48 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
 
       {/* Review Section */}
       {isReviewed ? (
-        <div className="rounded-sm border border-border/50 p-2.5 space-y-1.5">
+        <div className="rounded-md border border-subtle p-3 space-y-2">
           <div className="flex items-center gap-1.5">
-            <MessageSquare className="size-3.5" />
-            <span className="text-metadata font-medium uppercase tracking-wider">Review Decision</span>
+            <MessageSquare className="size-3.5 text-ts" />
+            <span className="text-[11px] font-medium uppercase tracking-wider text-ts">Review Decision</span>
           </div>
           <div className="flex items-center gap-2">
             <span className={cn(
-              "font-data text-caption font-bold px-2 py-0.5 rounded-sm",
-              report.review.decision === "CONSIDER_LIVE" ? "bg-success/10 text-success" :
-              report.review.decision === "CONTINUE_PAPER" ? "bg-warning/10 text-warning" :
-              "bg-danger/10 text-danger"
+              "font-mono text-[13px] font-bold px-2 py-0.5 rounded-md",
+              report.review.decision === "CONSIDER_LIVE" ? "bg-positive-muted text-positive" :
+              report.review.decision === "CONTINUE_PAPER" ? "bg-caution-muted text-caution" :
+              "bg-negative-muted text-negative"
             )}>
               {report.review.decision}
             </span>
             {report.review.reviewed_by && (
-              <span className="text-metadata text-muted-foreground flex items-center gap-1">
+              <span className="text-[11px] text-tm flex items-center gap-1">
                 <User className="size-3" /> {report.review.reviewed_by}
               </span>
             )}
             {report.review.reviewed_at && (
-              <span className="text-metadata text-muted-foreground">{formatRelativeTime(report.review.reviewed_at)}</span>
+              <span className="text-[11px] text-tm">{formatRelativeTime(report.review.reviewed_at)}</span>
             )}
           </div>
           {report.review.note && (
-            <p className="text-metadata text-muted-foreground italic border-l-2 border-border pl-2">{report.review.note}</p>
+            <p className="text-[11px] text-tm italic border-l-2 border-subtle pl-2">{report.review.note}</p>
           )}
         </div>
       ) : (
-        <div className="flex items-center justify-between rounded-sm border border-border/50 p-2.5">
+        <div className="flex items-center justify-between rounded-md border border-subtle p-3">
           <div>
-            <span className="text-caption font-medium">Not Yet Reviewed</span>
-            <p className="text-metadata text-muted-foreground">A human must review and decide the next step.</p>
+            <span className="text-[13px] font-medium text-tp">Not Yet Reviewed</span>
+            <p className="text-[11px] text-tm">A human must review and decide the next step.</p>
           </div>
-          <Button size="sm" className="h-7 text-caption" onClick={() => setReviewOpen(true)}>Review</Button>
+          <Button size="sm" className="h-7 text-[13px]" onClick={() => setReviewOpen(true)}>Review</Button>
         </div>
       )}
 
       {/* Report text */}
       {report.report_text && (
-        <details className="rounded-sm border border-border/50 p-2.5">
-          <summary className="text-metadata font-medium cursor-pointer text-muted-foreground">Full Report Text</summary>
-          <pre className="mt-1.5 text-metadata text-muted-foreground whitespace-pre-wrap font-mono leading-relaxed">{report.report_text}</pre>
+        <details className="rounded-md border border-subtle p-3">
+          <summary className="text-[11px] font-medium cursor-pointer text-tm">Full Report Text</summary>
+          <pre className="mt-2 text-[12px] text-tt whitespace-pre-wrap font-mono leading-relaxed">{report.report_text}</pre>
         </details>
       )}
 

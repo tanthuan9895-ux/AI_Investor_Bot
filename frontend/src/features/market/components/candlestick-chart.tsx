@@ -11,7 +11,7 @@ import {
   type HistogramData,
   type Time,
 } from "lightweight-charts";
-import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { SkeletonChart } from "@/components/common/loading-skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { BarChart3 } from "lucide-react";
@@ -45,35 +45,35 @@ export function CandlestickChart({
 
     const chart = createChart(containerRef.current, {
       layout: {
-        background: { color: "#070B14" },
-        textColor: "#475569",
+        background: { color: "#060910" },
+        textColor: "rgba(148,163,184,0.5)",
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: "rgba(30, 41, 59, 0.2)" },
-        horzLines: { color: "rgba(30, 41, 59, 0.2)" },
+        vertLines: { color: "rgba(148,163,184,0.06)" },
+        horzLines: { color: "rgba(148,163,184,0.06)" },
       },
       crosshair: {
-        vertLine: { color: "#475569", width: 1, style: 2 },
-        horzLine: { color: "#475569", width: 1, style: 2 },
+        vertLine: { color: "rgba(148,163,184,0.3)", width: 1, style: 2 },
+        horzLine: { color: "rgba(148,163,184,0.3)", width: 1, style: 2 },
       },
       rightPriceScale: {
-        borderColor: "rgba(30, 41, 59, 0.3)",
+        borderColor: "rgba(148,163,184,0.06)",
       },
       timeScale: {
-        borderColor: "rgba(30, 41, 59, 0.3)",
+        borderColor: "rgba(148,163,184,0.06)",
         timeVisible: true,
         secondsVisible: false,
       },
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "#059669",
-      downColor: "#DC2626",
-      borderUpColor: "#059669",
-      borderDownColor: "#DC2626",
-      wickUpColor: "#059669",
-      wickDownColor: "#DC2626",
+      upColor: "#10B981",
+      downColor: "#EF4444",
+      borderUpColor: "#10B981",
+      borderDownColor: "#EF4444",
+      wickUpColor: "#10B981",
+      wickDownColor: "#EF4444",
     });
 
     const volumeSeries = chart.addSeries(HistogramSeries, {
@@ -111,7 +111,8 @@ export function CandlestickChart({
 
   // Update data
   useEffect(() => {
-    if (!candleSeriesRef.current || !volumeSeriesRef.current || !candles) return;
+    if (!candleSeriesRef.current || !volumeSeriesRef.current || !candles)
+      return;
 
     const candleData: CandlestickData[] = candles.map((c) => ({
       time: toUTCTimestamp(c.open_time),
@@ -124,7 +125,10 @@ export function CandlestickChart({
     const volumeData: HistogramData[] = candles.map((c) => ({
       time: toUTCTimestamp(c.open_time),
       value: c.volume,
-      color: c.close >= c.open ? "rgba(5, 150, 105, 0.2)" : "rgba(220, 38, 38, 0.2)",
+      color:
+        c.close >= c.open
+          ? "rgba(16, 185, 129, 0.15)"
+          : "rgba(239, 68, 68, 0.15)",
     }));
 
     candleSeriesRef.current.setData(candleData);
@@ -138,28 +142,34 @@ export function CandlestickChart({
 
   if (!candles || candles.length === 0) {
     return (
-      <Card className={className} size="sm">
-        <CardContent className="py-4">
-          <EmptyState
-            icon={BarChart3}
-            title="No candle data"
-            description={`No price data available for ${symbol}. The data pipeline may still be collecting.`}
-          />
-        </CardContent>
-      </Card>
+      <div
+        className={cn(
+          "bg-surface-1 border border-subtle rounded-lg p-4",
+          className
+        )}
+      >
+        <EmptyState
+          icon={BarChart3}
+          title="No candle data"
+          description={`No price data available for ${symbol}. The data pipeline may still be collecting.`}
+        />
+      </div>
     );
   }
 
   return (
-    <Card className={className} size="sm">
-      <CardContent className="p-0">
-        <div className="px-3 pt-2 pb-1">
-          <span className="text-metadata text-muted-foreground font-mono">
-            {symbol} &middot; {candles.length} candles
-          </span>
-        </div>
-        <div ref={containerRef} style={{ width: "100%", height: 400 }} />
-      </CardContent>
-    </Card>
+    <div
+      className={cn(
+        "bg-surface-1 border border-subtle rounded-lg overflow-hidden",
+        className
+      )}
+    >
+      <div className="px-4 pt-3 pb-2">
+        <span className="text-[11px] font-mono text-tt">
+          {symbol} &middot; {candles.length} candles
+        </span>
+      </div>
+      <div ref={containerRef} style={{ width: "100%", height: 420 }} />
+    </div>
   );
 }

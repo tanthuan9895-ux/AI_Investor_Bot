@@ -36,7 +36,7 @@ export default function SignalsPage() {
   }, [data?.signals, filters.status, filters.direction]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Signal Center"
         subtitle="Trade signal proposals and history"

@@ -11,7 +11,7 @@ import {
   Target,
   TrendingUp,
 } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -50,13 +50,13 @@ function ConfirmRunDialog({
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-sm rounded-md bg-popover p-4 ring-1 ring-foreground/10">
-        <h3 className="text-body-sm font-medium">Trigger {runType} learning run?</h3>
-        <p className="mt-2 text-caption text-muted-foreground">
+      <div className="w-full max-w-sm rounded-lg bg-surface-1 p-5 border border-default shadow-lg">
+        <h3 className="text-[14px] font-medium text-tp">Trigger {runType} learning run?</h3>
+        <p className="mt-2 text-[13px] text-ts">
           This will analyze recent trade data and generate insights and proposals.
           It may take a few minutes to complete.
         </p>
-        <div className="mt-3 flex justify-end gap-2">
+        <div className="mt-4 flex justify-end gap-2">
           <Button variant="outline" size="sm" onClick={onCancel} disabled={isPending}>
             Cancel
           </Button>
@@ -81,9 +81,9 @@ function PopulationComparisonCard({
   isLoading: boolean;
 }) {
   const populations = [
-    { label: "EXECUTED", data: executed, color: "text-success" },
-    { label: "WATCHLIST", data: watchlist, color: "text-warning" },
-    { label: "REJECTED", data: rejected, color: "text-danger" },
+    { label: "EXECUTED", data: executed, color: "text-positive" },
+    { label: "WATCHLIST", data: watchlist, color: "text-caution" },
+    { label: "REJECTED", data: rejected, color: "text-negative" },
   ];
 
   const metrics: { key: keyof PerformanceOverall; label: string; format: (v: number | null) => string }[] = [
@@ -95,10 +95,10 @@ function PopulationComparisonCard({
   ];
 
   return (
-    <div className="rounded-md border border-border bg-card p-3">
-      <div className="flex items-center gap-2 mb-2">
-        <BarChart3 className="size-3.5 text-muted-foreground" />
-        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Population Comparison</span>
+    <div className="rounded-lg bg-surface-1 p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <BarChart3 className="size-3.5 text-tm" />
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Population Comparison</span>
       </div>
       {isLoading ? (
         <div className="space-y-2">
@@ -110,10 +110,10 @@ function PopulationComparisonCard({
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-border/50">
-                <th className="pb-1.5 pr-4 text-left text-metadata font-medium uppercase tracking-wider text-muted-foreground">Metric</th>
+              <tr className="border-b border-subtle">
+                <th className="pb-2 pr-4 text-left text-[11px] font-medium uppercase tracking-wider text-tm">Metric</th>
                 {populations.map((p) => (
-                  <th key={p.label} className="pb-1.5 pr-4 text-right text-metadata font-medium uppercase tracking-wider text-muted-foreground">
+                  <th key={p.label} className="pb-2 pr-4 text-right text-[11px] font-medium uppercase tracking-wider text-tm">
                     {p.label}
                   </th>
                 ))}
@@ -121,12 +121,12 @@ function PopulationComparisonCard({
             </thead>
             <tbody>
               {metrics.map((m) => (
-                <tr key={m.key} className="border-b border-border/30 last:border-0">
-                  <td className="py-1 pr-4 text-caption text-muted-foreground">{m.label}</td>
+                <tr key={m.key} className="border-b border-subtle/50 last:border-0">
+                  <td className="py-1.5 pr-4 text-[13px] text-ts">{m.label}</td>
                   {populations.map((p) => {
                     const value = p.data?.[m.key] as number | null | undefined;
                     return (
-                      <td key={p.label} className={cn("py-1 pr-4 text-right font-data text-caption", p.color)}>
+                      <td key={p.label} className={cn("py-1.5 pr-4 text-right font-mono text-[13px]", p.color)}>
                         {value !== undefined && value !== null ? m.format(value) : "--"}
                       </td>
                     );
@@ -135,7 +135,7 @@ function PopulationComparisonCard({
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-metadata text-muted-foreground">
+          <p className="mt-2 text-[11px] text-tm">
             Hypothetical outcomes (WATCHLIST, REJECTED) are modeled, not real trades.
           </p>
         </div>
@@ -195,13 +195,13 @@ export function LearningOverview() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       {/* Action bar */}
       <div className="flex items-center justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button size="sm" variant="outline" className="h-7 text-caption">
+              <Button size="sm" variant="outline" className="h-7 text-[13px]">
                 <Play className="size-3" />
                 Trigger Run
                 <ChevronDown className="size-3" />
@@ -222,8 +222,8 @@ export function LearningOverview() {
         </DropdownMenu>
       </div>
 
-      {/* KPI stat grid — dense */}
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      {/* KPI stat grid */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           { label: "TOTAL RUNS", value: formatNumber(runs.length), icon: Activity },
           {
@@ -232,9 +232,9 @@ export function LearningOverview() {
             icon: Target,
             color:
               lastRun?.status === "COMPLETED"
-                ? "text-success"
+                ? "text-positive"
                 : lastRun?.status === "FAILED"
-                  ? "text-danger"
+                  ? "text-negative"
                   : "",
             sub: lastRun?.run_type,
           },
@@ -242,66 +242,66 @@ export function LearningOverview() {
           { label: "INSIGHTS GENERATED", value: formatNumber(totalInsights), icon: Lightbulb },
         ].map((stat) =>
           isLoading ? (
-            <Skeleton key={stat.label} className="h-14" />
+            <Skeleton key={stat.label} className="h-16" />
           ) : (
-            <div key={stat.label} className="rounded-md border border-border bg-card px-3 py-2">
+            <div key={stat.label} className="rounded-lg bg-surface-1 px-4 py-3">
               <div className="flex items-center gap-1.5">
-                <stat.icon className="size-3 text-muted-foreground" />
-                <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">{stat.label}</span>
+                <stat.icon className="size-3 text-tm" />
+                <span className="text-[11px] font-medium uppercase tracking-wider text-tm">{stat.label}</span>
               </div>
-              <p className={cn("font-data text-body-sm font-semibold mt-0.5", stat.color)}>
+              <p className={cn("font-mono text-[14px] font-semibold mt-1", stat.color || "text-tp")}>
                 {stat.value}
               </p>
-              {stat.sub && <span className="text-metadata text-muted-foreground">{stat.sub}</span>}
+              {stat.sub && <span className="text-[11px] text-tm">{stat.sub}</span>}
             </div>
           ),
         )}
       </div>
 
-      {/* Performance summary — dense inline grid */}
-      <div className="rounded-md border border-border bg-card p-3">
-        <div className="flex items-center gap-2 mb-2">
-          <TrendingUp className="size-3.5 text-muted-foreground" />
-          <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Executed Performance Summary</span>
+      {/* Performance summary */}
+      <div className="rounded-lg bg-surface-1 p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <TrendingUp className="size-3.5 text-tm" />
+          <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Executed Performance Summary</span>
         </div>
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-10 w-full" />
+              <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
         ) : perf ? (
-          <div className="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
             <div>
-              <span className="text-metadata text-muted-foreground">Win Rate</span>
-              <p className={cn("font-data text-body-sm font-semibold", (perf.win_rate ?? 0) >= 50 ? "text-success" : "text-danger")}>
+              <span className="text-[11px] text-tm">Win Rate</span>
+              <p className={cn("font-mono text-[14px] font-semibold", (perf.win_rate ?? 0) >= 50 ? "text-positive" : "text-negative")}>
                 {formatPercent(perf.win_rate)}
               </p>
-              <span className="font-data text-metadata text-muted-foreground">
+              <span className="font-mono text-[11px] text-tm">
                 {formatNumber(perf.win_count)}W / {formatNumber(perf.loss_count)}L
               </span>
             </div>
             <div>
-              <span className="text-metadata text-muted-foreground">Profit Factor</span>
-              <p className={cn("font-data text-body-sm font-semibold", (perf.profit_factor ?? 0) >= 1 ? "text-success" : "text-danger")}>
+              <span className="text-[11px] text-tm">Profit Factor</span>
+              <p className={cn("font-mono text-[14px] font-semibold", (perf.profit_factor ?? 0) >= 1 ? "text-positive" : "text-negative")}>
                 {formatNumber(perf.profit_factor, 2)}
               </p>
             </div>
             <div>
-              <span className="text-metadata text-muted-foreground">Expectancy</span>
-              <p className={cn("font-data text-body-sm font-semibold", (perf.expectancy_r ?? 0) >= 0 ? "text-success" : "text-danger")}>
+              <span className="text-[11px] text-tm">Expectancy</span>
+              <p className={cn("font-mono text-[14px] font-semibold", (perf.expectancy_r ?? 0) >= 0 ? "text-positive" : "text-negative")}>
                 {formatRR(perf.expectancy_r)}
               </p>
             </div>
             <div>
-              <span className="text-metadata text-muted-foreground">Net PnL</span>
-              <p className={cn("font-data text-body-sm font-semibold", (perf.total_net_pnl ?? 0) >= 0 ? "text-success" : "text-danger")}>
+              <span className="text-[11px] text-tm">Net PnL</span>
+              <p className={cn("font-mono text-[14px] font-semibold", (perf.total_net_pnl ?? 0) >= 0 ? "text-positive" : "text-negative")}>
                 {formatPnl(perf.total_net_pnl)}
               </p>
             </div>
           </div>
         ) : (
-          <p className="text-caption text-muted-foreground">No performance data available yet.</p>
+          <p className="text-[13px] text-ts">No performance data available yet.</p>
         )}
       </div>
 
@@ -313,24 +313,24 @@ export function LearningOverview() {
         isLoading={comparisonQuery.isLoading}
       />
 
-      {/* Recent runs — compact table */}
+      {/* Recent runs */}
       {runs.length > 0 && (
-        <div className="rounded-md border border-border bg-card p-3">
-          <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Recent Runs</span>
+        <div className="rounded-lg bg-surface-1 p-4">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Recent Runs</span>
           <div className="mt-2 space-y-0">
             {runs.slice(0, 5).map((run) => (
               <div
                 key={run.id}
-                className="flex items-center justify-between border-b border-border/30 last:border-0 py-1.5"
+                className="flex items-center justify-between border-b border-subtle/50 last:border-0 py-2 h-11"
               >
                 <div className="flex items-center gap-2">
                   <StatusBadge status={run.status} size="sm" />
-                  <span className="text-caption font-medium">{run.run_type}</span>
-                  <span className="font-data text-metadata text-muted-foreground">
+                  <span className="text-[13px] font-medium text-tp">{run.run_type}</span>
+                  <span className="font-mono text-[11px] text-tm">
                     #{run.id}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 font-data text-metadata text-muted-foreground">
+                <div className="flex items-center gap-3 font-mono text-[11px] text-tm">
                   <span>{formatNumber(run.total_trades)} trades</span>
                   <span>{formatNumber(run.insights_generated)} insights</span>
                   <span>{formatNumber(run.proposals_generated)} proposals</span>

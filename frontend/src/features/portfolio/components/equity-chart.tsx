@@ -18,9 +18,6 @@ import { formatCurrency } from "@/lib/formatters";
 import { format, parseISO } from "date-fns";
 import { usePortfolioHistory, useTradingConfig } from "../hooks/use-portfolio";
 
-const CHART_BLUE = "#2563EB";
-const CHART_RED = "hsl(0, 72%, 51%)";
-
 export function EquityChart() {
   const { data, isLoading, isError, refetch } = usePortfolioHistory();
   const { data: config } = useTradingConfig();
@@ -43,8 +40,8 @@ export function EquityChart() {
 
   if (isLoading) {
     return (
-      <div className="rounded border border-border/50 bg-surface p-3 space-y-2">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
           Equity Curve
         </span>
         <Skeleton className="h-56 w-full" />
@@ -54,8 +51,8 @@ export function EquityChart() {
 
   if (isError) {
     return (
-      <div className="rounded border border-border/50 bg-surface p-3 space-y-2">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
           Equity Curve
         </span>
         <ErrorState
@@ -68,8 +65,8 @@ export function EquityChart() {
 
   if (chartData.length === 0) {
     return (
-      <div className="rounded border border-border/50 bg-surface p-3 space-y-2">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
           Equity Curve
         </span>
         <EmptyState
@@ -84,16 +81,20 @@ export function EquityChart() {
   const minY = Math.min(startingEquity, ...allEquities) * 0.98;
   const maxY = Math.max(startingEquity, ...allEquities) * 1.02;
 
-  const strokeColor = isAbove ? CHART_BLUE : CHART_RED;
-  const fillColor = isAbove ? CHART_BLUE : CHART_RED;
+  const strokeColor = isAbove
+    ? "var(--primary)"
+    : "var(--negative)";
+  const fillColor = isAbove
+    ? "var(--primary)"
+    : "var(--negative)";
 
   return (
-    <div className="rounded border border-border/50 bg-surface p-3 space-y-2">
+    <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
           Equity Curve
         </span>
-        <span className="text-[10px] text-[var(--text-muted)]">
+        <span className="text-[10px] uppercase tracking-wide text-tm">
           Paper Trading -- Simulated
         </span>
       </div>
@@ -101,18 +102,18 @@ export function EquityChart() {
         <AreaChart data={chartData}>
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke="rgba(30, 41, 59, 0.3)"
+            stroke="var(--chart-grid)"
             vertical={false}
           />
           <XAxis
             dataKey="label"
             tick={{
               fontSize: 10,
-              fill: "var(--text-muted, #475569)",
+              fill: "var(--text-muted)",
               fontFamily: "var(--font-mono)",
             }}
             interval="preserveStartEnd"
-            axisLine={{ stroke: "rgba(30, 41, 59, 0.3)" }}
+            axisLine={{ stroke: "var(--chart-grid)" }}
             tickLine={false}
           />
           <YAxis
@@ -120,7 +121,7 @@ export function EquityChart() {
             tickFormatter={(v: number) => formatCurrency(v, 0)}
             tick={{
               fontSize: 10,
-              fill: "var(--text-muted, #475569)",
+              fill: "var(--text-muted)",
               fontFamily: "var(--font-mono)",
             }}
             width={72}
@@ -134,21 +135,21 @@ export function EquityChart() {
             ]}
             labelFormatter={(label) => `${label}`}
             contentStyle={{
-              backgroundColor: "var(--surface-elevated, #141C32)",
-              border: "1px solid rgba(30, 41, 59, 0.5)",
-              borderRadius: "4px",
+              backgroundColor: "var(--surface-2)",
+              border: "1px solid var(--border-subtle)",
+              borderRadius: "6px",
               fontSize: "11px",
               fontFamily: "var(--font-mono)",
             }}
           />
           <ReferenceLine
             y={startingEquity}
-            stroke="var(--text-muted, #475569)"
+            stroke="var(--text-muted)"
             strokeDasharray="6 4"
             label={{
               value: `Start: ${formatCurrency(startingEquity, 0)}`,
               position: "right",
-              fill: "var(--text-muted, #475569)",
+              fill: "var(--text-muted)",
               fontSize: 10,
             }}
           />

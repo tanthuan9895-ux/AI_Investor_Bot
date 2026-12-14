@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "AI Investor Bot",
-  description: "Personal crypto trading research system",
+  description: "Institutional-grade AI crypto trading platform",
 };
 
 export default function RootLayout({
@@ -30,6 +30,7 @@ export default function RootLayout({
     <html
       lang="en"
       className={`dark ${inter.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
     >
       <body className="font-sans antialiased">
         <Providers>

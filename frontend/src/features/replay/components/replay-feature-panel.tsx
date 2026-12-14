@@ -1,6 +1,5 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/common/status-badge";
 import { formatPrice, formatNumber, formatDateTime } from "@/lib/formatters";
 import type { ReplayFeatureSnapshot, ReplayTimeframeIndicators } from "@/types/replay";
@@ -16,9 +15,9 @@ interface IndicatorColumnProps {
 
 function DataCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-2 text-xs">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium tabular-nums text-foreground">{value}</span>
+    <div className="flex items-baseline justify-between gap-2 text-[12px]">
+      <span className="text-tm">{label}</span>
+      <span className="font-medium font-mono text-tp">{value}</span>
     </div>
   );
 }
@@ -26,7 +25,7 @@ function DataCell({ label, value }: { label: string; value: string }) {
 function IndicatorColumn({ label, indicators }: IndicatorColumnProps) {
   return (
     <div className="space-y-2">
-      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <h4 className="text-[11px] font-semibold uppercase tracking-wider text-tm">
         {label}
       </h4>
       <div className="space-y-1.5">
@@ -60,23 +59,21 @@ interface ReplayFeaturePanelProps {
 
 export function ReplayFeaturePanel({ snapshot, className }: ReplayFeaturePanelProps) {
   return (
-    <Card className={className}>
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-sm">Feature Snapshot</CardTitle>
+    <div className={className}>
+      <div className="rounded-lg bg-surface-1 p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-[14px] font-medium text-tp">Feature Snapshot</h3>
           <StatusBadge status={snapshot.market_regime} size="sm" />
         </div>
-        <p className="text-[0.6875rem] text-muted-foreground">
+        <p className="text-[11px] text-tm mb-4">
           Indicators as known at {formatDateTime(snapshot.snapshot_time)}
         </p>
-      </CardHeader>
-      <CardContent>
         <div className="grid grid-cols-3 gap-6">
           <IndicatorColumn label="1D" indicators={snapshot.d1} />
           <IndicatorColumn label="4H" indicators={snapshot.h4} />
           <IndicatorColumn label="1H" indicators={snapshot.h1} />
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

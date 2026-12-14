@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 type StatusBadgeSize = "sm" | "md";
 
@@ -11,32 +11,34 @@ interface StatusBadgeProps {
 }
 
 const STATUS_MAP: Record<string, { bg: string; text: string }> = {
-  // Green
-  HEALTHY: { bg: "bg-success/8", text: "text-success" },
-  PASS: { bg: "bg-success/8", text: "text-success" },
-  APPROVED: { bg: "bg-success/8", text: "text-success" },
-  FRESH: { bg: "bg-success/8", text: "text-success" },
-  // Amber
-  DEGRADED: { bg: "bg-warning/8", text: "text-warning" },
-  STALE: { bg: "bg-warning/8", text: "text-warning" },
-  WARNING: { bg: "bg-warning/8", text: "text-warning" },
-  INCONCLUSIVE: { bg: "bg-warning/8", text: "text-warning" },
-  PENDING: { bg: "bg-warning/8", text: "text-warning" },
-  WATCHLIST: { bg: "bg-warning/8", text: "text-warning" },
-  // Red
-  ERROR: { bg: "bg-danger/8", text: "text-danger" },
-  FAIL: { bg: "bg-danger/8", text: "text-danger" },
-  REJECTED: { bg: "bg-danger/8", text: "text-danger" },
-  DANGER: { bg: "bg-danger/8", text: "text-danger" },
-  // Blue
-  PROPOSAL: { bg: "bg-primary/8", text: "text-primary" },
-  STRONG_PROPOSAL: { bg: "bg-primary/8", text: "text-primary" },
-  TRADE_PROPOSAL: { bg: "bg-primary/8", text: "text-primary" },
+  // Green — healthy / pass / approved / fresh
+  HEALTHY: { bg: "bg-positive-muted", text: "text-positive" },
+  PASS: { bg: "bg-positive-muted", text: "text-positive" },
+  APPROVED: { bg: "bg-positive-muted", text: "text-positive" },
+  FRESH: { bg: "bg-positive-muted", text: "text-positive" },
+  // Amber — degraded / stale / warning / inconclusive / pending / watchlist
+  DEGRADED: { bg: "bg-caution-muted", text: "text-caution" },
+  STALE: { bg: "bg-caution-muted", text: "text-caution" },
+  WARNING: { bg: "bg-caution-muted", text: "text-caution" },
+  INCONCLUSIVE: { bg: "bg-caution-muted", text: "text-caution" },
+  PENDING: { bg: "bg-caution-muted", text: "text-caution" },
+  WATCHLIST: { bg: "bg-caution-muted", text: "text-caution" },
+  // Red — error / fail / rejected
+  ERROR: { bg: "bg-negative-muted", text: "text-negative" },
+  FAIL: { bg: "bg-negative-muted", text: "text-negative" },
+  REJECTED: { bg: "bg-negative-muted", text: "text-negative" },
+  // Blue — proposals
+  PROPOSAL: { bg: "bg-primary-muted", text: "text-primary" },
+  STRONG_PROPOSAL: { bg: "bg-primary-muted", text: "text-primary" },
+  TRADE_PROPOSAL: { bg: "bg-primary-muted", text: "text-primary" },
+  // AI accent — testing / learning
+  TESTING: { bg: "bg-ai-muted", text: "text-ai" },
+  LEARNING: { bg: "bg-ai-muted", text: "text-ai" },
 };
 
 const DEFAULT_STYLE = {
-  bg: "bg-muted",
-  text: "text-muted-foreground",
+  bg: "bg-surface-2",
+  text: "text-ts",
 };
 
 export function StatusBadge({ status, size = "md", className }: StatusBadgeProps) {
@@ -46,7 +48,7 @@ export function StatusBadge({ status, size = "md", className }: StatusBadgeProps
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded font-medium uppercase tracking-wide",
+        "inline-flex items-center rounded-md font-semibold uppercase tracking-wide",
         style.bg,
         style.text,
         size === "sm"

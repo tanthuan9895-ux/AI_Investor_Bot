@@ -2,63 +2,53 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/formatters";
 import type { LearningInsight } from "@/types";
 
-const CATEGORY_COLORS: Record<string, string> = {
-  REGIME: "text-purple-400",
-  ENTRY_QUALITY: "text-blue-400",
-  TIMING: "text-amber-400",
-  EXIT: "text-red-400",
-  VOLUME: "text-teal-400",
-  PATTERN: "text-indigo-400",
-};
-
 const CONFIDENCE_COLORS: Record<string, string> = {
-  LOW: "text-amber-400",
-  MEDIUM: "text-blue-400",
-  HIGH: "text-green-400",
+  LOW: "text-caution",
+  MEDIUM: "text-primary",
+  HIGH: "text-positive",
 };
 
 export function InsightCard({ insight }: { insight: LearningInsight }) {
   const [evidenceOpen, setEvidenceOpen] = useState(false);
 
-  const categoryColor = CATEGORY_COLORS[insight.category.toUpperCase()] ?? "text-muted-foreground";
-  const confidenceColor = CONFIDENCE_COLORS[insight.confidence.toUpperCase()] ?? "text-muted-foreground";
+  const confidenceColor = CONFIDENCE_COLORS[insight.confidence.toUpperCase()] ?? "text-tm";
 
   return (
-    <div className="flex flex-col rounded-md border border-border bg-card border-l-2 border-l-ai">
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+    <div className="flex flex-col rounded-lg bg-surface-1 border-l-2 border-l-ai">
+      <div className="flex flex-1 flex-col gap-2 p-4">
         {/* Category badge + symbol/regime tags */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn("text-metadata font-medium uppercase tracking-wider", categoryColor)}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-md bg-ai-muted text-ai px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide">
             {insight.category.toUpperCase().replace(/_/g, " ")}
           </span>
           {insight.symbol && (
-            <span className="font-data text-metadata text-muted-foreground">
+            <span className="font-mono text-[11px] text-tm">
               {insight.symbol}
             </span>
           )}
           {insight.market_regime && (
-            <span className="text-metadata text-muted-foreground">
+            <span className="text-[11px] text-tm">
               {insight.market_regime}
             </span>
           )}
         </div>
 
         {/* Title */}
-        <h3 className="text-body-sm font-medium leading-snug">{insight.title}</h3>
+        <h3 className="text-[14px] font-medium text-tp leading-snug">{insight.title}</h3>
 
         {/* Description */}
-        <p className="text-caption text-muted-foreground leading-relaxed">{insight.description}</p>
+        <p className="text-[13px] text-ts leading-relaxed">{insight.description}</p>
 
         {/* Evidence (collapsible) */}
         {insight.evidence && (
           <div>
             <button
               type="button"
-              className="flex items-center gap-1 text-metadata font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="flex items-center gap-1 text-[11px] font-medium text-tm transition-colors hover:text-tp"
               onClick={() => setEvidenceOpen(!evidenceOpen)}
             >
               {evidenceOpen ? (
@@ -69,7 +59,7 @@ export function InsightCard({ insight }: { insight: LearningInsight }) {
               EVIDENCE
             </button>
             {evidenceOpen && (
-              <pre className="mt-1 max-h-40 overflow-auto rounded-sm border border-border/50 bg-muted/30 p-2 font-mono text-metadata leading-relaxed whitespace-pre-wrap text-foreground/80">
+              <pre className="mt-1.5 max-h-40 overflow-auto rounded-md bg-surface-ground border border-subtle p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-tt">
                 {insight.evidence}
               </pre>
             )}
@@ -78,13 +68,13 @@ export function InsightCard({ insight }: { insight: LearningInsight }) {
       </div>
 
       {/* Footer: sample size + confidence + metric in one line */}
-      <div className="border-t border-border/30 px-3 py-1.5 flex items-center gap-3 text-metadata text-muted-foreground">
-        <span className="font-data">n={formatNumber(insight.sample_size)}</span>
+      <div className="border-t border-subtle/50 px-4 py-2 flex items-center gap-3 text-[11px] text-tm">
+        <span className="font-mono">n={formatNumber(insight.sample_size)}</span>
         <span className={cn("font-medium uppercase", confidenceColor)}>
           {insight.confidence.toUpperCase()}
         </span>
         {insight.metric_name && (
-          <span className="ml-auto font-data">
+          <span className="ml-auto font-mono">
             {insight.metric_name}: {insight.metric_value !== null ? formatNumber(insight.metric_value, 2) : "--"}
           </span>
         )}

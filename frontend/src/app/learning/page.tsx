@@ -15,7 +15,7 @@ function FullPageLink({ href }: { href: string }) {
     <div className="flex justify-end">
       <Link
         href={href}
-        className="inline-flex items-center gap-1 text-metadata text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1 text-[11px] text-tm transition-colors hover:text-tp"
       >
         Full page <ExternalLink className="size-2.5" />
       </Link>
@@ -25,7 +25,7 @@ function FullPageLink({ href }: { href: string }) {
 
 export default function LearningPage() {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="AI Learning Center"
         subtitle="Evidence-based strategy analysis"
@@ -45,28 +45,28 @@ export default function LearningPage() {
         </TabsContent>
 
         <TabsContent value="reports">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-5">
             <FullPageLink href="/learning/reports" />
             <LearningRunTable />
           </div>
         </TabsContent>
 
         <TabsContent value="patterns">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-5">
             <FullPageLink href="/learning/patterns" />
             <PatternTable />
           </div>
         </TabsContent>
 
         <TabsContent value="insights">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-5">
             <FullPageLink href="/learning/insights" />
             <InsightsTab />
           </div>
         </TabsContent>
 
         <TabsContent value="proposals">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-5">
             <FullPageLink href="/learning/proposals" />
             <ProposalsTab />
           </div>

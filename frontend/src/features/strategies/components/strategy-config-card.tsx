@@ -16,17 +16,17 @@ import {
 function WeightBar({ label, value, max }: { label: string; value: number; max: number }) {
   const pct = max > 0 ? (value / max) * 100 : 0;
   return (
-    <div className="flex items-center gap-2 h-6">
-      <span className="w-16 text-metadata text-muted-foreground capitalize truncate">
+    <div className="flex items-center gap-2 h-7">
+      <span className="w-16 text-[11px] text-tm capitalize truncate">
         {label}
       </span>
-      <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+      <div className="flex-1 h-1.5 rounded-full bg-surface-2 overflow-hidden">
         <div
           className="h-full rounded-full bg-primary transition-all"
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="w-6 font-data text-metadata text-right font-medium">
+      <span className="w-6 font-mono text-[11px] text-right font-medium text-tp">
         {value}
       </span>
     </div>
@@ -38,8 +38,8 @@ export function StrategyConfigCard() {
 
   if (isLoading) {
     return (
-      <div className="rounded-md border border-border bg-card p-3">
-        <Skeleton className="h-5 w-48 mb-3" />
+      <div className="rounded-lg bg-surface-1 p-5">
+        <Skeleton className="h-5 w-48 mb-4" />
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {Array.from({ length: 8 }).map((_, i) => (
             <Skeleton key={i} className="h-10 w-full" />
@@ -51,7 +51,7 @@ export function StrategyConfigCard() {
 
   if (isError || !config) {
     return (
-      <div className="rounded-md border border-border bg-card p-3">
+      <div className="rounded-lg bg-surface-1 p-5">
         <ErrorState
           title="Failed to load strategy config"
           onRetry={() => refetch()}
@@ -69,22 +69,22 @@ export function StrategyConfigCard() {
   );
 
   return (
-    <div className="rounded-md border border-border bg-card p-3">
+    <div className="rounded-lg bg-surface-1 p-5">
       {/* Header */}
-      <div className="flex items-center gap-2 mb-3">
-        <Settings2 className="size-3.5 text-muted-foreground" />
-        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Strategy Configuration</span>
-        <span className="font-data text-caption font-medium text-foreground ml-1">v{config.version}</span>
-        <span className="text-metadata text-muted-foreground">{config.name}</span>
+      <div className="flex items-center gap-2 mb-4">
+        <Settings2 className="size-3.5 text-tm" />
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Strategy Configuration</span>
+        <span className="font-mono text-[13px] font-medium text-tp ml-1">v{config.version}</span>
+        <span className="text-[11px] text-tm">{config.name}</span>
         <StatusBadge status={config.is_active ? "HEALTHY" : "DEGRADED"} size="sm" />
       </div>
 
-      <div className="space-y-3">
-        {/* Risk Parameters — dense 2-col key-value */}
+      <div className="space-y-4">
+        {/* Risk Parameters */}
         <div>
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <Shield className="size-3 text-muted-foreground" />
-            <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Risk Parameters</span>
+          <div className="flex items-center gap-1.5 mb-2">
+            <Shield className="size-3 text-tm" />
+            <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Risk Parameters</span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-1">
             {[
@@ -93,9 +93,9 @@ export function StrategyConfigCard() {
               { label: "Max Positions", value: formatNumber(config.max_concurrent_positions) },
               { label: "Min R:R", value: `${config.min_reward_risk_ratio.toFixed(1)}:1` },
             ].map((item) => (
-              <div key={item.label} className="flex items-center justify-between h-7">
-                <span className="text-metadata text-muted-foreground">{item.label}</span>
-                <span className="font-data text-caption font-medium">{item.value}</span>
+              <div key={item.label} className="flex items-center justify-between h-8">
+                <span className="text-[11px] text-tm">{item.label}</span>
+                <span className="font-mono text-[13px] font-medium text-tp">{item.value}</span>
               </div>
             ))}
           </div>
@@ -103,9 +103,9 @@ export function StrategyConfigCard() {
 
         {/* Fee Assumptions */}
         <div>
-          <div className="flex items-center gap-1.5 mb-1.5">
-            <DollarSign className="size-3 text-muted-foreground" />
-            <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Fee Assumptions</span>
+          <div className="flex items-center gap-1.5 mb-2">
+            <DollarSign className="size-3 text-tm" />
+            <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Fee Assumptions</span>
           </div>
           <div className="grid grid-cols-3 gap-x-6">
             {[
@@ -113,20 +113,20 @@ export function StrategyConfigCard() {
               { label: "Taker Fee", value: `${config.taker_fee_pct.toFixed(3)}%` },
               { label: "Slippage", value: `${config.slippage_pct.toFixed(3)}%` },
             ].map((item) => (
-              <div key={item.label} className="flex items-center justify-between h-7">
-                <span className="text-metadata text-muted-foreground">{item.label}</span>
-                <span className="font-data text-caption font-medium">{item.value}</span>
+              <div key={item.label} className="flex items-center justify-between h-8">
+                <span className="text-[11px] text-tm">{item.label}</span>
+                <span className="font-mono text-[13px] font-medium text-tp">{item.value}</span>
               </div>
             ))}
           </div>
         </div>
 
         {/* Score Weights & Thresholds */}
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-2 gap-5">
           <div>
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <BarChart3 className="size-3 text-muted-foreground" />
-              <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Score Weights</span>
+            <div className="flex items-center gap-1.5 mb-2">
+              <BarChart3 className="size-3 text-tm" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Score Weights</span>
             </div>
             <div className="space-y-0.5">
               <WeightBar label="Trend" value={config.score_weights.trend} max={weightMax} />
@@ -138,19 +138,19 @@ export function StrategyConfigCard() {
           </div>
 
           <div>
-            <div className="flex items-center gap-1.5 mb-1.5">
-              <Target className="size-3 text-muted-foreground" />
-              <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Score Thresholds</span>
+            <div className="flex items-center gap-1.5 mb-2">
+              <Target className="size-3 text-tm" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Score Thresholds</span>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               {[
-                { label: "Reject Below", value: config.score_thresholds.reject_below, color: "text-danger border-danger/20" },
-                { label: "Watchlist Below", value: config.score_thresholds.watchlist_below, color: "text-warning border-warning/20" },
-                { label: "Strong Above", value: config.score_thresholds.strong_above, color: "text-success border-success/20" },
+                { label: "Reject Below", value: config.score_thresholds.reject_below, color: "text-negative border-negative/20 bg-negative-muted" },
+                { label: "Watchlist Below", value: config.score_thresholds.watchlist_below, color: "text-caution border-caution/20 bg-caution-muted" },
+                { label: "Strong Above", value: config.score_thresholds.strong_above, color: "text-positive border-positive/20 bg-positive-muted" },
               ].map((item) => (
-                <div key={item.label} className={`flex items-center justify-between h-7 rounded-sm border px-2 ${item.color}`}>
-                  <span className="text-metadata font-medium">{item.label}</span>
-                  <span className="font-data text-caption font-semibold">{item.value}</span>
+                <div key={item.label} className={`flex items-center justify-between h-8 rounded-md border px-3 ${item.color}`}>
+                  <span className="text-[11px] font-medium">{item.label}</span>
+                  <span className="font-mono text-[13px] font-semibold">{item.value}</span>
                 </div>
               ))}
             </div>

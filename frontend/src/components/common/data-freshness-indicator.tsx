@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { formatRelativeTime } from "@/lib/formatters";
 
 interface DataFreshnessIndicatorProps {
@@ -21,21 +21,21 @@ export function DataFreshnessIndicator({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs text-muted-foreground",
+        "inline-flex items-center gap-1.5 text-[11px] font-mono text-tt",
         className
       )}
     >
       <span
         className={cn(
-          "size-2 shrink-0 rounded-full",
-          isFresh ? "bg-success" : "bg-warning"
+          "size-1.5 shrink-0 rounded-full",
+          isFresh ? "bg-positive" : "bg-caution"
         )}
       />
       {label && <span>{label}</span>}
       {relativeTime ? (
-        <span>{relativeTime}</span>
+        <span>{isFresh ? "Fresh" : `Stale: ${relativeTime}`}</span>
       ) : (
-        <span className="text-muted-foreground">No data</span>
+        <span className="text-tm">No data</span>
       )}
     </span>
   );

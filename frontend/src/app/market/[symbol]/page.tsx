@@ -38,7 +38,7 @@ export default function MarketSymbolPage() {
   const hasError = candlesQuery.isError || indicatorsQuery.isError;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="Market Intelligence"
         subtitle={`Analysis for ${symbol}`}

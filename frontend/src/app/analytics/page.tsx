@@ -39,7 +39,7 @@ export default function AnalyticsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Monthly Analytics"
         subtitle="Trading activity and performance analysis"
@@ -55,7 +55,7 @@ export default function AnalyticsPage() {
       />
 
       {/* Signal Activity + Trade Performance */}
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <div>
           {summary.isError ? (
             <ErrorState title="Failed to load signal metrics" message={summary.error?.message} onRetry={() => summary.refetch()} />

@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -18,31 +18,34 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-md border-l-2 border-l-danger bg-card px-3 py-3",
+        "bg-negative-muted/30 border border-negative/20 rounded-lg p-4",
         className
       )}
     >
-      <AlertTriangle className="size-4 shrink-0 text-danger" />
-      <div className="flex flex-col gap-0.5 min-w-0">
-        <span className="text-caption font-medium text-foreground">
-          {title}
-        </span>
-        {message && (
-          <span className="text-metadata text-muted-foreground truncate">
-            {message}
+      <div className="flex items-start gap-3">
+        <AlertTriangle className="size-5 shrink-0 text-negative mt-0.5" />
+        <div className="flex flex-col min-w-0">
+          <span className="text-[14px] font-medium text-tp">
+            {title}
           </span>
-        )}
+          {message && (
+            <span className="text-[13px] text-ts mt-1 truncate">
+              {message}
+            </span>
+          )}
+          {onRetry && (
+            <div className="mt-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onRetry}
+              >
+                Retry
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
-      {onRetry && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onRetry}
-          className="ml-auto shrink-0 text-metadata h-7 px-2"
-        >
-          Retry
-        </Button>
-      )}
     </div>
   );
 }

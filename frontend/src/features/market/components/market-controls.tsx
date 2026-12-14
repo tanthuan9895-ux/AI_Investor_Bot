@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { DataFreshnessIndicator } from "@/components/common/data-freshness-indicator";
 import type { SymbolId, TimeframeId, SymbolFreshness } from "@/types";
 
@@ -37,21 +37,21 @@ export function MarketControls({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 h-9 rounded-md bg-surface border border-[var(--border)] px-2",
-        className,
+        "flex items-center gap-3 bg-surface-1 border border-subtle rounded-lg h-10 px-3",
+        className
       )}
     >
       {/* Symbol selector */}
-      <div className="flex items-center gap-0.5">
+      <div className="flex items-center gap-1">
         {SYMBOLS.map((s) => (
           <button
             key={s.id}
             onClick={() => onSymbolChange(s.id)}
             className={cn(
-              "rounded-sm px-2 py-1 text-metadata font-medium transition-colors",
+              "rounded-md px-3 py-1.5 text-[11px] font-medium transition-colors duration-fast",
               symbol === s.id
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated",
+                ? "bg-primary text-white"
+                : "text-tt hover:text-tp hover:bg-surface-2"
             )}
           >
             {s.label}
@@ -60,19 +60,19 @@ export function MarketControls({
       </div>
 
       {/* Divider */}
-      <div className="w-px h-4 bg-[var(--border)]" />
+      <div className="w-px h-4 bg-border-subtle" />
 
       {/* Timeframe selector */}
-      <div className="flex items-center gap-0.5">
+      <div className="flex items-center gap-1">
         {TIMEFRAMES.map((t) => (
           <button
             key={t.id}
             onClick={() => onTimeframeChange(t.id)}
             className={cn(
-              "rounded-sm px-2 py-1 text-metadata font-medium transition-colors",
+              "rounded-md px-3 py-1.5 text-[11px] font-medium transition-colors duration-fast",
               timeframe === t.id
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-surface-elevated",
+                ? "bg-primary text-white"
+                : "text-tt hover:text-tp hover:bg-surface-2"
             )}
           >
             {t.label}

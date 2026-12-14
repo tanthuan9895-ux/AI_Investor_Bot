@@ -1,7 +1,6 @@
 "use client";
 
-import { cn } from "cn";
-import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { SkeletonCard } from "@/components/common/loading-skeleton";
 import { EmptyState } from "@/components/common/empty-state";
 import { Activity } from "lucide-react";
@@ -16,15 +15,15 @@ interface IndicatorPanelProps {
 }
 
 function getRsiColor(rsi: number | null): string {
-  if (rsi === null) return "text-muted-foreground";
-  if (rsi >= 70) return "text-danger";
-  if (rsi <= 30) return "text-success";
-  return "text-foreground";
+  if (rsi === null) return "text-tm";
+  if (rsi >= 70) return "text-negative";
+  if (rsi <= 30) return "text-positive";
+  return "text-tp";
 }
 
 function getMacdColor(histogram: number | null): string {
-  if (histogram === null) return "text-muted-foreground";
-  return histogram >= 0 ? "text-success" : "text-danger";
+  if (histogram === null) return "text-tm";
+  return histogram >= 0 ? "text-positive" : "text-negative";
 }
 
 function MacdBar({ value }: { value: number | null }) {
@@ -40,7 +39,7 @@ function MacdBar({ value }: { value: number | null }) {
       <div
         className={cn(
           "h-2 rounded-sm",
-          isPositive ? "bg-success/60" : "bg-danger/60"
+          isPositive ? "bg-positive/60" : "bg-negative/60"
         )}
         style={{ width: `${width}px` }}
       />
@@ -60,150 +59,157 @@ export function IndicatorPanel({
 
   if (!indicator) {
     return (
-      <Card className={className} size="sm">
-        <CardContent className="py-4">
-          <EmptyState
-            icon={Activity}
-            title="No indicator data"
-            description={`No technical indicators available for ${symbol} yet.`}
-          />
-        </CardContent>
-      </Card>
+      <div
+        className={cn(
+          "bg-surface-1 border border-subtle rounded-lg p-4",
+          className
+        )}
+      >
+        <EmptyState
+          icon={Activity}
+          title="No indicator data"
+          description={`No technical indicators available for ${symbol} yet.`}
+        />
+      </div>
     );
   }
 
   return (
-    <Card className={className} size="sm">
-      <CardContent className="pt-3 pb-2">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {/* EMA */}
-          <div>
-            <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
-              EMA
-            </span>
-            <div className="space-y-0.5">
-              <div className="flex items-center justify-between">
-                <span className="text-metadata text-[var(--text-muted)]">20</span>
-                <span className="font-mono text-caption text-foreground tabular-nums">
-                  {formatPrice(indicator.ema_20)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-metadata text-[var(--text-muted)]">50</span>
-                <span className="font-mono text-caption text-foreground tabular-nums">
-                  {formatPrice(indicator.ema_50)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-metadata text-[var(--text-muted)]">200</span>
-                <span className="font-mono text-caption text-foreground tabular-nums">
-                  {formatPrice(indicator.ema_200)}
-                </span>
-              </div>
+    <div
+      className={cn(
+        "bg-surface-1 border border-subtle rounded-lg p-4",
+        className
+      )}
+    >
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {/* EMA */}
+        <div>
+          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
+            EMA
+          </span>
+          <div className="space-y-0.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-tm">20</span>
+              <span className="font-mono text-caption text-tp tabular-nums">
+                {formatPrice(indicator.ema_20)}
+              </span>
             </div>
-          </div>
-
-          {/* RSI */}
-          <div>
-            <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
-              RSI (14)
-            </span>
-            <span
-              className={cn(
-                "font-mono text-caption font-medium tabular-nums",
-                getRsiColor(indicator.rsi_14)
-              )}
-            >
-              {indicator.rsi_14 !== null
-                ? formatNumber(indicator.rsi_14, 1)
-                : "--"}
-            </span>
-          </div>
-
-          {/* MACD */}
-          <div>
-            <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
-              MACD
-            </span>
-            <div className="space-y-0.5">
-              <div className="flex items-center justify-between">
-                <span className="text-metadata text-[var(--text-muted)]">Line</span>
-                <span className="font-mono text-caption text-foreground tabular-nums">
-                  {indicator.macd_line !== null
-                    ? formatNumber(indicator.macd_line, 2)
-                    : "--"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-metadata text-[var(--text-muted)]">Sig</span>
-                <span className="font-mono text-caption text-foreground tabular-nums">
-                  {indicator.macd_signal !== null
-                    ? formatNumber(indicator.macd_signal, 2)
-                    : "--"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-metadata text-[var(--text-muted)]">Hist</span>
-                <span
-                  className={cn(
-                    "font-mono text-caption font-medium tabular-nums",
-                    getMacdColor(indicator.macd_histogram)
-                  )}
-                >
-                  {indicator.macd_histogram !== null
-                    ? formatNumber(indicator.macd_histogram, 2)
-                    : "--"}
-                </span>
-              </div>
-              <MacdBar value={indicator.macd_histogram} />
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-tm">50</span>
+              <span className="font-mono text-caption text-tp tabular-nums">
+                {formatPrice(indicator.ema_50)}
+              </span>
             </div>
-          </div>
-
-          {/* ATR */}
-          <div>
-            <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
-              ATR (14)
-            </span>
-            <div className="space-y-0.5">
-              <div className="flex items-center justify-between">
-                <span className="text-metadata text-[var(--text-muted)]">Val</span>
-                <span className="font-mono text-caption text-foreground tabular-nums">
-                  {formatPrice(indicator.atr_14)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-metadata text-[var(--text-muted)]">%</span>
-                <span className="font-mono text-caption text-foreground tabular-nums">
-                  {indicator.atr_percent !== null
-                    ? `${formatNumber(indicator.atr_percent, 2)}%`
-                    : "--"}
-                </span>
-              </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-tm">200</span>
+              <span className="font-mono text-caption text-tp tabular-nums">
+                {formatPrice(indicator.ema_200)}
+              </span>
             </div>
-          </div>
-
-          {/* Volume */}
-          <div>
-            <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] block mb-1.5">
-              VOLUME
-            </span>
-            <span
-              className={cn(
-                "font-mono text-caption font-medium tabular-nums",
-                indicator.volume_ratio !== null && indicator.volume_ratio >= 1.5
-                  ? "text-success"
-                  : indicator.volume_ratio !== null && indicator.volume_ratio <= 0.5
-                    ? "text-danger"
-                    : "text-foreground",
-              )}
-            >
-              {indicator.volume_ratio !== null
-                ? `${formatNumber(indicator.volume_ratio, 2)}x`
-                : "--"}
-            </span>
           </div>
         </div>
-      </CardContent>
-    </Card>
+
+        {/* RSI */}
+        <div>
+          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
+            RSI (14)
+          </span>
+          <span
+            className={cn(
+              "font-mono text-caption font-medium tabular-nums",
+              getRsiColor(indicator.rsi_14)
+            )}
+          >
+            {indicator.rsi_14 !== null
+              ? formatNumber(indicator.rsi_14, 1)
+              : "--"}
+          </span>
+        </div>
+
+        {/* MACD */}
+        <div>
+          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
+            MACD
+          </span>
+          <div className="space-y-0.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-tm">Line</span>
+              <span className="font-mono text-caption text-tp tabular-nums">
+                {indicator.macd_line !== null
+                  ? formatNumber(indicator.macd_line, 2)
+                  : "--"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-tm">Sig</span>
+              <span className="font-mono text-caption text-tp tabular-nums">
+                {indicator.macd_signal !== null
+                  ? formatNumber(indicator.macd_signal, 2)
+                  : "--"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-tm">Hist</span>
+              <span
+                className={cn(
+                  "font-mono text-caption font-medium tabular-nums",
+                  getMacdColor(indicator.macd_histogram)
+                )}
+              >
+                {indicator.macd_histogram !== null
+                  ? formatNumber(indicator.macd_histogram, 2)
+                  : "--"}
+              </span>
+            </div>
+            <MacdBar value={indicator.macd_histogram} />
+          </div>
+        </div>
+
+        {/* ATR */}
+        <div>
+          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
+            ATR (14)
+          </span>
+          <div className="space-y-0.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-tm">Val</span>
+              <span className="font-mono text-caption text-tp tabular-nums">
+                {formatPrice(indicator.atr_14)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-tm">%</span>
+              <span className="font-mono text-caption text-tp tabular-nums">
+                {indicator.atr_percent !== null
+                  ? `${formatNumber(indicator.atr_percent, 2)}%`
+                  : "--"}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Volume */}
+        <div>
+          <span className="text-[10px] font-medium uppercase tracking-wider text-tt block mb-1.5">
+            VOLUME
+          </span>
+          <span
+            className={cn(
+              "font-mono text-caption font-medium tabular-nums",
+              indicator.volume_ratio !== null && indicator.volume_ratio >= 1.5
+                ? "text-positive"
+                : indicator.volume_ratio !== null &&
+                    indicator.volume_ratio <= 0.5
+                  ? "text-negative"
+                  : "text-tp"
+            )}
+          >
+            {indicator.volume_ratio !== null
+              ? `${formatNumber(indicator.volume_ratio, 2)}x`
+              : "--"}
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }

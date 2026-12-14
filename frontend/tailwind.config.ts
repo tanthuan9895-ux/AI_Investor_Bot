@@ -10,18 +10,66 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      /* ══ Colors ══ */
       colors: {
+        /* Surfaces */
         background: "var(--background)",
         foreground: "var(--foreground)",
-        surface: "var(--surface)",
-        "surface-elevated": "var(--surface-elevated)",
+        "surface-ground": "var(--surface-ground)",
+        "surface-1": "var(--surface-1)",
+        "surface-2": "var(--surface-2)",
+        "surface-3": "var(--surface-3)",
+
+        /* Borders */
         border: "var(--border)",
+        "border-subtle": "var(--border-subtle)",
+        "border-default": "var(--border-default)",
+        "border-strong": "var(--border-strong)",
+        "border-focus": "var(--border-focus)",
         input: "var(--input)",
         ring: "var(--ring)",
+
+        /* Text hierarchy — usable as text-tp, text-ts, text-tt, text-tm */
+        tp: "var(--text-primary)",
+        ts: "var(--text-secondary)",
+        tt: "var(--text-tertiary)",
+        tm: "var(--text-muted)",
+
+        /* Brand */
         primary: {
           DEFAULT: "var(--primary)",
+          hover: "var(--primary-hover)",
+          muted: "var(--primary-muted)",
           foreground: "var(--primary-foreground)",
         },
+
+        /* AI accent */
+        ai: {
+          DEFAULT: "var(--accent-ai)",
+          muted: "var(--accent-ai-muted)",
+        },
+
+        /* Semantic */
+        positive: {
+          DEFAULT: "var(--positive)",
+          muted: "var(--positive-muted)",
+        },
+        negative: {
+          DEFAULT: "var(--negative)",
+          muted: "var(--negative-muted)",
+        },
+        caution: {
+          DEFAULT: "var(--caution)",
+          muted: "var(--caution-muted)",
+        },
+        neutral: "var(--neutral)",
+
+        /* Destructive (shadcn) */
+        destructive: {
+          DEFAULT: "var(--destructive)",
+        },
+
+        /* shadcn compatibility */
         secondary: {
           DEFAULT: "var(--secondary)",
           foreground: "var(--secondary-foreground)",
@@ -33,9 +81,6 @@ const config: Config = {
         accent: {
           DEFAULT: "var(--accent)",
           foreground: "var(--accent-foreground)",
-        },
-        destructive: {
-          DEFAULT: "var(--destructive)",
         },
         card: {
           DEFAULT: "var(--card)",
@@ -55,23 +100,23 @@ const config: Config = {
           border: "var(--sidebar-border)",
           ring: "var(--sidebar-ring)",
         },
-        ai: {
-          DEFAULT: "var(--ai-accent)",
-          foreground: "var(--ai-accent-foreground)",
-        },
-        success: {
-          DEFAULT: "var(--success)",
-          foreground: "var(--success-foreground)",
-        },
-        danger: {
-          DEFAULT: "var(--danger)",
-          foreground: "var(--danger-foreground)",
-        },
-        warning: {
-          DEFAULT: "var(--warning)",
-          foreground: "var(--warning-foreground)",
+
+        /* Chart colors */
+        chart: {
+          blue: "var(--chart-blue)",
+          violet: "var(--chart-violet)",
+          emerald: "var(--chart-emerald)",
+          amber: "var(--chart-amber)",
+          rose: "var(--chart-rose)",
+          cyan: "var(--chart-cyan)",
+          "candle-up": "var(--chart-candle-up)",
+          "candle-down": "var(--chart-candle-down)",
+          volume: "var(--chart-volume)",
+          grid: "var(--chart-grid)",
         },
       },
+
+      /* ══ Font Families ══ */
       fontFamily: {
         sans: ["var(--font-sans)", "Inter", "system-ui", "sans-serif"],
         mono: [
@@ -82,8 +127,10 @@ const config: Config = {
           "monospace",
         ],
       },
+
+      /* ══ Font Sizes (8-step scale) ══ */
       fontSize: {
-        /* Display — page titles, hero numbers */
+        /* Display — hero numbers, page titles */
         display: [
           "2rem",
           { lineHeight: "2.5rem", fontWeight: "600", letterSpacing: "-0.025em" },
@@ -93,75 +140,102 @@ const config: Config = {
           "1.25rem",
           { lineHeight: "1.75rem", fontWeight: "600", letterSpacing: "-0.015em" },
         ],
-        /* Section title — card headers, panel titles */
+        /* Section title — card headers */
         "section-title": [
           "1.125rem",
           { lineHeight: "1.5rem", fontWeight: "500", letterSpacing: "-0.01em" },
         ],
-        /* Body — standard reading text (13px base) */
+        /* Body — standard reading text (at 13px base) */
         body: ["1rem", { lineHeight: "1.5rem" }],
-        /* Body small — dense UI elements */
+        /* Body small — dense UI */
         "body-sm": ["0.875rem", { lineHeight: "1.25rem" }],
-        /* Caption — metadata, timestamps, secondary info */
+        /* Caption — metadata, timestamps */
         caption: ["0.846rem", { lineHeight: "1.125rem" }],
-        /* Metadata — smallest readable text, labels */
-        metadata: ["0.692rem", { lineHeight: "1rem", letterSpacing: "0.025em" }],
+        /* Metadata — smallest readable */
+        metadata: [
+          "0.692rem",
+          { lineHeight: "1rem", letterSpacing: "0.025em" },
+        ],
         /* Financial value — large numeric displays */
         "fin-value": [
           "1.5rem",
-          {
-            lineHeight: "2rem",
-            fontWeight: "600",
-            letterSpacing: "-0.02em",
-          },
+          { lineHeight: "2rem", fontWeight: "600", letterSpacing: "-0.02em" },
         ],
       },
+
+      /* ══ Spacing ══ */
       spacing: {
-        "sidebar-width": "248px",
-        "sidebar-collapsed": "56px",
+        "sidebar-width": "240px",
+        "sidebar-collapsed": "52px",
         "header-height": "48px",
       },
+
+      /* ══ Border Radius ══ */
       borderRadius: {
-        lg: "0.5rem",
-        md: "var(--radius)",
-        sm: "0.25rem",
+        sm: "var(--radius-sm)",
+        md: "var(--radius-md)",
+        lg: "var(--radius-lg)",
+        xl: "var(--radius-xl)",
       },
+
+      /* ══ Shadows ══ */
       boxShadow: {
-        /* Very subtle shadows for dark mode */
-        "card": "0 1px 2px rgba(0, 0, 0, 0.3)",
-        "card-hover": "0 2px 8px rgba(0, 0, 0, 0.4)",
-        "elevated": "0 4px 12px rgba(0, 0, 0, 0.5)",
-        "glow-primary": "0 0 12px rgba(37, 99, 235, 0.15)",
-        "glow-success": "0 0 12px rgba(5, 150, 105, 0.15)",
-        "glow-danger": "0 0 12px rgba(220, 38, 38, 0.15)",
-        "inner-border": "inset 0 0 0 1px rgba(30, 41, 59, 0.3)",
+        sm: "var(--shadow-sm)",
+        md: "var(--shadow-md)",
+        lg: "var(--shadow-lg)",
+        "glow-blue": "var(--shadow-glow-blue)",
+        "glow-violet": "var(--shadow-glow-violet)",
+        "glow-positive": "0 0 20px rgba(16, 185, 129, 0.15)",
+        "glow-negative": "0 0 20px rgba(239, 68, 68, 0.15)",
       },
+
+      /* ══ Keyframes ══ */
       keyframes: {
         fadeIn: {
           from: { opacity: "0" },
           to: { opacity: "1" },
         },
         slideUp: {
-          from: { opacity: "0", transform: "translateY(4px)" },
+          from: { opacity: "0", transform: "translateY(6px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        slideDown: {
+          from: { opacity: "0", transform: "translateY(-6px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
         shimmer: {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
         },
-        pulse: {
+        "pulse-soft": {
           "0%, 100%": { opacity: "1" },
-          "50%": { opacity: "0.5" },
+          "50%": { opacity: "0.6" },
+        },
+        scaleIn: {
+          from: { opacity: "0", transform: "scale(0.95)" },
+          to: { opacity: "1", transform: "scale(1)" },
         },
       },
+
+      /* ══ Animations ══ */
       animation: {
-        fadeIn: "fadeIn 0.2s ease-out",
-        slideUp: "slideUp 0.25s ease-out",
+        fadeIn: "fadeIn 200ms ease-out",
+        slideUp: "slideUp 250ms ease-out",
+        slideDown: "slideDown 250ms ease-out",
         shimmer: "shimmer 2s linear infinite",
-        "pulse-slow": "pulse 3s ease-in-out infinite",
+        "pulse-soft": "pulse-soft 3s ease-in-out infinite",
+        scaleIn: "scaleIn 200ms ease-out",
+      },
+
+      /* ══ Transition Durations ══ */
+      transitionDuration: {
+        fast: "100ms",
+        default: "150ms",
+        slow: "250ms",
       },
     },
   },
   plugins: [],
 };
+
 export default config;

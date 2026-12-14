@@ -4,157 +4,170 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ══════════════════════════════════════════════════════════
+   Quantum Design System — AI Investor Bot
+   Layered dark surfaces · Semantic color · Institutional grade
+   ══════════════════════════════════════════════════════════ */
+
 @layer base {
   .theme {
     --font-heading: var(--font-sans);
     --font-sans: var(--font-sans);
   }
 
-  /* ── AI Investor Bot — Institutional Terminal Design System ── */
   :root {
-    /* Canvas & surfaces — deep navy foundation */
-    --background: #070B14;
-    --foreground: #E2E8F0;
-    --sidebar: #0C1220;
-    --sidebar-foreground: #E2E8F0;
-    --surface: #0F1629;
-    --surface-elevated: #141C32;
+    /* ── Layered Surfaces ── */
+    --background: #060910;
+    --surface-ground: #0A0F1A;
+    --surface-1: #0E1525;
+    --surface-2: #131B2E;
+    --surface-3: #182238;
+    --sidebar: #080D16;
 
-    /* Cards */
-    --card: #0F1629;
-    --card-foreground: #E2E8F0;
-    --popover: #141C32;
-    --popover-foreground: #E2E8F0;
+    /* ── Borders (layered) ── */
+    --border-subtle: rgba(148, 163, 184, 0.06);
+    --border-default: rgba(148, 163, 184, 0.10);
+    --border-strong: rgba(148, 163, 184, 0.16);
+    --border-focus: rgba(59, 130, 246, 0.5);
 
-    /* Borders — very subtle */
-    --border: rgba(30, 41, 59, 0.5);
-    --input: rgba(30, 41, 59, 0.6);
-    --ring: #2563EB;
-
-    /* Primary (institutional blue) */
-    --primary: #2563EB;
-    --primary-foreground: #FFFFFF;
-
-    /* Secondary */
-    --secondary: #141C32;
-    --secondary-foreground: #E2E8F0;
-
-    /* Muted */
-    --muted: #141C32;
-    --muted-foreground: #94A3B8;
-
-    /* Accent */
-    --accent: #141C32;
-    --accent-foreground: #E2E8F0;
-
-    /* AI accent (refined purple) */
-    --ai-accent: #7C3AED;
-    --ai-accent-foreground: #FFFFFF;
-
-    /* Semantic — muted, professional tones */
-    --success: #059669;
-    --success-foreground: #FFFFFF;
-    --danger: #DC2626;
-    --danger-foreground: #FFFFFF;
-    --warning: #D97706;
-    --warning-foreground: #000000;
-    --destructive: #DC2626;
-
-    /* Text hierarchy */
-    --text-primary: #E2E8F0;
+    /* ── Text Hierarchy ── */
+    --text-primary: #F1F5F9;
     --text-secondary: #94A3B8;
+    --text-tertiary: #64748B;
     --text-muted: #475569;
 
-    /* Charts */
-    --chart-1: #2563EB;
-    --chart-2: #7C3AED;
-    --chart-3: #059669;
-    --chart-4: #D97706;
-    --chart-5: #DC2626;
-    --chart-profit: #059669;
-    --chart-loss: #DC2626;
+    /* ── Brand Colors ── */
+    --primary: #3B82F6;
+    --primary-hover: #2563EB;
+    --primary-muted: rgba(59, 130, 246, 0.12);
 
-    /* Radius — tight, professional */
-    --radius: 0.375rem;
+    --accent-ai: #8B5CF6;
+    --accent-ai-muted: rgba(139, 92, 246, 0.12);
 
-    /* Sidebar specific */
-    --sidebar-primary: #2563EB;
+    /* ── Semantic Colors ── */
+    --positive: #10B981;
+    --positive-muted: rgba(16, 185, 129, 0.12);
+    --negative: #EF4444;
+    --negative-muted: rgba(239, 68, 68, 0.12);
+    --caution: #F59E0B;
+    --caution-muted: rgba(245, 158, 11, 0.12);
+    --neutral: #6B7280;
+
+    /* ── Chart Colors ── */
+    --chart-blue: #3B82F6;
+    --chart-violet: #8B5CF6;
+    --chart-emerald: #10B981;
+    --chart-amber: #F59E0B;
+    --chart-rose: #EF4444;
+    --chart-cyan: #06B6D4;
+    --chart-candle-up: #10B981;
+    --chart-candle-down: #EF4444;
+    --chart-volume: rgba(59, 130, 246, 0.2);
+    --chart-grid: rgba(148, 163, 184, 0.06);
+
+    /* ── Shadows ── */
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.15);
+    --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.2);
+    --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.3), 0 4px 6px rgba(0, 0, 0, 0.2);
+    --shadow-glow-blue: 0 0 20px rgba(59, 130, 246, 0.15);
+    --shadow-glow-violet: 0 0 20px rgba(139, 92, 246, 0.12);
+
+    /* ── Radius ── */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+    --radius: 6px;
+
+    /* ── shadcn compatibility ── */
+    --foreground: #F1F5F9;
+    --card: #0E1525;
+    --card-foreground: #F1F5F9;
+    --popover: #131B2E;
+    --popover-foreground: #F1F5F9;
+    --primary-foreground: #FFFFFF;
+    --secondary: #131B2E;
+    --secondary-foreground: #F1F5F9;
+    --muted: #0E1525;
+    --muted-foreground: #94A3B8;
+    --accent: #131B2E;
+    --accent-foreground: #F1F5F9;
+    --destructive: #EF4444;
+    --border: rgba(148, 163, 184, 0.10);
+    --input: rgba(148, 163, 184, 0.10);
+    --ring: rgba(59, 130, 246, 0.5);
+
+    /* ── Sidebar shadcn ── */
+    --sidebar-foreground: #F1F5F9;
+    --sidebar-primary: #3B82F6;
     --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: #141C32;
-    --sidebar-accent-foreground: #E2E8F0;
-    --sidebar-border: rgba(30, 41, 59, 0.5);
-    --sidebar-ring: #2563EB;
+    --sidebar-accent: #0E1525;
+    --sidebar-accent-foreground: #F1F5F9;
+    --sidebar-border: rgba(148, 163, 184, 0.08);
+    --sidebar-ring: rgba(59, 130, 246, 0.5);
+
+    /* ── shadcn numbered chart slots ── */
+    --chart-1: #3B82F6;
+    --chart-2: #8B5CF6;
+    --chart-3: #10B981;
+    --chart-4: #F59E0B;
+    --chart-5: #EF4444;
   }
 
+  /* ── Base resets ── */
   * {
-    @apply border-border;
-    outline-color: rgba(37, 99, 235, 0.4);
-  }
-
-  body {
-    @apply bg-background text-foreground antialiased;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum", "lnum";
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    border-color: var(--border-default);
   }
 
   html {
     @apply font-sans;
     font-size: 13px;
-  }
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+    scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
   }
 
-  /* Tabular numerals for financial data */
-  .tabular-nums {
-    font-variant-numeric: tabular-nums lining-nums;
-  }
-
-  /* Mono financial figures */
-  .font-data {
-    font-family: var(--font-mono), "JetBrains Mono", "Fira Code", ui-monospace, monospace;
-    font-feature-settings: "tnum", "lnum", "zero";
-    font-variant-numeric: tabular-nums lining-nums;
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-color: var(--background);
+    color: var(--text-secondary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum", "lnum";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
 /* ── Selection ── */
 ::selection {
-  background: rgba(37, 99, 235, 0.3);
-  color: #E2E8F0;
+  background: rgba(59, 130, 246, 0.25);
+  color: #F1F5F9;
 }
 
-/* ── Focus rings — subtle institutional style ── */
+/* ── Focus rings ── */
 :focus-visible {
-  outline: 1px solid rgba(37, 99, 235, 0.5);
+  outline: 1.5px solid var(--border-focus);
   outline-offset: 1px;
 }
 
-/* ── Scrollbar — thin, unobtrusive ── */
+/* ── Scrollbar — WebKit ── */
 ::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(30, 41, 59, 0.4);
-  border-radius: 2px;
+  background: rgba(148, 163, 184, 0.10);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(30, 41, 59, 0.7);
+  background: rgba(148, 163, 184, 0.20);
 }
 
-/* Firefox thin scrollbar */
+/* ── Scrollbar — Firefox ── */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(30, 41, 59, 0.4) transparent;
+  scrollbar-color: rgba(148, 163, 184, 0.10) transparent;
 }
 
 /* ── Interactive element transitions ── */
@@ -164,15 +177,121 @@ button,
 input,
 select,
 textarea {
-  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease,
-    box-shadow 0.15s ease, opacity 0.15s ease;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
 }
 
-/* ── Card hover — subtle border brighten ── */
-.card-interactive {
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.card-interactive:hover {
-  border-color: rgba(30, 41, 59, 0.8);
-  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.06);
+/* ══════════════════════════════════════════
+   Utility Classes
+   ══════════════════════════════════════════ */
+
+@layer utilities {
+  /* ── Surface levels ── */
+  .surface-1 {
+    background-color: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+  }
+  .surface-2 {
+    background-color: var(--surface-2);
+    border: 1px solid var(--border-default);
+  }
+  .surface-3 {
+    background-color: var(--surface-3);
+    border: 1px solid var(--border-default);
+  }
+
+  /* ── Text hierarchy ── */
+  .text-primary {
+    color: var(--text-primary);
+  }
+  .text-secondary {
+    color: var(--text-secondary);
+  }
+  .text-tertiary {
+    color: var(--text-tertiary);
+  }
+
+  /* ── Glow effects ── */
+  .glow-blue {
+    box-shadow: var(--shadow-glow-blue);
+  }
+  .glow-violet {
+    box-shadow: var(--shadow-glow-violet);
+  }
+
+  /* ── Data display ── */
+  .data-value {
+    font-family: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum", "lnum", "zero";
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Label ── */
+  .label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-tertiary);
+  }
+
+  /* ── Interactive hover ── */
+  .interactive-hover {
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease,
+      filter 150ms ease;
+  }
+  .interactive-hover:hover {
+    border-color: var(--border-strong);
+    filter: brightness(1.08);
+  }
+
+  /* ── Gradient border (premium card) ── */
+  .gradient-border {
+    position: relative;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+  }
+  .gradient-border::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      135deg,
+      rgba(59, 130, 246, 0.2),
+      rgba(139, 92, 246, 0.15),
+      rgba(59, 130, 246, 0.05)
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    padding: 1px;
+    pointer-events: none;
+  }
+
+  /* ── Tabular numerals ── */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* ── Mono financial figures ── */
+  .font-data {
+    font-family: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+    font-feature-settings: "tnum", "lnum", "zero";
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* ── Text balance ── */
+  .text-balance {
+    text-wrap: balance;
+  }
 }

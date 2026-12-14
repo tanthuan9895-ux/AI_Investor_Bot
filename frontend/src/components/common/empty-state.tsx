@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { Inbox, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -20,25 +20,25 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex items-center gap-3 py-6 px-2",
+        "flex flex-col items-center justify-center py-12 px-4 text-center",
         className
       )}
     >
-      <Icon className="size-[32px] shrink-0 text-[var(--text-muted)]" />
-      <div className="flex flex-col gap-0.5">
-        <span className="text-caption text-muted-foreground">{title}</span>
-        {description && (
-          <span className="text-metadata text-[var(--text-muted)]">
-            {description}
-          </span>
-        )}
-      </div>
+      <Icon className="size-10 text-tm opacity-40" />
+      <span className="text-[15px] font-medium text-ts mt-4">
+        {title}
+      </span>
+      {description && (
+        <span className="text-[13px] text-tt mt-1.5 max-w-sm mx-auto">
+          {description}
+        </span>
+      )}
       {action && (
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           onClick={action.onClick}
-          className="ml-auto shrink-0 text-metadata h-7 px-2"
+          className="mt-4"
         >
           {action.label}
         </Button>

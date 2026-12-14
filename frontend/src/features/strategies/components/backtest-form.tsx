@@ -60,19 +60,19 @@ export function BacktestForm() {
   }
 
   return (
-    <div className="rounded-md border border-border bg-card p-3">
-      <div className="flex items-center gap-2 mb-2">
-        <Play className="size-3.5 text-muted-foreground" />
-        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Run Backtest</span>
+    <div className="rounded-lg bg-surface-1 p-5">
+      <div className="flex items-center gap-2 mb-3">
+        <Play className="size-3.5 text-tm" />
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Run Backtest</span>
       </div>
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* Mode toggle */}
         <div className="flex gap-1.5">
           <Button
             type="button"
             variant={mode === "backtest" ? "default" : "outline"}
             size="sm"
-            className="h-7 text-caption"
+            className="h-7 text-[13px]"
             onClick={() => setMode("backtest")}
           >
             <Play className="size-3" />
@@ -82,7 +82,7 @@ export function BacktestForm() {
             type="button"
             variant={mode === "walk_forward" ? "default" : "outline"}
             size="sm"
-            className="h-7 text-caption"
+            className="h-7 text-[13px]"
             onClick={() => setMode("walk_forward")}
           >
             <Shuffle className="size-3" />
@@ -93,9 +93,9 @@ export function BacktestForm() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {/* Symbol */}
           <div className="space-y-1">
-            <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Symbol</label>
+            <label className="text-[11px] font-medium uppercase tracking-wider text-tm">Symbol</label>
             <Select value={symbol} onValueChange={(v) => setSymbol(v ?? "BTCUSDT")}>
-              <SelectTrigger className="h-8 text-caption">
+              <SelectTrigger className="h-8 text-[13px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -109,27 +109,27 @@ export function BacktestForm() {
 
           {/* Strategy Version */}
           <div className="space-y-1">
-            <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Version</label>
-            <Input value={`v${strategyVersion}`} disabled className="h-8 text-caption bg-muted/30" />
+            <label className="text-[11px] font-medium uppercase tracking-wider text-tm">Version</label>
+            <Input value={`v${strategyVersion}`} disabled className="h-8 text-[13px] bg-surface-2/50" />
           </div>
 
           {/* Start Date */}
           <div className="space-y-1">
-            <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Start Date</label>
-            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-8 text-caption" />
+            <label className="text-[11px] font-medium uppercase tracking-wider text-tm">Start Date</label>
+            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-8 text-[13px]" />
           </div>
 
           {/* End Date */}
           <div className="space-y-1">
-            <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">End Date</label>
-            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-8 text-caption" />
+            <label className="text-[11px] font-medium uppercase tracking-wider text-tm">End Date</label>
+            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-8 text-[13px]" />
           </div>
 
           {mode === "backtest" && (
             <div className="space-y-1">
-              <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Data Split</label>
+              <label className="text-[11px] font-medium uppercase tracking-wider text-tm">Data Split</label>
               <Select value={dataSplit} onValueChange={(v) => setDataSplit(v ?? "IN_SAMPLE")}>
-                <SelectTrigger className="h-8 text-caption">
+                <SelectTrigger className="h-8 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -143,25 +143,25 @@ export function BacktestForm() {
           {mode === "walk_forward" && (
             <>
               <div className="space-y-1">
-                <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Train Mo.</label>
+                <label className="text-[11px] font-medium uppercase tracking-wider text-tm">Train Mo.</label>
                 <Input
                   type="number"
                   min={1}
                   max={24}
                   value={trainMonths}
                   onChange={(e) => setTrainMonths(parseInt(e.target.value, 10) || 1)}
-                  className="h-8 text-caption"
+                  className="h-8 text-[13px]"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Test Mo.</label>
+                <label className="text-[11px] font-medium uppercase tracking-wider text-tm">Test Mo.</label>
                 <Input
                   type="number"
                   min={1}
                   max={12}
                   value={testMonths}
                   onChange={(e) => setTestMonths(parseInt(e.target.value, 10) || 1)}
-                  className="h-8 text-caption"
+                  className="h-8 text-[13px]"
                 />
               </div>
             </>
@@ -188,13 +188,13 @@ export function BacktestForm() {
         </Button>
 
         {backtestMutation.isSuccess && (
-          <p className="text-metadata text-success">Backtest completed. ID: {backtestMutation.data.backtest_id}</p>
+          <p className="text-[11px] text-positive">Backtest completed. ID: {backtestMutation.data.backtest_id}</p>
         )}
         {walkForwardMutation.isSuccess && (
-          <p className="text-metadata text-success">Walk-forward completed. ID: {walkForwardMutation.data.backtest_id}</p>
+          <p className="text-[11px] text-positive">Walk-forward completed. ID: {walkForwardMutation.data.backtest_id}</p>
         )}
         {(backtestMutation.isError || walkForwardMutation.isError) && (
-          <p className="text-metadata text-danger">Failed to run. Please try again.</p>
+          <p className="text-[11px] text-negative">Failed to run. Please try again.</p>
         )}
       </form>
     </div>

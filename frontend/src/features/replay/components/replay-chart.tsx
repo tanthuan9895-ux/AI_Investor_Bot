@@ -10,7 +10,6 @@ import {
   type HistogramData,
   type Time,
 } from "lightweight-charts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
 import { BarChart3 } from "lucide-react";
 import type { ReplayCandle, ReplayTradePlan } from "@/types/replay";
@@ -136,7 +135,7 @@ function ChartSection({
         price: entryPrice,
         color: "#3B82F6",
         lineWidth: 1,
-        lineStyle: 2, // dashed
+        lineStyle: 2,
         axisLabelVisible: true,
         title: actualEntry ? "Entry (actual)" : "Entry (planned)",
       });
@@ -204,15 +203,15 @@ export function ReplayChart({
 
   if (!hasSignalCandles && !hasSubsequent) {
     return (
-      <Card className={className}>
-        <CardContent>
+      <div className={className}>
+        <div className="rounded-lg bg-surface-1 p-4">
           <EmptyState
             icon={BarChart3}
             title="No candle data"
             description="No price data is available for this signal replay."
           />
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
@@ -220,16 +219,16 @@ export function ReplayChart({
     <div className={className}>
       {/* Part 1: At Signal Time */}
       {hasSignalCandles && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">
+        <div className="rounded-lg bg-surface-1 overflow-hidden">
+          <div className="px-4 pt-4 pb-2">
+            <h3 className="text-[14px] font-medium text-tp">
               At Signal Time
-              <span className="ml-2 text-xs font-normal text-muted-foreground">
+              <span className="ml-2 text-[12px] font-normal text-ts">
                 Point-in-time candles &middot; {candlesAtSignal.length} bars
               </span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0 px-2 pb-2">
+            </h3>
+          </div>
+          <div className="px-2 pb-2">
             <ChartSection
               candles={candlesAtSignal}
               tradePlan={tradePlan}
@@ -237,38 +236,38 @@ export function ReplayChart({
               height={320}
               background={CHART_BG}
             />
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
-      {/* Visual divider */}
+      {/* Visual divider -- HINDSIGHT BOUNDARY */}
       {hasSignalCandles && hasSubsequent && (
-        <div className="my-4 flex items-center gap-3">
-          <div className="h-px flex-1 bg-warning/30" />
-          <span className="shrink-0 rounded-full bg-warning/10 px-3 py-1 text-[0.6875rem] font-medium text-warning">
+        <div className="my-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-caution/30" />
+          <span className="shrink-0 rounded-md bg-caution-muted px-3 py-1 text-[11px] font-medium text-caution">
             HINDSIGHT BOUNDARY
           </span>
-          <div className="h-px flex-1 bg-warning/30" />
+          <div className="h-px flex-1 bg-caution/30" />
         </div>
       )}
 
       {/* Part 2: Subsequent Price */}
       {hasSubsequent && (
-        <Card className="ring-warning/20">
-          <CardHeader className="pb-2">
+        <div className="rounded-lg bg-surface-1 overflow-hidden border border-caution/20">
+          <div className="px-4 pt-4 pb-2">
             <div className="flex items-center gap-2">
-              <CardTitle className="text-sm">
+              <h3 className="text-[14px] font-medium text-tp">
                 Subsequent Price Evolution
-              </CardTitle>
-              <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[0.625rem] font-medium text-warning">
+              </h3>
+              <span className="rounded-md bg-caution-muted px-2 py-0.5 text-[10px] font-medium text-caution">
                 HINDSIGHT ONLY
               </span>
             </div>
-            <p className="text-[0.6875rem] text-warning">
+            <p className="text-[11px] text-caution mt-0.5">
               This data was NOT available at decision time
             </p>
-          </CardHeader>
-          <CardContent className="p-0 px-2 pb-2">
+          </div>
+          <div className="px-2 pb-2">
             <ChartSection
               candles={subsequentCandles}
               tradePlan={tradePlan}
@@ -276,8 +275,8 @@ export function ReplayChart({
               height={280}
               background={CHART_BG_HINDSIGHT}
             />
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
     </div>
   );

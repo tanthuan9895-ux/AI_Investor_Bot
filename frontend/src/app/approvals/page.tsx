@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -21,10 +21,10 @@ import { CheckCircle2, XCircle, ShieldCheck } from "lucide-react";
 import type { Signal } from "@/types";
 
 function scoreColor(score: number): string {
-  if (score >= 80) return "text-success";
+  if (score >= 80) return "text-positive";
   if (score >= 60) return "text-primary";
-  if (score >= 40) return "text-warning";
-  return "text-danger";
+  if (score >= 40) return "text-caution";
+  return "text-negative";
 }
 
 export default function ApprovalsPage() {
@@ -53,14 +53,14 @@ export default function ApprovalsPage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-5">
         <PageHeader
           title="Approval Queue"
           subtitle="Pending trade proposals requiring review"
         />
         <div className="space-y-px">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-8 w-full" />
+            <Skeleton key={i} className="h-11 w-full" />
           ))}
         </div>
       </div>
@@ -68,7 +68,7 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Approval Queue"
         subtitle="Pending trade proposals requiring review"
@@ -86,32 +86,32 @@ export default function ApprovalsPage() {
           description="All trade proposals have been reviewed. New proposals will appear here automatically."
         />
       ) : (
-        <div className="overflow-x-auto rounded border border-border/50 bg-surface">
+        <div className="overflow-x-auto rounded-lg border border-subtle bg-surface-1 overflow-hidden">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-border/50 bg-surface-elevated">
-                <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <tr className="bg-surface-2/50">
+                <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
                   Symbol
                 </th>
-                <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
                   Direction
                 </th>
-                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
                   Score
                 </th>
-                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
                   Entry
                 </th>
-                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
                   Risk
                 </th>
-                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
                   R:R
                 </th>
-                <th className="h-7 px-3 text-left text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <th className="h-10 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-tt">
                   Age
                 </th>
-                <th className="h-7 px-3 text-right text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <th className="h-10 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-tt">
                   Actions
                 </th>
               </tr>
@@ -120,55 +120,55 @@ export default function ApprovalsPage() {
               {pendingProposals.map((signal) => (
                 <tr
                   key={signal.signal_uid}
-                  className="h-9 border-b border-border/30 transition-colors hover:bg-surface-elevated/60"
+                  className="h-11 border-b border-subtle last:border-0 transition-colors hover:bg-surface-2/30"
                 >
-                  <td className="px-3">
+                  <td className="px-4">
                     <Link
                       href={`/signals/${signal.signal_uid}`}
-                      className="font-mono text-caption font-medium text-foreground hover:underline"
+                      className="font-mono text-[13px] font-medium text-primary hover:underline"
                     >
                       {signal.symbol}
                     </Link>
                   </td>
-                  <td className="px-3">
+                  <td className="px-4">
                     <span
                       className={cn(
-                        "font-mono text-caption font-semibold",
+                        "font-mono text-[13px] font-semibold",
                         signal.direction === "LONG"
-                          ? "text-success"
-                          : "text-danger",
+                          ? "text-positive"
+                          : "text-negative",
                       )}
                     >
                       {signal.direction}
                     </span>
                   </td>
-                  <td className="px-3 text-right">
+                  <td className="px-4 text-right">
                     <span
                       className={cn(
-                        "font-mono text-caption font-medium tabular-nums",
+                        "font-mono text-[13px] font-medium tabular-nums",
                         scoreColor(signal.score_total),
                       )}
                     >
                       {signal.score_total}
                     </span>
                   </td>
-                  <td className="px-3 text-right font-mono text-caption tabular-nums">
+                  <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
                     {formatPrice(signal.entry_price)}
                   </td>
-                  <td className="px-3 text-right font-mono text-caption tabular-nums text-danger">
+                  <td className="px-4 text-right font-mono text-[13px] tabular-nums text-negative">
                     {formatCurrency(signal.risk_usdt)}
                   </td>
-                  <td className="px-3 text-right font-mono text-caption tabular-nums">
+                  <td className="px-4 text-right font-mono text-[13px] tabular-nums text-tp">
                     {formatRR(signal.planned_rr)}
                   </td>
-                  <td className="px-3 text-caption text-muted-foreground">
+                  <td className="px-4 font-mono text-[12px] text-tt">
                     {formatRelativeTime(signal.created_at)}
                   </td>
-                  <td className="px-3 text-right">
-                    <div className="inline-flex gap-1">
+                  <td className="px-4 text-right">
+                    <div className="inline-flex gap-1.5">
                       <Button
                         size="sm"
-                        className="h-6 px-2 text-[10px]"
+                        className="h-7 px-2.5 text-[11px]"
                         onClick={() => handleApprove(signal)}
                       >
                         <CheckCircle2 className="size-3" />
@@ -177,7 +177,7 @@ export default function ApprovalsPage() {
                       <Button
                         variant="destructive"
                         size="sm"
-                        className="h-6 px-2 text-[10px]"
+                        className="h-7 px-2.5 text-[11px]"
                         onClick={() => handleReject(signal)}
                       >
                         <XCircle className="size-3" />

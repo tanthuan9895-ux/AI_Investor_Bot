@@ -37,7 +37,7 @@ export function KpiRow({ data, loading }: KpiRowProps) {
       : null;
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
       <StatCard
         title="Paper Equity"
         value={data ? formatCurrency(data.equity) : "--"}
@@ -58,6 +58,7 @@ export function KpiRow({ data, loading }: KpiRowProps) {
           data ? `${data.win_count}W / ${data.loss_count}L` : undefined
         }
         icon={Target}
+        variant="success"
         loading={loading}
       />
       <StatCard
@@ -70,6 +71,7 @@ export function KpiRow({ data, loading }: KpiRowProps) {
         title="Open Positions"
         value={data ? String(data.open_positions) : "--"}
         icon={Activity}
+        variant="warning"
         loading={loading}
       />
       <StatCard

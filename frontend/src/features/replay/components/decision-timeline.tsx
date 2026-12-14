@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   BarChart3,
   Activity,
@@ -11,7 +11,6 @@ import {
   Eye,
   AlertTriangle,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/common/status-badge";
 import {
   formatDateTime,
@@ -55,18 +54,18 @@ function TimelineStep({
         <div
           className={cn(
             "absolute left-[15px] top-9 bottom-0 w-px",
-            active ? "bg-primary/40" : "bg-foreground/10",
+            active ? "bg-primary/40" : "bg-subtle",
           )}
         />
       )}
 
-      {/* Icon circle */}
+      {/* Icon circle (dot colored by type) */}
       <div
         className={cn(
           "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full",
           active
-            ? "bg-primary/15 text-primary"
-            : "bg-muted text-muted-foreground",
+            ? "bg-primary-muted text-primary"
+            : "bg-surface-2 text-tm",
         )}
       >
         <Icon className="size-4" />
@@ -77,29 +76,29 @@ function TimelineStep({
         <div className="flex items-center gap-2">
           <h4
             className={cn(
-              "text-sm font-semibold",
-              active ? "text-foreground" : "text-muted-foreground",
+              "text-[14px] font-semibold",
+              active ? "text-tp" : "text-tm",
             )}
           >
             {title}
           </h4>
           {timestamp && (
-            <span className="text-[0.6875rem] text-muted-foreground">
+            <span className="text-[11px] text-tm">
               {formatDateTime(timestamp)}
             </span>
           )}
         </div>
 
         {warning && (
-          <div className="mt-2 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/5 px-3 py-2">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-            <p className="text-xs font-medium text-warning">{warning}</p>
+          <div className="mt-2 flex items-start gap-2 rounded-md border border-caution/20 bg-caution-muted/30 px-3 py-2">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-caution" />
+            <p className="text-[12px] font-medium text-caution">{warning}</p>
           </div>
         )}
 
-        <Card size="sm" className={cn("mt-2", !active && "opacity-60")}>
-          <CardContent>{children}</CardContent>
-        </Card>
+        <div className={cn("mt-2 rounded-lg bg-surface-1 p-3", !active && "opacity-60")}>
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -111,9 +110,9 @@ function TimelineStep({
 
 function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 text-xs">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium tabular-nums text-foreground">{value}</span>
+    <div className="flex items-baseline justify-between gap-4 text-[12px]">
+      <span className="text-tm">{label}</span>
+      <span className="font-medium font-mono text-tp">{value}</span>
     </div>
   );
 }
@@ -122,7 +121,7 @@ function PnlValue({ value }: { value: number | null | undefined }) {
   if (value === null || value === undefined) return <span>--</span>;
   const isPositive = value >= 0;
   return (
-    <span className={cn(isPositive ? "text-success" : "text-danger")}>
+    <span className={cn(isPositive ? "text-positive" : "text-negative")}>
       {formatPnl(value)}
     </span>
   );
@@ -145,9 +144,9 @@ export function DecisionTimeline({ data }: DecisionTimelineProps) {
   const hasSubsequent = subsequent_price_evolution?.candles?.length > 0;
 
   // Determine which steps are active (completed/have data)
-  const step1Active = true; // always have signal time
+  const step1Active = true;
   const step2Active = !!feature_snapshot;
-  const step3Active = true; // always have signal
+  const step3Active = true;
   const step4Active = !!decision.approval_status;
   const step5Active = hasExecution;
   const step6Active = hasExecution && execution.exit_price !== null;
@@ -197,7 +196,7 @@ export function DecisionTimeline({ data }: DecisionTimelineProps) {
               const ind = feature_snapshot[tf];
               return (
                 <div key={tf}>
-                  <p className="mb-1 text-[0.6875rem] font-semibold uppercase text-muted-foreground">
+                  <p className="mb-1 text-[11px] font-semibold uppercase text-tm">
                     {tf === "d1" ? "1D" : tf === "h4" ? "4H" : "1H"}
                   </p>
                   <div className="space-y-1">
@@ -211,12 +210,12 @@ export function DecisionTimeline({ data }: DecisionTimelineProps) {
                 </div>
               );
             })}
-            <p className="text-[0.625rem] text-muted-foreground italic">
+            <p className="text-[11px] text-tm italic">
               Indicators as known at {formatDateTime(feature_snapshot.snapshot_time)}
             </p>
           </div>
         ) : (
-          <p className="text-xs text-muted-foreground">No feature snapshot available</p>
+          <p className="text-[12px] text-ts">No feature snapshot available</p>
         )}
       </TimelineStep>
 
@@ -241,7 +240,7 @@ export function DecisionTimeline({ data }: DecisionTimelineProps) {
           <DataRow label="Momentum" value={`${signal.score.momentum}/20`} />
           <DataRow label="Volume" value={`${signal.score.volume}/15`} />
           <DataRow label="R:R" value={`${signal.score.rr}/15`} />
-          <div className="mt-2 border-t border-foreground/5 pt-2">
+          <div className="mt-2 border-t border-subtle/50 pt-2">
             <DataRow label="Entry" value={formatPrice(signal.trade_plan.entry_price)} />
             <DataRow label="Stop Loss" value={formatPrice(signal.trade_plan.stop_loss)} />
             <DataRow label="Take Profit" value={formatPrice(signal.trade_plan.take_profit)} />
@@ -250,8 +249,8 @@ export function DecisionTimeline({ data }: DecisionTimelineProps) {
             <DataRow label="Risk" value={formatCurrency(signal.trade_plan.risk_usdt)} />
           </div>
           {signal.setup_description && (
-            <div className="mt-2 border-t border-foreground/5 pt-2">
-              <p className="text-xs text-muted-foreground">{signal.setup_description}</p>
+            <div className="mt-2 border-t border-subtle/50 pt-2">
+              <p className="text-[12px] text-ts">{signal.setup_description}</p>
             </div>
           )}
         </div>
@@ -274,13 +273,13 @@ export function DecisionTimeline({ data }: DecisionTimelineProps) {
             <DataRow label="By" value={decision.approved_by} />
           )}
           {decision.approval_note && (
-            <div className="mt-2 border-t border-foreground/5 pt-2">
-              <p className="text-xs text-muted-foreground">{decision.approval_note}</p>
+            <div className="mt-2 border-t border-subtle/50 pt-2">
+              <p className="text-[12px] text-ts">{decision.approval_note}</p>
             </div>
           )}
           {decision.rejection_reason && (
-            <div className="mt-2 border-t border-foreground/5 pt-2">
-              <p className="text-xs text-danger">{decision.rejection_reason}</p>
+            <div className="mt-2 border-t border-subtle/50 pt-2">
+              <p className="text-[12px] text-negative">{decision.rejection_reason}</p>
             </div>
           )}
         </div>
@@ -337,14 +336,14 @@ export function DecisionTimeline({ data }: DecisionTimelineProps) {
           title={isHypothetical ? "Hypothetical Outcome" : "Subsequent Price"}
           active={step7Active}
           isLast
-          warning="HINDSIGHT ONLY — This data was NOT available at decision time"
+          warning="HINDSIGHT ONLY -- This data was NOT available at decision time"
         >
           <div className="space-y-1.5">
             {isHypothetical && outcome && (
               <>
-                <div className="mb-2 rounded bg-warning/10 px-2 py-1">
-                  <p className="text-[0.6875rem] font-medium text-warning">
-                    Hypothetical — this trade was not executed
+                <div className="mb-2 rounded-md bg-caution-muted/30 border border-caution/20 px-2 py-1.5">
+                  <p className="text-[11px] font-medium text-caution">
+                    Hypothetical -- this trade was not executed
                   </p>
                 </div>
                 <DataRow label="Population" value={outcome.population} />
@@ -364,7 +363,7 @@ export function DecisionTimeline({ data }: DecisionTimelineProps) {
               </>
             )}
             {!isHypothetical && hasSubsequent && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[12px] text-ts">
                 {subsequent_price_evolution.candles.length} subsequent candles available.
                 See chart for price evolution after signal.
               </p>

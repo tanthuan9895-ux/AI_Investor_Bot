@@ -21,7 +21,7 @@ export default function StrategyLabPage() {
   const displayGateId = latestReport?.id ?? null;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Strategy Lab"
         subtitle="Strategy configuration, backtesting, and quality gate validation"
@@ -40,22 +40,22 @@ export default function StrategyLabPage() {
         </TabsList>
 
         <TabsContent value="backtests">
-          <div className="flex flex-col gap-3 mt-2">
+          <div className="flex flex-col gap-5 mt-3">
             <BacktestForm />
             <BacktestTable />
           </div>
         </TabsContent>
 
         <TabsContent value="quality-gate">
-          <div className="flex flex-col gap-3 mt-2">
+          <div className="flex flex-col gap-5 mt-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="size-3.5 text-muted-foreground" />
-                <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Quality Gate Evaluation</span>
+                <ShieldCheck className="size-3.5 text-tm" />
+                <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Quality Gate Evaluation</span>
               </div>
               <Button
                 size="sm"
-                className="h-7 text-caption"
+                className="h-7 text-[13px]"
                 onClick={() => evaluateMutation.mutate(undefined)}
                 disabled={evaluateMutation.isPending}
               >
@@ -68,7 +68,7 @@ export default function StrategyLabPage() {
             </div>
 
             {evaluateMutation.isSuccess && (
-              <p className="text-metadata text-success">
+              <p className="text-[11px] text-positive">
                 Evaluation completed. Gate ID: {evaluateMutation.data.gate_id}
               </p>
             )}
@@ -78,7 +78,7 @@ export default function StrategyLabPage() {
         </TabsContent>
 
         <TabsContent value="forward-paper">
-          <div className="mt-2">
+          <div className="mt-3">
             <ForwardPaperChart />
           </div>
         </TabsContent>

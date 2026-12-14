@@ -1,12 +1,15 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Menu, PanelLeftClose, PanelLeftOpen, Bell, Settings } from "lucide-react";
+import { PanelLeft, Bell, Settings } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useUiStore } from "@/stores/ui-store";
 
+/* ── Route → title map ── */
+
 const pathnameToTitle: Record<string, string> = {
-  "/": "Overview",
+  "/": "Dashboard",
   "/market": "Market Intelligence",
   "/signals": "Signals",
   "/approvals": "Approvals",
@@ -31,7 +34,6 @@ const pathnameToTitle: Record<string, string> = {
   "/system/settings": "Settings",
 };
 
-// Map pathnames to their group for breadcrumb display
 const pathnameToGroup: Record<string, string> = {
   "/": "Overview",
   "/analytics": "Overview",
@@ -72,13 +74,12 @@ function getPageGroup(pathname: string): string | null {
 
 export function AppHeader() {
   const pathname = usePathname();
-  const { toggleSidebar, sidebarCollapsed, toggleSidebarCollapsed } =
-    useUiStore();
+  const { toggleSidebar, toggleSidebarCollapsed } = useUiStore();
   const title = getPageTitle(pathname);
   const group = getPageGroup(pathname);
 
   return (
-    <header className="flex h-header-height shrink-0 items-center gap-2 border-b border-border/50 px-3">
+    <header className="flex h-header-height shrink-0 items-center gap-2 border-b border-subtle bg-transparent px-3">
       {/* Mobile hamburger */}
       <Button
         variant="ghost"
@@ -87,7 +88,7 @@ export function AppHeader() {
         onClick={toggleSidebar}
         aria-label="Toggle sidebar"
       >
-        <Menu className="size-4" />
+        <PanelLeft className="size-[18px]" />
       </Button>
 
       {/* Desktop collapse toggle */}
@@ -98,39 +99,37 @@ export function AppHeader() {
         onClick={toggleSidebarCollapsed}
         aria-label="Collapse sidebar"
       >
-        {sidebarCollapsed ? (
-          <PanelLeftOpen className="size-4" />
-        ) : (
-          <PanelLeftClose className="size-4" />
-        )}
+        <PanelLeft className="size-[18px]" />
       </Button>
 
-      {/* Breadcrumb-style page indicator */}
-      <div className="flex items-center gap-1.5 text-[12px]">
+      {/* Breadcrumb-style page context */}
+      <div className="flex items-center gap-1.5">
         {group && (
           <>
-            <span className="text-[var(--text-muted)]">{group}</span>
-            <span className="text-[var(--text-muted)]">/</span>
+            <span className="text-[11px] text-tt">{group}</span>
+            <span className="text-[11px] text-tt">/</span>
           </>
         )}
-        <span className="font-medium text-[var(--text-secondary)]">
-          {title}
-        </span>
+        <span className="text-[13px] font-medium text-tp">{title}</span>
       </div>
 
       {/* Right cluster */}
-      <div className="ml-auto flex items-center gap-2">
-        {/* BTC ticker placeholder */}
-        <span className="hidden font-mono text-[11px] tabular-nums text-[var(--text-muted)] sm:inline-flex items-center gap-1">
-          BTC
-          <span className="text-[var(--text-secondary)]">--</span>
-        </span>
+      <div className="ml-auto flex items-center gap-3">
+        {/* Market mini-strip */}
+        <div className="hidden items-center gap-3 sm:flex">
+          <span className="font-mono text-[11px] text-ts tabular-nums">
+            BTC <span className="text-ts">--</span>
+          </span>
+          <span className="font-mono text-[11px] text-ts tabular-nums">
+            ETH <span className="text-ts">--</span>
+          </span>
+        </div>
 
-        {/* Data freshness indicator */}
-        <span className="size-1.5 rounded-full bg-[var(--text-muted)]" />
+        {/* Vertical divider */}
+        <div className="hidden h-5 w-px bg-border-default sm:block" />
 
-        {/* Paper mode badge */}
-        <span className="text-[10px] font-medium uppercase tracking-wide text-warning">
+        {/* Paper badge */}
+        <span className="text-[9px] uppercase tracking-wider font-semibold text-caution bg-caution-muted px-1.5 py-0.5 rounded">
           PAPER
         </span>
 
@@ -138,20 +137,20 @@ export function AppHeader() {
         <Button
           variant="ghost"
           size="icon"
-          className="size-7"
+          className="size-8"
           aria-label="Notifications"
         >
-          <Bell className="size-4 text-[var(--text-muted)]" />
+          <Bell className="size-[18px] text-ts" />
         </Button>
 
         {/* Settings */}
         <Button
           variant="ghost"
           size="icon"
-          className="size-7"
+          className="size-8"
           aria-label="Settings"
         >
-          <Settings className="size-4 text-[var(--text-muted)]" />
+          <Settings className="size-[18px] text-ts" />
         </Button>
       </div>
     </header>

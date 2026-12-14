@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   Download,
   RefreshCw,
@@ -41,21 +41,21 @@ function MutationStatus({
 }) {
   if (isPending) {
     return (
-      <span className="inline-flex items-center gap-1 text-metadata text-muted-foreground">
+      <span className="inline-flex items-center gap-1 text-[11px] text-tm">
         <Loader2 className="size-3 animate-spin" /> Processing...
       </span>
     );
   }
   if (isSuccess) {
     return (
-      <span className="inline-flex items-center gap-1 text-metadata text-success">
+      <span className="inline-flex items-center gap-1 text-[11px] text-positive">
         <CheckCircle className="size-3" /> {successMessage ?? "Completed"}
       </span>
     );
   }
   if (isError) {
     return (
-      <span className="inline-flex items-center gap-1 text-metadata text-danger">
+      <span className="inline-flex items-center gap-1 text-[11px] text-negative">
         <AlertTriangle className="size-3" /> {error?.message ?? "Failed"}
       </span>
     );
@@ -77,15 +77,15 @@ export function DataActionsPanel() {
 
   return (
     <>
-      <div className="rounded-md border border-border bg-card p-3 space-y-2">
-        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Data Actions</span>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="rounded-lg bg-surface-1 p-4 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Data Actions</span>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {/* Backfill */}
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
-              className={cn("h-7 text-caption gap-1.5", backfill.isPending && "pointer-events-none opacity-70")}
+              className={cn("h-7 text-[13px] gap-1.5", backfill.isPending && "pointer-events-none opacity-70")}
               onClick={() => setBackfillDialogOpen(true)}
               disabled={backfill.isPending}
             >
@@ -100,7 +100,7 @@ export function DataActionsPanel() {
             <Button
               variant="outline"
               size="sm"
-              className={cn("h-7 text-caption gap-1.5", collect.isPending && "pointer-events-none opacity-70")}
+              className={cn("h-7 text-[13px] gap-1.5", collect.isPending && "pointer-events-none opacity-70")}
               onClick={() => collect.mutate()}
               disabled={collect.isPending}
             >
@@ -115,7 +115,7 @@ export function DataActionsPanel() {
             <Button
               variant="outline"
               size="sm"
-              className={cn("h-7 text-caption gap-1.5", compute.isPending && "pointer-events-none opacity-70")}
+              className={cn("h-7 text-[13px] gap-1.5", compute.isPending && "pointer-events-none opacity-70")}
               onClick={() => compute.mutate()}
               disabled={compute.isPending}
             >

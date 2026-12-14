@@ -35,17 +35,17 @@ export default function ProposalsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Strategy Proposals"
         subtitle="AI-generated experiment recommendations"
       />
 
       {/* Safety banner */}
-      <div className="rounded-sm border border-border/50 bg-muted/20 px-3 py-2">
-        <p className="text-metadata text-muted-foreground">
+      <div className="rounded-lg bg-surface-2 border border-subtle px-4 py-3">
+        <p className="text-[12px] text-tt">
           Proposals are hypotheses generated from pattern analysis. Approving a
-          proposal starts shadow testing only -- it does <strong className="text-foreground">NOT</strong>{" "}
+          proposal starts shadow testing only -- it does <strong className="text-tp">NOT</strong>{" "}
           deploy changes to the active strategy. No live trades will be affected
           until a proposal is explicitly promoted after successful testing.
         </p>
@@ -53,7 +53,7 @@ export default function ProposalsPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Select value={status} onValueChange={(v) => setStatus(v ?? "")}>
-          <SelectTrigger size="sm" className="w-32 h-7 text-caption">
+          <SelectTrigger size="sm" className="w-32 h-7 text-[13px]">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -72,7 +72,7 @@ export default function ProposalsPage() {
           onRetry={() => refetch()}
         />
       ) : isLoading ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-44 w-full" />
           ))}
@@ -84,7 +84,7 @@ export default function ProposalsPage() {
           description="Run a learning analysis to generate strategy improvement proposals."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {(data?.proposals ?? []).map((proposal) => (
             <ProposalCard key={proposal.id} proposal={proposal} />
           ))}

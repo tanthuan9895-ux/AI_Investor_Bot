@@ -2,7 +2,6 @@
 
 import { useParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/common/status-badge";
 import { ErrorState } from "@/components/common/error-state";
 import { SkeletonCard, SkeletonChart } from "@/components/common/loading-skeleton";
@@ -14,13 +13,13 @@ import { useReplayDetail } from "@/features/replay/hooks/use-replay";
 
 function LoadingSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="space-y-2">
         <Skeleton className="h-6 w-48" />
         <Skeleton className="h-4 w-72" />
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-5">
           <SkeletonChart />
           <SkeletonCard />
         </div>
@@ -47,19 +46,17 @@ export default function ReplayDetailPage() {
 
   if (isError || !data) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-5">
         <PageHeader
           title="Decision Replay"
           subtitle={`Signal ${signalUid}`}
         />
-        <Card>
-          <CardContent>
-            <ErrorState
-              message={error?.message ?? "Failed to load replay detail"}
-              onRetry={() => refetch()}
-            />
-          </CardContent>
-        </Card>
+        <div className="rounded-lg bg-surface-1 p-4">
+          <ErrorState
+            message={error?.message ?? "Failed to load replay detail"}
+            onRetry={() => refetch()}
+          />
+        </div>
       </div>
     );
   }
@@ -67,7 +64,7 @@ export default function ReplayDetailPage() {
   const { signal, feature_snapshot } = data;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Decision Replay"
         subtitle={`${signal.symbol} ${signal.direction}`}
@@ -75,16 +72,16 @@ export default function ReplayDetailPage() {
           <div className="flex items-center gap-2">
             <StatusBadge status={signal.status} />
             <StatusBadge status={data.decision.approval_status} />
-            <span className="text-xs text-muted-foreground">
+            <span className="text-[12px] text-tm font-mono">
               v{signal.strategy_version}
             </span>
           </div>
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]">
-        {/* Left column — charts + feature panel */}
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_380px]">
+        {/* Left column -- charts + feature panel */}
+        <div className="space-y-5">
           <ReplayChart
             candlesAtSignal={data.candles_at_signal_time}
             subsequentCandles={data.subsequent_price_evolution?.candles ?? []}
@@ -97,16 +94,14 @@ export default function ReplayDetailPage() {
           )}
         </div>
 
-        {/* Right column — decision timeline */}
+        {/* Right column -- decision timeline */}
         <div>
-          <Card>
-            <CardContent>
-              <h3 className="mb-4 text-sm font-semibold text-foreground">
-                Decision Timeline
-              </h3>
-              <DecisionTimeline data={data} />
-            </CardContent>
-          </Card>
+          <div className="rounded-lg bg-surface-1 p-4">
+            <h3 className="mb-4 text-[14px] font-semibold text-tp">
+              Decision Timeline
+            </h3>
+            <DecisionTimeline data={data} />
+          </div>
         </div>
       </div>
     </div>

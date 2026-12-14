@@ -5,7 +5,7 @@ import { PatternTable } from "@/features/learning/components/pattern-table";
 
 export default function PatternsPage() {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       <PageHeader
         title="Pattern Detection"
         subtitle="Trade outcomes grouped for pattern analysis"

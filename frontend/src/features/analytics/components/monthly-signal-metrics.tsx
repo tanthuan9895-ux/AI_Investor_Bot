@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   Zap,
   CheckCircle,
@@ -33,15 +33,15 @@ function MetricCell({
   color?: string;
   sub?: string;
 }) {
-  if (loading) return <Skeleton className="h-12" />;
+  if (loading) return <Skeleton className="h-14" />;
   return (
-    <div className="rounded-sm border border-border/50 px-2 py-1.5">
-      <div className="flex items-center gap-1">
-        <Icon className="size-3 text-muted-foreground" />
-        <span className="text-metadata text-muted-foreground uppercase tracking-wider">{label}</span>
+    <div className="rounded-md border border-subtle bg-surface-2/50 px-3 py-2">
+      <div className="flex items-center gap-1.5">
+        <Icon className="size-3 text-tt" />
+        <span className="text-[10px] font-medium uppercase tracking-wider text-tt">{label}</span>
       </div>
-      <p className={cn("font-data text-body-sm font-semibold mt-0.5", color)}>{value}</p>
-      {sub && <span className="text-metadata text-muted-foreground">{sub}</span>}
+      <p className={cn("font-mono text-[15px] font-semibold tabular-nums mt-1", color ?? "text-tp")}>{value}</p>
+      {sub && <span className="text-[10px] text-tm">{sub}</span>}
     </div>
   );
 }
@@ -53,17 +53,17 @@ export function MonthlySignalMetrics({ data, loading }: MonthlySignalMetricsProp
       : null;
 
   return (
-    <div className="rounded-md border border-border bg-card p-3 space-y-2">
-      <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Signal Activity</span>
-      <p className="text-metadata text-muted-foreground">
+    <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
+      <span className="text-[11px] font-medium uppercase tracking-wider text-tt">Signal Activity</span>
+      <p className="text-[11px] text-tm">
         Signals are not trades. Only executed signals count as trades.
       </p>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <MetricCell label="Generated" value={loading ? "--" : formatNumber(data?.signals_generated)} icon={Zap} loading={loading} />
-        <MetricCell label="Approved" value={loading ? "--" : formatNumber(data?.signals_approved)} icon={CheckCircle} loading={loading} color="text-success" />
-        <MetricCell label="Rejected" value={loading ? "--" : formatNumber(data?.signals_rejected)} icon={XCircle} loading={loading} color="text-danger" />
-        <MetricCell label="Watchlist" value={loading ? "--" : formatNumber(data?.signals_watchlist)} icon={Eye} loading={loading} color="text-warning" />
+        <MetricCell label="Approved" value={loading ? "--" : formatNumber(data?.signals_approved)} icon={CheckCircle} loading={loading} color="text-positive" />
+        <MetricCell label="Rejected" value={loading ? "--" : formatNumber(data?.signals_rejected)} icon={XCircle} loading={loading} color="text-negative" />
+        <MetricCell label="Watchlist" value={loading ? "--" : formatNumber(data?.signals_watchlist)} icon={Eye} loading={loading} color="text-caution" />
         <MetricCell label="Expired" value={loading ? "--" : formatNumber(data?.signals_expired)} icon={Clock} loading={loading} />
         <MetricCell
           label="Conversion"
@@ -75,7 +75,7 @@ export function MonthlySignalMetrics({ data, loading }: MonthlySignalMetricsProp
       </div>
 
       {!loading && (
-        <p className="text-metadata text-muted-foreground">
+        <p className="text-[10px] italic text-tm">
           A low conversion rate is normal when the strategy is selective.
         </p>
       )}

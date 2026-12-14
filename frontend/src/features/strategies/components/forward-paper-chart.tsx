@@ -59,16 +59,16 @@ export function ForwardPaperChart({
 
   if (isLoading) {
     return (
-      <div className="rounded-md border border-border bg-card p-3">
-        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Forward Paper Trading</span>
-        <Skeleton className="mt-2 h-56 w-full" />
+      <div className="rounded-lg bg-surface-1 p-4">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Forward Paper Trading</span>
+        <Skeleton className="mt-3 h-56 w-full" />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="rounded-md border border-border bg-card p-3">
+      <div className="rounded-lg bg-surface-1 p-4">
         <ErrorState title="Failed to load forward paper data" onRetry={() => refetch()} />
       </div>
     );
@@ -76,7 +76,7 @@ export function ForwardPaperChart({
 
   if (chartData.length === 0) {
     return (
-      <div className="rounded-md border border-border bg-card p-3">
+      <div className="rounded-lg bg-surface-1 p-4">
         <EmptyState
           icon={TrendingUp}
           title="No forward paper data"
@@ -87,32 +87,32 @@ export function ForwardPaperChart({
   }
 
   return (
-    <div className="rounded-md border border-border bg-card p-3 space-y-3">
+    <div className="rounded-lg bg-surface-1 p-4 space-y-4">
       <div className="flex items-center gap-2">
-        <TrendingUp className="size-3.5 text-muted-foreground" />
-        <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Forward Paper Trading</span>
-        <span className="text-metadata text-muted-foreground ml-auto">Live paper-trading performance</span>
+        <TrendingUp className="size-3.5 text-tm" />
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tm">Forward Paper Trading</span>
+        <span className="text-[11px] text-tm ml-auto">Live paper-trading performance</span>
       </div>
 
-      {/* Summary stats — compact */}
+      {/* Summary stats */}
       {latestSnapshot && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { label: "Days Running", value: String(latestSnapshot.days_running), icon: Calendar },
             { label: "Equity", value: formatCurrency(latestSnapshot.equity) },
             { label: "Net PnL", value: formatPnl(latestSnapshot.net_pnl) },
             { label: "Max Drawdown", value: latestSnapshot.max_drawdown_pct !== null ? formatPercent(-Math.abs(latestSnapshot.max_drawdown_pct)) : "--" },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-sm border border-border/50 px-2 py-1.5">
-              <span className="text-metadata text-muted-foreground">{stat.label}</span>
-              <p className="font-data text-caption font-semibold">{stat.value}</p>
+            <div key={stat.label} className="rounded-md border border-subtle px-3 py-2">
+              <span className="text-[11px] text-tm">{stat.label}</span>
+              <p className="font-mono text-[13px] font-semibold text-tp">{stat.value}</p>
             </div>
           ))}
         </div>
       )}
 
-      {/* Chart — dark bg */}
-      <div className="rounded-sm bg-background/50 p-2">
+      {/* Chart */}
+      <div className="rounded-md bg-surface-ground p-2">
         <ResponsiveContainer width="100%" height={260}>
           <LineChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(30, 41, 59, 0.4)" />
@@ -137,9 +137,9 @@ export function ForwardPaperChart({
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: "var(--card, #0F1629)",
+                backgroundColor: "var(--surface-1, #0F1629)",
                 border: "1px solid var(--border, rgba(30,41,59,0.5))",
-                borderRadius: "4px",
+                borderRadius: "8px",
                 fontSize: "11px",
               }}
               formatter={(value, name) => {
@@ -161,12 +161,12 @@ export function ForwardPaperChart({
       {/* Regime coverage */}
       {allRegimes.length > 0 && (
         <div className="flex items-start gap-2">
-          <Layers className="size-3.5 text-muted-foreground shrink-0 mt-0.5" />
+          <Layers className="size-3.5 text-tm shrink-0 mt-0.5" />
           <div>
-            <span className="text-metadata font-medium text-muted-foreground">Regimes ({allRegimes.length})</span>
-            <div className="flex flex-wrap gap-1 mt-0.5">
+            <span className="text-[11px] font-medium text-tm">Regimes ({allRegimes.length})</span>
+            <div className="flex flex-wrap gap-1 mt-1">
               {allRegimes.map((regime) => (
-                <span key={regime} className="font-data text-metadata text-muted-foreground bg-muted/30 px-1.5 py-0.5 rounded-sm">
+                <span key={regime} className="font-mono text-[11px] text-tt bg-surface-2 px-1.5 py-0.5 rounded-md">
                   {regime}
                 </span>
               ))}
@@ -176,8 +176,8 @@ export function ForwardPaperChart({
       )}
 
       {latestSnapshot?.current_regime && (
-        <p className="text-metadata text-muted-foreground">
-          Current regime: <span className="font-medium text-foreground">{latestSnapshot.current_regime}</span>
+        <p className="text-[11px] text-tm">
+          Current regime: <span className="font-medium text-tp">{latestSnapshot.current_regime}</span>
         </p>
       )}
     </div>

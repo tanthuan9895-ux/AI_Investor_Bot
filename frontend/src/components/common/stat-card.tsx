@@ -1,9 +1,7 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { TrendingUp, TrendingDown, type LucideIcon } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 
 interface StatCardProps {
   title: string;
@@ -16,25 +14,18 @@ interface StatCardProps {
   className?: string;
 }
 
-const variantBorder: Record<string, string> = {
-  default: "border-l-primary/20",
-  success: "border-l-success/30",
-  danger: "border-l-danger/30",
-  warning: "border-l-warning/30",
+const variantAccent: Record<string, string> = {
+  default: "border-l-primary",
+  success: "border-l-positive",
+  danger: "border-l-negative",
+  warning: "border-l-caution",
 };
 
-const variantValueStyles: Record<string, string> = {
-  default: "text-foreground",
-  success: "text-success",
-  danger: "text-danger",
-  warning: "text-warning",
-};
-
-const variantIconStyles: Record<string, string> = {
-  default: "text-[var(--text-muted)]",
-  success: "text-success/70",
-  danger: "text-danger/70",
-  warning: "text-warning/70",
+const variantIcon: Record<string, string> = {
+  default: "text-primary",
+  success: "text-positive",
+  danger: "text-negative",
+  warning: "text-caution",
 };
 
 export function StatCard({
@@ -50,69 +41,82 @@ export function StatCard({
   const isEmpty = value === undefined || value === null || value === "--";
 
   return (
-    <Card
+    <div
       className={cn(
-        "border-l-2 card-interactive",
-        variantBorder[variant],
+        "bg-surface-1 border border-subtle rounded-lg border-l-2 p-4",
+        "transition-shadow duration-150 hover:shadow-sm",
+        variantAccent[variant],
         className
       )}
     >
-      <CardContent className="flex flex-col gap-1 p-3">
-        {/* Header row: label + icon */}
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-            {title}
-          </span>
-          {Icon && (
-            <Icon className={cn("size-3.5", variantIconStyles[variant])} />
-          )}
-        </div>
-
-        {/* Value */}
-        {loading ? (
-          <Skeleton className="h-6 w-20" />
-        ) : (
-          <span
-            className={cn(
-              "font-mono text-fin-value tabular-nums tracking-tight",
-              isEmpty ? "text-muted-foreground" : variantValueStyles[variant]
-            )}
-          >
-            {isEmpty ? "--" : value}
-          </span>
+      {/* Header row: label + icon */}
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-tt">
+          {title}
+        </span>
+        {Icon && (
+          <Icon className={cn("size-4", variantIcon[variant])} />
         )}
+      </div>
 
-        {/* Footer row: trend + subtitle */}
-        <div className="flex items-center justify-between gap-1.5 min-h-[16px]">
-          {loading ? (
-            <Skeleton className="h-3 w-16" />
-          ) : (
-            <>
-              {trend && (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-0.5 font-mono text-[10px] font-medium tabular-nums",
-                    trend.value >= 0 ? "text-success" : "text-danger"
-                  )}
-                >
-                  {trend.value >= 0 ? (
-                    <TrendingUp className="size-2.5" />
-                  ) : (
-                    <TrendingDown className="size-2.5" />
-                  )}
-                  {trend.value >= 0 ? "+" : ""}
-                  {trend.value}% {trend.label}
-                </span>
-              )}
-              {subtitle && (
-                <span className="text-[10px] text-[var(--text-muted)] truncate">
-                  {subtitle}
-                </span>
-              )}
-            </>
-          )}
+      {/* Value */}
+      {loading ? (
+        <div className="mt-1.5">
+          <div
+            className={cn(
+              "h-7 w-24 rounded-sm bg-surface-2/50",
+              "bg-[length:200%_100%] animate-shimmer",
+              "bg-gradient-to-r from-surface-2/50 via-surface-3/50 to-surface-2/50"
+            )}
+          />
         </div>
-      </CardContent>
-    </Card>
+      ) : (
+        <span
+          className={cn(
+            "block mt-1.5 text-[22px] font-mono font-semibold tabular-nums tracking-tight",
+            isEmpty ? "text-tm" : "text-tp"
+          )}
+        >
+          {isEmpty ? "--" : value}
+        </span>
+      )}
+
+      {/* Footer row: trend + subtitle */}
+      <div className="flex items-center justify-between gap-1.5 mt-1.5 min-h-[16px]">
+        {loading ? (
+          <div
+            className={cn(
+              "h-3 w-16 rounded-sm bg-surface-2/50",
+              "bg-[length:200%_100%] animate-shimmer",
+              "bg-gradient-to-r from-surface-2/50 via-surface-3/50 to-surface-2/50"
+            )}
+          />
+        ) : (
+          <>
+            {trend && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-0.5 font-mono text-[11px] font-medium tabular-nums",
+                  trend.value >= 0 ? "text-positive" : "text-negative"
+                )}
+              >
+                {trend.value >= 0 ? (
+                  <TrendingUp className="size-3" />
+                ) : (
+                  <TrendingDown className="size-3" />
+                )}
+                {trend.value >= 0 ? "+" : ""}
+                {trend.value}% {trend.label}
+              </span>
+            )}
+            {subtitle && (
+              <span className="text-[11px] text-tt truncate">
+                {subtitle}
+              </span>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   );
 }

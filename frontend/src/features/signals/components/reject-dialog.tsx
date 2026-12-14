@@ -73,22 +73,22 @@ export function RejectDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-sm gap-3">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-body-sm font-medium">
+          <DialogTitle className="text-body-sm font-medium text-tp">
             Reject Signal
           </DialogTitle>
-          <DialogDescription className="text-caption text-muted-foreground">
+          <DialogDescription className="text-caption text-ts">
             Reject {signal.symbol} {signal.direction} signal. Provide a reason
             for rejection.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <label
               htmlFor="reject-reason"
-              className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+              className="text-[11px] font-medium uppercase tracking-wide text-tt"
             >
-              Reason <span className="text-danger">*</span>
+              Reason <span className="text-negative">*</span>
             </label>
             <textarea
               id="reject-reason"
@@ -99,15 +99,15 @@ export function RejectDialog({
               }}
               placeholder="Why is this signal being rejected?"
               rows={2}
-              className="w-full rounded border border-input bg-transparent px-2 py-1.5 font-mono text-caption outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50"
+              className="w-full rounded-md border border-subtle bg-surface-1 px-3 py-2 font-mono text-[13px] text-tp outline-none placeholder:text-tm focus-visible:border-border-focus focus-visible:ring-1 focus-visible:ring-primary/50"
             />
             {validationError && (
-              <p className="text-[10px] text-danger">{validationError}</p>
+              <p className="text-[11px] text-negative">{validationError}</p>
             )}
           </div>
 
           {rejectMutation.isError && (
-            <p className="text-[10px] text-danger">
+            <p className="text-[11px] text-negative">
               {rejectMutation.error?.message ?? "Failed to reject signal"}
             </p>
           )}

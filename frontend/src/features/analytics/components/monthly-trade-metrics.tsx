@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import {
   TrendingUp,
   TrendingDown,
@@ -52,41 +52,41 @@ function MetricCell({
   color?: string;
   sub?: string;
 }) {
-  if (loading) return <Skeleton className="h-12" />;
+  if (loading) return <Skeleton className="h-14" />;
   return (
-    <div className="rounded-sm border border-border/50 px-2 py-1.5">
-      <div className="flex items-center gap-1">
-        <Icon className="size-3 text-muted-foreground" />
-        <span className="text-metadata text-muted-foreground uppercase tracking-wider">{label}</span>
+    <div className="rounded-md border border-subtle bg-surface-2/50 px-3 py-2">
+      <div className="flex items-center gap-1.5">
+        <Icon className="size-3 text-tt" />
+        <span className="text-[10px] font-medium uppercase tracking-wider text-tt">{label}</span>
       </div>
-      <p className={cn("font-data text-body-sm font-semibold mt-0.5", color)}>{value}</p>
-      {sub && <span className="text-metadata text-muted-foreground">{sub}</span>}
+      <p className={cn("font-mono text-[15px] font-semibold tabular-nums mt-1", color ?? "text-tp")}>{value}</p>
+      {sub && <span className="text-[10px] text-tm">{sub}</span>}
     </div>
   );
 }
 
 export function MonthlyTradeMetrics({ data, loading }: MonthlyTradeMetricsProps) {
   const hasClosed = data ? data.trades_closed > 0 : false;
-  const pnlColor = data && data.net_pnl > 0 ? "text-success" : data && data.net_pnl < 0 ? "text-danger" : "";
+  const pnlColor = data && data.net_pnl > 0 ? "text-positive" : data && data.net_pnl < 0 ? "text-negative" : undefined;
 
   return (
-    <div className="rounded-md border border-border bg-card p-3 space-y-2">
-      <span className="text-metadata font-medium uppercase tracking-wider text-muted-foreground">Trade Performance</span>
-      <p className="text-metadata text-muted-foreground">
+    <div className="rounded-lg border border-subtle bg-surface-1 p-5 space-y-3">
+      <span className="text-[11px] font-medium uppercase tracking-wider text-tt">Trade Performance</span>
+      <p className="text-[11px] text-tm">
         Actual executed trades. All PnL values net of fees.
       </p>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <MetricCell label="Opened" value={loading ? "--" : formatNumber(data?.trades_opened)} icon={ArrowLeftRight} loading={loading} />
         <MetricCell label="Closed" value={loading ? "--" : formatNumber(data?.trades_closed)} icon={Target} loading={loading} />
-        <MetricCell label="Wins" value={loading ? "--" : formatNumber(data?.winning_trades)} icon={TrendingUp} loading={loading} color="text-success" />
-        <MetricCell label="Losses" value={loading ? "--" : formatNumber(data?.losing_trades)} icon={TrendingDown} loading={loading} color="text-danger" />
+        <MetricCell label="Wins" value={loading ? "--" : formatNumber(data?.winning_trades)} icon={TrendingUp} loading={loading} color="text-positive" />
+        <MetricCell label="Losses" value={loading ? "--" : formatNumber(data?.losing_trades)} icon={TrendingDown} loading={loading} color="text-negative" />
         <MetricCell
           label="Win Rate"
           value={loading ? "--" : hasClosed ? formatPercent(data?.win_rate) : "--"}
           icon={BarChart3}
           loading={loading}
-          color={hasClosed && data?.win_rate != null ? (data.win_rate >= 50 ? "text-success" : "text-danger") : undefined}
+          color={hasClosed && data?.win_rate != null ? (data.win_rate >= 50 ? "text-positive" : "text-negative") : undefined}
           sub={hasClosed ? undefined : "No closed trades"}
         />
         <MetricCell label="Net PnL" value={loading ? "--" : formatPnl(data?.net_pnl)} icon={DollarSign} loading={loading} color={pnlColor} sub="After fees" />
@@ -98,7 +98,7 @@ export function MonthlyTradeMetrics({ data, loading }: MonthlyTradeMetricsProps)
           value={loading ? "--" : hasClosed ? formatPercent(data?.max_drawdown_pct) : "--"}
           icon={TrendingDown}
           loading={loading}
-          color={hasClosed && data?.max_drawdown_pct != null ? "text-danger" : undefined}
+          color={hasClosed && data?.max_drawdown_pct != null ? "text-negative" : undefined}
         />
         <MetricCell label="Avg Hold" value={loading ? "--" : hasClosed ? formatHours(data?.avg_hold_duration_hours) : "--"} icon={Clock} loading={loading} />
         <MetricCell label="Avg Risk" value={loading ? "--" : hasClosed ? formatCurrency(data?.avg_risk_per_trade) : "--"} icon={Shield} loading={loading} />
@@ -106,9 +106,9 @@ export function MonthlyTradeMetrics({ data, loading }: MonthlyTradeMetricsProps)
 
       {/* Open positions */}
       {!loading && data && data.open_positions > 0 && (
-        <div className="flex items-center gap-2 rounded-sm bg-primary/10 px-2 py-1.5">
-          <div className="size-1.5 rounded-full bg-primary animate-pulse" />
-          <span className="text-caption text-primary font-medium">
+        <div className="flex items-center gap-2 rounded-md bg-primary-muted px-3 py-2">
+          <div className="size-1.5 rounded-full bg-primary animate-pulse-soft" />
+          <span className="text-[13px] text-primary font-medium">
             {data.open_positions} position{data.open_positions !== 1 ? "s" : ""} currently open
           </span>
         </div>
