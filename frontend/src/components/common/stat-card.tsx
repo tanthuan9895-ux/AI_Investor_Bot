@@ -20,7 +20,6 @@ export function StatCard({
   subtitle,
   trend,
   icon: Icon,
-  variant = "default",
   loading = false,
   className,
 }: StatCardProps) {

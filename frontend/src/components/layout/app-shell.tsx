@@ -2,11 +2,9 @@
 
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
-import { useUiStore } from "@/stores/ui-store";
 import { cn } from "@/lib/utils";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { sidebarCollapsed } = useUiStore();
 
   return (
     <div className="flex h-screen overflow-hidden bg-[var(--bg-deepest)]">

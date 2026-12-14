@@ -1,11 +1,9 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { PanelLeft, Bell, Settings, Search, User } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
-/* ── Route -> title map ── */
+/* ── Route -> title map (for future breadcrumb / page-title display) ── */
 
 const pathnameToTitle: Record<string, string> = {
   "/": "Dashboard",
@@ -59,23 +57,20 @@ const pathnameToGroup: Record<string, string> = {
   "/system/settings": "System",
 };
 
-function getPageTitle(pathname: string): string {
+export function getPageTitle(pathname: string): string {
   if (pathnameToTitle[pathname]) return pathnameToTitle[pathname];
   if (pathname.startsWith("/market/")) return "Market Detail";
   return "AI Investor Bot";
 }
 
-function getPageGroup(pathname: string): string | null {
+export function getPageGroup(pathname: string): string | null {
   if (pathnameToGroup[pathname]) return pathnameToGroup[pathname];
   if (pathname.startsWith("/market/")) return "Markets";
   return null;
 }
 
 export function AppHeader() {
-  const pathname = usePathname();
   const { toggleSidebar, toggleSidebarCollapsed } = useUiStore();
-  const title = getPageTitle(pathname);
-  const group = getPageGroup(pathname);
 
   return (
     <header className="glass-panel-strong flex h-[56px] shrink-0 items-center gap-3 border-b border-[var(--glass-border)] px-4 !rounded-none">

@@ -6,14 +6,11 @@ import {
   TrendingUp,
   TrendingDown,
   Target,
-  BarChart3,
-  Activity,
 } from "lucide-react";
 import {
   formatCurrency,
   formatPnl,
   formatPercent,
-  formatNumber,
 } from "@/lib/formatters";
 import type { DashboardData } from "@/types";
 
@@ -167,11 +164,6 @@ function KpiCard({
 export function KpiRow({ data, loading }: KpiRowProps) {
   const pnlPositive = data ? data.realized_pnl >= 0 : true;
   const winRate = data?.win_rate ?? 0;
-
-  const profitFactor =
-    data && data.total_trades > 0 && data.loss_count > 0 && data.win_count > 0
-      ? null
-      : null;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
