@@ -122,22 +122,28 @@ def compute_indicators(symbol: str, timeframe: str) -> dict:
         df = df.replace([np.inf, -np.inf], np.nan)
 
         # Build rows for upsert
+        def to_float(val, decimals=8):
+            """Convert numpy float to Python float for PostgreSQL compatibility."""
+            if pd.isna(val):
+                return None
+            return float(round(float(val), decimals))
+
         rows = []
         for open_time, row in df.iterrows():
             rows.append({
                 "symbol": symbol,
                 "timeframe": timeframe,
                 "open_time": open_time,
-                "ema_20": None if pd.isna(row["ema_20"]) else round(row["ema_20"], 8),
-                "ema_50": None if pd.isna(row["ema_50"]) else round(row["ema_50"], 8),
-                "ema_200": None if pd.isna(row["ema_200"]) else round(row["ema_200"], 8),
-                "rsi_14": None if pd.isna(row["rsi_14"]) else round(row["rsi_14"], 4),
-                "macd_line": None if pd.isna(row["macd_line"]) else round(row["macd_line"], 8),
-                "macd_signal": None if pd.isna(row["macd_signal"]) else round(row["macd_signal"], 8),
-                "macd_histogram": None if pd.isna(row["macd_histogram"]) else round(row["macd_histogram"], 8),
-                "atr_14": None if pd.isna(row["atr_14"]) else round(row["atr_14"], 8),
-                "atr_percent": None if pd.isna(row["atr_percent"]) else round(row["atr_percent"], 4),
-                "volume_ratio": None if pd.isna(row["volume_ratio"]) else round(row["volume_ratio"], 4),
+                "ema_20": to_float(row["ema_20"]),
+                "ema_50": to_float(row["ema_50"]),
+                "ema_200": to_float(row["ema_200"]),
+                "rsi_14": to_float(row["rsi_14"], 4),
+                "macd_line": to_float(row["macd_line"]),
+                "macd_signal": to_float(row["macd_signal"]),
+                "macd_histogram": to_float(row["macd_histogram"]),
+                "atr_14": to_float(row["atr_14"]),
+                "atr_percent": to_float(row["atr_percent"], 4),
+                "volume_ratio": to_float(row["volume_ratio"], 4),
             })
 
         # Batch upsert
