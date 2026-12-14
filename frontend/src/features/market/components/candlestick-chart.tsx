@@ -44,6 +44,9 @@ export function CandlestickChart({
     if (!containerRef.current) return;
 
     const chart = createChart(containerRef.current, {
+      width: containerRef.current.clientWidth,
+      height: containerRef.current.clientHeight || 420,
+      autoSize: true,
       layout: {
         background: { color: "#080B18" },
         textColor: "rgba(116, 125, 154, 0.7)",
@@ -99,19 +102,7 @@ export function CandlestickChart({
     candleSeriesRef.current = candleSeries;
     volumeSeriesRef.current = volumeSeries;
 
-    const handleResize = () => {
-      if (containerRef.current) {
-        chart.applyOptions({
-          width: containerRef.current.clientWidth,
-        });
-      }
-    };
-
-    const resizeObserver = new ResizeObserver(handleResize);
-    resizeObserver.observe(containerRef.current);
-
     return () => {
-      resizeObserver.disconnect();
       chart.remove();
       chartRef.current = null;
       candleSeriesRef.current = null;
@@ -186,7 +177,8 @@ export function CandlestickChart({
       {/* Chart container */}
       <div
         ref={containerRef}
-        style={{ width: "100%", height: 450 }}
+        className="w-full"
+        style={{ height: "420px", minHeight: "420px" }}
       />
     </div>
   );
