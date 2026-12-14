@@ -1,16 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import {
-  createChart,
-  CandlestickSeries,
-  HistogramSeries,
-  type IChartApi,
-  type ISeriesApi,
-  type CandlestickData,
-  type HistogramData,
-  type Time,
-} from "lightweight-charts";
+import { useEffect, useRef, useCallback } from "react";
+import { createChart, CandlestickSeries, HistogramSeries } from "lightweight-charts";
+import type { IChartApi, CandlestickData, HistogramData, Time } from "lightweight-charts";
 import { cn } from "@/lib/utils";
 import { SkeletonChart } from "@/components/common/loading-skeleton";
 import { EmptyState } from "@/components/common/empty-state";
@@ -24,7 +16,7 @@ interface CandlestickChartProps {
   className?: string;
 }
 
-function toUTCTimestamp(isoString: string): Time {
+function toChartTime(isoString: string): Time {
   return Math.floor(new Date(isoString).getTime() / 1000) as Time;
 }
 
@@ -36,16 +28,21 @@ export function CandlestickChart({
 }: CandlestickChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
-  const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
-  const volumeSeriesRef = useRef<ISeriesApi<"Histogram"> | null>(null);
 
-  // Create chart once
+  // Single effect: create chart + set data whenever candles change
   useEffect(() => {
-    if (!containerRef.current) return;
+    const container = containerRef.current;
+    if (!container || !candles || candles.length === 0) return;
 
-    const chart = createChart(containerRef.current, {
-      width: containerRef.current.clientWidth,
-      height: containerRef.current.clientHeight || 420,
+    // Remove previous chart if it exists
+    if (chartRef.current) {
+      chartRef.current.remove();
+      chartRef.current = null;
+    }
+
+    const chart = createChart(container, {
+      width: container.clientWidth,
+      height: 420,
       autoSize: true,
       layout: {
         background: { color: "#080B18" },
@@ -80,6 +77,14 @@ export function CandlestickChart({
       },
     });
 
+    chartRef.current = chart;
+
+    // Sort candles by time ascending (required by lightweight-charts)
+    const sorted = [...candles].sort(
+      (a, b) => new Date(a.open_time).getTime() - new Date(b.open_time).getTime()
+    );
+
+    // Add candlestick series with data
     const candleSeries = chart.addSeries(CandlestickSeries, {
       upColor: "#35D49A",
       downColor: "#FF647C",
@@ -89,6 +94,17 @@ export function CandlestickChart({
       wickDownColor: "#FF647C",
     });
 
+    const candleData: CandlestickData[] = sorted.map((c) => ({
+      time: toChartTime(c.open_time),
+      open: c.open,
+      high: c.high,
+      low: c.low,
+      close: c.close,
+    }));
+
+    candleSeries.setData(candleData);
+
+    // Add volume series with data
     const volumeSeries = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
       priceScaleId: "volume",
@@ -98,33 +114,8 @@ export function CandlestickChart({
       scaleMargins: { top: 0.85, bottom: 0 },
     });
 
-    chartRef.current = chart;
-    candleSeriesRef.current = candleSeries;
-    volumeSeriesRef.current = volumeSeries;
-
-    return () => {
-      chart.remove();
-      chartRef.current = null;
-      candleSeriesRef.current = null;
-      volumeSeriesRef.current = null;
-    };
-  }, []);
-
-  // Update data
-  useEffect(() => {
-    if (!candleSeriesRef.current || !volumeSeriesRef.current || !candles)
-      return;
-
-    const candleData: CandlestickData[] = candles.map((c) => ({
-      time: toUTCTimestamp(c.open_time),
-      open: c.open,
-      high: c.high,
-      low: c.low,
-      close: c.close,
-    }));
-
-    const volumeData: HistogramData[] = candles.map((c) => ({
-      time: toUTCTimestamp(c.open_time),
+    const volumeData: HistogramData[] = sorted.map((c) => ({
+      time: toChartTime(c.open_time),
       value: c.volume,
       color:
         c.close >= c.open
@@ -132,9 +123,16 @@ export function CandlestickChart({
           : "rgba(255, 100, 124, 0.18)",
     }));
 
-    candleSeriesRef.current.setData(candleData);
-    volumeSeriesRef.current.setData(volumeData);
-    chartRef.current?.timeScale().fitContent();
+    volumeSeries.setData(volumeData);
+
+    // Fit content to show all candles
+    chart.timeScale().fitContent();
+
+    // Cleanup
+    return () => {
+      chart.remove();
+      chartRef.current = null;
+    };
   }, [candles]);
 
   if (isLoading) {
@@ -143,9 +141,7 @@ export function CandlestickChart({
 
   if (!candles || candles.length === 0) {
     return (
-      <div
-        className={cn("glass-panel p-5", className)}
-      >
+      <div className={cn("glass-panel p-5", className)}>
         <EmptyState
           icon={BarChart3}
           title="No candle data"
@@ -156,13 +152,8 @@ export function CandlestickChart({
   }
 
   return (
-    <div
-      className={cn(
-        "glass-panel overflow-hidden",
-        className
-      )}
-    >
-      {/* Header bar */}
+    <div className={cn("glass-panel overflow-hidden", className)}>
+      {/* Header */}
       <div className="flex items-center justify-between px-5 pt-4 pb-3">
         <div className="flex items-center gap-3">
           <span className="text-body-sm font-semibold text-[var(--text-primary)]">
@@ -174,11 +165,11 @@ export function CandlestickChart({
         </div>
       </div>
 
-      {/* Chart container */}
+      {/* Chart */}
       <div
         ref={containerRef}
         className="w-full"
-        style={{ height: "420px", minHeight: "420px" }}
+        style={{ height: 420 }}
       />
     </div>
   );
