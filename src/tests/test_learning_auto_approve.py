@@ -12,6 +12,7 @@ from sqlalchemy.pool import StaticPool
 
 import app.learning.learning_engine as le
 from app.database.models import LearningInsight, LearningRun, StrategyProposal
+from app.learning.performance_analyzer import _calc_metrics
 
 TABLES = [m.__table__ for m in (StrategyProposal, LearningInsight, LearningRun)]
 
@@ -148,6 +149,18 @@ def test_closed_proposal_can_be_raised_again(db, status):
 
     add_insight(db, "VOLUME", 0.5, run_id=2)
     assert len(generate(db, run_id=2)) == 1
+
+
+def test_daily_run_completes_with_no_closed_trades(monkeypatch):
+    monkeypatch.setattr(le, "process_all_pending_outcomes", lambda: None)
+    monkeypatch.setattr(
+        le, "analyze_performance", lambda _population: {"overall": _calc_metrics([])}
+    )
+    monkeypatch.setattr(le, "detect_patterns", lambda *_: [])
+
+    result = le.run_daily_learning()
+    assert result["status"] == "COMPLETED", result
+    assert result["proposals"] == 0
 
 
 def test_daily_run_reports_auto_and_pending(db, monkeypatch):
