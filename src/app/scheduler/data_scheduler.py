@@ -218,10 +218,11 @@ def start_scheduler():
         replace_existing=True,
     )
 
-    # Monthly learning — 1st of month 03:00 Asia/Ho_Chi_Minh (20:00 UTC prev day)
+    # Monthly learning — 1st of month 03:00 Asia/Ho_Chi_Minh.
+    # Uses the local timezone: in UTC this falls on the last day of the previous month.
     scheduler.add_job(
         run_monthly_learning,
-        trigger=CronTrigger(day=1, hour=20, minute=0, timezone="UTC"),
+        trigger=CronTrigger(day=1, hour=3, minute=0, timezone="Asia/Ho_Chi_Minh"),
         id="monthly_learning",
         name="Monthly strategy review",
         replace_existing=True,
