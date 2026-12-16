@@ -55,6 +55,7 @@ const DEFAULT_STYLE = {
 };
 
 export function StatusBadge({ status, size = "md", className }: StatusBadgeProps) {
+  if (!status) return null;
   const normalized = status.toUpperCase().replace(/\s+/g, "_");
   const style = STATUS_MAP[normalized] ?? DEFAULT_STYLE;
 
