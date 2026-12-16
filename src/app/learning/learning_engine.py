@@ -11,7 +11,11 @@ Flow:
 The engine CANNOT:
 - Modify the active strategy
 - Execute orders
-- Auto-approve proposals
+
+Auto-approve moves a proposal to TESTING (same as a manual approval) and is
+allowed ONLY for THRESHOLD/FILTER proposals when:
+- 50+ closed trades, 30+ pattern sample, 55%+ win rate, positive expectancy
+- Proposal does not contain risk-increase keywords
 """
 
 from datetime import datetime, timezone
@@ -33,6 +37,21 @@ from app.learning.performance_analyzer import analyze_performance, compare_popul
 logger = structlog.get_logger()
 
 MIN_TRADES_FOR_PROPOSAL = 20  # Don't propose changes with fewer trades
+
+# ── Auto-approve thresholds ──────────────────────────────
+AUTO_APPROVE_MIN_TRADES = 50          # Overall closed trades required
+AUTO_APPROVE_MIN_PATTERN_SAMPLE = 30  # Pattern-specific sample size required
+AUTO_APPROVE_MIN_WIN_RATE = 55.0      # Overall win rate must be positive
+AUTO_APPROVE_MIN_EXPECTANCY = 0.0     # Must have positive R expectancy overall
+AUTO_APPROVE_SAFE_CHANGE_TYPES = {"THRESHOLD", "FILTER"}  # Only minor tweaks
+# Keywords that signal the proposal INCREASES risk — never auto-approve these
+_RISK_INCREASE_KEYWORDS = [
+    "increase position", "larger position", "add coin", "new symbol",
+    "looser stop", "wider stop", "lower stop", "remove filter",
+    "increase risk", "raise risk",
+]
+# A proposal in one of these states blocks new proposals with the same title
+_OPEN_PROPOSAL_STATUSES = ("PENDING", "APPROVED", "TESTING")
 
 
 def run_daily_learning() -> dict:
@@ -132,10 +151,56 @@ def _run_learning(run_type: str) -> dict:
         db.close()
 
 
+def _can_auto_approve(proposal: StrategyProposal, overall: dict) -> tuple[bool, str]:
+    """
+    Decide whether a proposal qualifies for automatic approval.
+    Returns (can_approve, reason_string).
+
+    Rules (ALL must pass):
+    1. Total closed trades >= AUTO_APPROVE_MIN_TRADES
+    2. Pattern sample size >= AUTO_APPROVE_MIN_PATTERN_SAMPLE
+    3. change_type must be THRESHOLD or FILTER (not position/risk changes)
+    4. Overall win_rate >= AUTO_APPROVE_MIN_WIN_RATE
+    5. Overall expectancy_r > AUTO_APPROVE_MIN_EXPECTANCY
+    6. proposed_change must not contain risk-increase keywords
+    """
+    total_trades = overall.get("total_trades", 0)
+    if total_trades < AUTO_APPROVE_MIN_TRADES:
+        return False, f"Need {AUTO_APPROVE_MIN_TRADES} closed trades, have {total_trades}"
+
+    if proposal.sample_size < AUTO_APPROVE_MIN_PATTERN_SAMPLE:
+        return False, f"Pattern sample {proposal.sample_size} < {AUTO_APPROVE_MIN_PATTERN_SAMPLE} required"
+
+    if proposal.change_type not in AUTO_APPROVE_SAFE_CHANGE_TYPES:
+        return False, f"change_type '{proposal.change_type}' requires manual review"
+
+    win_rate = overall.get("win_rate", 0)
+    if win_rate < AUTO_APPROVE_MIN_WIN_RATE:
+        return False, f"Win rate {win_rate}% below {AUTO_APPROVE_MIN_WIN_RATE}% threshold"
+
+    expectancy = overall.get("expectancy_r", 0)
+    if expectancy <= AUTO_APPROVE_MIN_EXPECTANCY:
+        return False, f"Expectancy {expectancy}R is not positive"
+
+    proposed_lower = (proposal.proposed_change or "").lower()
+    for kw in _RISK_INCREASE_KEYWORDS:
+        if kw in proposed_lower:
+            return False, f"Proposal contains risk-increase keyword: '{kw}'"
+
+    reason = (
+        f"Auto-approved: {total_trades} trades, {win_rate}% WR, "
+        f"{expectancy}R expectancy, sample={proposal.sample_size}, "
+        f"type={proposal.change_type}"
+    )
+    return True, reason
+
+
 def _generate_proposals(db: Session, run_id: int, perf: dict) -> list[StrategyProposal]:
     """
     Generate strategy experiment proposals based on evidence.
-    Proposals CANNOT modify the active strategy — user must approve.
+    Proposals CANNOT modify the active strategy. Low-risk ones may be
+    auto-approved for testing (see _can_auto_approve); the rest need user approval.
+    Skips a proposal if one with the same title is still open.
     """
     proposals = []
     overall = perf["overall"]
@@ -146,6 +211,8 @@ def _generate_proposals(db: Session, run_id: int, perf: dict) -> list[StrategyPr
     for insight in insights:
         if insight.sample_size < MIN_TRADES_FOR_PROPOSAL:
             continue
+
+        proposal = None
 
         if insight.category == "VOLUME" and insight.metric_value and insight.metric_value > 0.3:
             proposal = StrategyProposal(
@@ -161,10 +228,8 @@ def _generate_proposals(db: Session, run_id: int, perf: dict) -> list[StrategyPr
                 supporting_insights=str(insight.id),
                 sample_size=insight.sample_size,
             )
-            db.add(proposal)
-            proposals.append(proposal)
 
-        if insight.category == "ENTRY_QUALITY" and insight.metric_value and insight.metric_value > 0.2:
+        elif insight.category == "ENTRY_QUALITY" and insight.metric_value and insight.metric_value > 0.2:
             proposal = StrategyProposal(
                 run_id=run_id,
                 title="Raise minimum signal score threshold",
@@ -178,10 +243,8 @@ def _generate_proposals(db: Session, run_id: int, perf: dict) -> list[StrategyPr
                 supporting_insights=str(insight.id),
                 sample_size=insight.sample_size,
             )
-            db.add(proposal)
-            proposals.append(proposal)
 
-        if insight.category == "REGIME" and insight.metric_value and insight.metric_value < -0.2:
+        elif insight.category == "REGIME" and insight.metric_value and insight.metric_value < -0.2:
             proposal = StrategyProposal(
                 run_id=run_id,
                 title=f"Reduce exposure in {insight.market_regime}",
@@ -195,7 +258,48 @@ def _generate_proposals(db: Session, run_id: int, perf: dict) -> list[StrategyPr
                 supporting_insights=str(insight.id),
                 sample_size=insight.sample_size,
             )
+
+        if proposal is not None:
+            existing = (
+                db.query(StrategyProposal)
+                .filter(
+                    StrategyProposal.title == proposal.title,
+                    StrategyProposal.status.in_(_OPEN_PROPOSAL_STATUSES),
+                )
+                .first()
+            )
+            if existing:
+                logger.info(
+                    "Duplicate proposal skipped",
+                    existing_id=existing.id,
+                    title=proposal.title,
+                    status=existing.status,
+                )
+                continue
+
             db.add(proposal)
+            db.flush()  # get proposal.id before auto-approve check
+
+            can_approve, reason = _can_auto_approve(proposal, overall)
+            if can_approve:
+                proposal.status = "TESTING"
+                proposal.reviewed_by = "AUTO"
+                proposal.review_note = reason
+                proposal.reviewed_at = datetime.now(timezone.utc)
+                logger.info(
+                    "Proposal auto-approved",
+                    proposal_id=proposal.id,
+                    title=proposal.title,
+                    reason=reason,
+                )
+            else:
+                logger.info(
+                    "Proposal requires manual review",
+                    proposal_id=proposal.id,
+                    title=proposal.title,
+                    reason=reason,
+                )
+
             proposals.append(proposal)
 
     return proposals
@@ -250,16 +354,24 @@ def _build_report(
 
     # Proposals
     if proposals:
-        lines.append(f"STRATEGY PROPOSALS: {len(proposals)} (require user approval)")
-        for p in proposals[:3]:
-            lines.append(f"  - {p.title if hasattr(p, 'title') else p}")
+        auto = [p for p in proposals if getattr(p, "reviewed_by", None) == "AUTO"]
+        pending = [p for p in proposals if hasattr(p, "status") and p.status == "PENDING"]
+        lines.append(f"STRATEGY PROPOSALS: {len(proposals)} total")
+        if auto:
+            lines.append(f"  Auto-approved ({len(auto)}):")
+            for p in auto[:3]:
+                lines.append(f"    ✓ {p.title if hasattr(p, 'title') else p}")
+        if pending:
+            lines.append(f"  Pending manual review ({len(pending)}):")
+            for p in pending[:3]:
+                lines.append(f"    ? {p.title if hasattr(p, 'title') else p}")
         lines.append("")
     else:
-        lines.append("No strategy proposals (insufficient evidence or sample size)")
+        lines.append("No new strategy proposals (insufficient evidence, or already open)")
         lines.append("")
 
     lines.append("NOTE: These are observations, not recommendations.")
-    lines.append("Strategy changes require out-of-sample validation and user approval.")
+    lines.append("Changes to the active strategy require out-of-sample validation and user approval.")
 
     return "\n".join(lines)
 

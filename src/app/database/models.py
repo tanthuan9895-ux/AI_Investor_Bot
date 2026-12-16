@@ -468,7 +468,8 @@ class LearningInsight(Base):
 class StrategyProposal(Base):
     """
     Proposed strategy experiment from the learning engine.
-    Cannot modify the active strategy — requires explicit user approval.
+    Cannot modify the active strategy. Low-risk proposals may be auto-approved
+    for testing (reviewed_by="AUTO"); all others require explicit user approval.
     """
 
     __tablename__ = "strategy_proposals"
