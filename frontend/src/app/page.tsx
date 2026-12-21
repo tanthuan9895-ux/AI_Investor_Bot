@@ -9,6 +9,12 @@ import { RecentSignals } from "@/features/dashboard/components/recent-signals";
 import { SystemHealthSummary } from "@/features/dashboard/components/system-health-summary";
 import { RecentActivity } from "@/features/dashboard/components/recent-activity";
 import {
+  CostOverviewPanel,
+  PerformanceOverviewPanel,
+  SymbolComparisonPanel,
+} from "@/features/dashboard/components/cost-performance";
+import { useAnalyticsOverview } from "@/features/analytics/hooks/use-analytics";
+import {
   useDashboardPortfolio,
   useDashboardPendingSignals,
   useDashboardRecentTrades,
@@ -22,6 +28,7 @@ export default function OverviewPage() {
   const trades = useDashboardRecentTrades();
   const freshness = useDashboardFreshness();
   const health = useDashboardHealth();
+  const overview = useAnalyticsOverview();
 
   const hasError = portfolio.isError && health.isError;
 
@@ -38,6 +45,7 @@ export default function OverviewPage() {
             trades.refetch();
             freshness.refetch();
             health.refetch();
+            overview.refetch();
           }}
         />
       </div>
@@ -64,6 +72,23 @@ export default function OverviewPage() {
 
       {/* 3-col KPI Row */}
       <KpiRow data={portfolio.data} loading={portfolio.isLoading} />
+
+      {/* Performance + cost overview (closed paper trades, server-computed) */}
+      {overview.isError ? (
+        <ErrorState
+          title="Failed to load performance overview"
+          message={overview.error?.message}
+          onRetry={() => overview.refetch()}
+        />
+      ) : (
+        <>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <PerformanceOverviewPanel data={overview.data} loading={overview.isLoading} />
+            <CostOverviewPanel data={overview.data} loading={overview.isLoading} />
+          </div>
+          <SymbolComparisonPanel data={overview.data} loading={overview.isLoading} />
+        </>
+      )}
 
       {/* Large chart (col-span-2) + System Health (col-span-1) */}
       <div className="grid gap-5 lg:grid-cols-3">

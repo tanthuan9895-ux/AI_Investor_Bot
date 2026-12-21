@@ -116,12 +116,12 @@ export default function QualityGatePage() {
                     <td className="px-3 py-0"><StatusBadge status={r.overall_status} size="sm" /></td>
                     <td className="px-3 py-0"><StatusBadge status={r.system_status} size="sm" /></td>
                     <td className="px-3 py-0"><StatusBadge status={r.trading_status} size="sm" /></td>
-                    <td className="px-3 py-0 font-mono text-[13px] text-[var(--text-primary)] text-right">{formatNumber(r.trading_metrics.closed_trades)}</td>
-                    <td className="px-3 py-0 font-mono text-[13px] text-[var(--text-primary)] text-right">{r.trading_metrics.profit_factor !== null ? r.trading_metrics.profit_factor.toFixed(2) : "--"}</td>
-                    <td className="px-3 py-0 font-mono text-[13px] text-[var(--text-primary)] text-right">{r.trading_metrics.max_drawdown_pct !== null ? formatPercent(-Math.abs(r.trading_metrics.max_drawdown_pct)) : "--"}</td>
+                    <td className="px-3 py-0 font-mono text-[13px] text-[var(--text-primary)] text-right">{formatNumber(r.closed_trades)}</td>
+                    <td className="px-3 py-0 font-mono text-[13px] text-[var(--text-primary)] text-right">{r.profit_factor !== null ? r.profit_factor.toFixed(2) : "--"}</td>
+                    <td className="px-3 py-0 font-mono text-[13px] text-[var(--text-primary)] text-right">{r.max_drawdown_pct !== null ? formatPercent(-Math.abs(r.max_drawdown_pct)) : "--"}</td>
                     <td className="px-3 py-0">
-                      {r.review?.decision ? (
-                        <StatusBadge status={r.review.decision} size="sm" />
+                      {r.review_decision ? (
+                        <StatusBadge status={r.review_decision} size="sm" />
                       ) : (
                         <span className="text-[11px] text-[var(--text-muted)]">Pending</span>
                       )}

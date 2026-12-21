@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ErrorState } from "@/components/common/error-state";
-import { MonthSelector } from "@/features/analytics/components/month-selector";
+import {
+  MonthSelector,
+  currentUtcMonth,
+} from "@/features/analytics/components/month-selector";
 import { MonthlySignalMetrics } from "@/features/analytics/components/monthly-signal-metrics";
 import { MonthlyTradeMetrics } from "@/features/analytics/components/monthly-trade-metrics";
 import { CoinComparisonTable } from "@/features/analytics/components/coin-comparison-table";
@@ -13,20 +16,18 @@ import {
   useCoinComparison,
   useTradingFrequency,
 } from "@/features/analytics/hooks/use-analytics";
-
-function getCurrentYearMonth(): { year: number; month: number } {
-  const now = new Date();
-  return { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
-}
+import type { TimeframeFilter } from "@/types";
 
 export default function AnalyticsPage() {
-  const current = getCurrentYearMonth();
+  const current = currentUtcMonth();
   const [year, setYear] = useState(current.year);
   const [month, setMonth] = useState(current.month);
   const [symbol, setSymbol] = useState<string | undefined>(undefined);
+  const [strategyVersion, setStrategyVersion] = useState<number | undefined>(undefined);
+  const [timeframe, setTimeframe] = useState<TimeframeFilter | undefined>(undefined);
 
-  const summary = useMonthlySummary(year, month, symbol);
-  const coins = useCoinComparison(year, month);
+  const summary = useMonthlySummary(year, month, { symbol, strategyVersion, timeframe });
+  const coins = useCoinComparison(year, month, { strategyVersion, timeframe });
   const frequency = useTradingFrequency(12);
 
   function handleMonthChange(newYear: number, newMonth: number) {
@@ -42,14 +43,18 @@ export default function AnalyticsPage() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Monthly Analytics"
-        subtitle="Trading activity and performance analysis"
+        subtitle="Closed paper trades by UTC calendar month, after simulated costs"
         actions={
           <MonthSelector
             year={year}
             month={month}
             symbol={symbol}
+            strategyVersion={strategyVersion}
+            timeframe={timeframe}
             onMonthChange={handleMonthChange}
             onSymbolChange={handleSymbolChange}
+            onStrategyVersionChange={setStrategyVersion}
+            onTimeframeChange={setTimeframe}
           />
         }
       />

@@ -30,8 +30,8 @@ export function SystemHealthSummary({
   freshness,
   loading,
 }: SystemHealthSummaryProps) {
-  const apiOk = health ? health.api === "healthy" : undefined;
-  const dbOk = health ? health.database === "healthy" : undefined;
+  const apiOk = health ? health.api === "ok" : undefined;
+  const dbOk = health ? health.database === "ok" : undefined;
   const dataFresh = freshness?.all_fresh;
 
   const rows: { label: string; ok: boolean | undefined; status: string }[] = [

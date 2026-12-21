@@ -45,34 +45,21 @@ export interface StrategyProposal {
   created_at: string;
 }
 
+/** Row of GET /api/quality-gate/reports (flat; the detail endpoint nests metrics). */
 export interface QualityGateReport {
   id: number;
   strategy_version: number;
   overall_status: "PASS" | "FAIL" | "INCONCLUSIVE";
   system_status: string;
   trading_status: string;
-  system_checks: {
-    total: number;
-    passed: number;
-    failed: number;
-  };
-  trading_metrics: {
-    closed_trades: number;
-    profit_factor: number | null;
-    max_drawdown_pct: number | null;
-    expectancy_r: number | null;
-    net_pnl: number | null;
-    win_rate: number | null;
-    forward_paper_days: number;
-    regimes_covered: string | null;
-    sample_sufficient: boolean;
-  };
-  review?: {
-    decision: string | null;
-    reviewed_by: string | null;
-    note: string | null;
-    reviewed_at: string | null;
-  };
-  report_text: string | null;
+  closed_trades: number;
+  profit_factor: number | null;
+  max_drawdown_pct: number | null;
+  expectancy_r: number | null;
+  forward_paper_days: number;
+  sample_sufficient: boolean;
+  review_decision: string | null;
+  reviewed_by: string | null;
   created_at: string;
+  reviewed_at: string | null;
 }

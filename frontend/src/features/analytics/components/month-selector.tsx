@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAvailableMonths } from "../hooks/use-analytics";
+import type { TimeframeFilter } from "@/types";
 
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
@@ -23,30 +24,58 @@ interface MonthSelectorProps {
   year: number;
   month: number;
   symbol?: string;
+  strategyVersion?: number;
+  timeframe?: TimeframeFilter;
   onMonthChange: (year: number, month: number) => void;
   onSymbolChange?: (symbol: string | undefined) => void;
+  onStrategyVersionChange?: (version: number | undefined) => void;
+  onTimeframeChange?: (timeframe: TimeframeFilter | undefined) => void;
+}
+
+const TIMEFRAME_OPTIONS: TimeframeFilter[] = ["1h", "4h", "1d"];
+
+/** Current UTC month — the latest selectable month (future months have no data). */
+export function currentUtcMonth(now: Date = new Date()): { year: number; month: number } {
+  return { year: now.getUTCFullYear(), month: now.getUTCMonth() + 1 };
+}
+
+/**
+ * Month options: months with recorded activity plus the current UTC month, newest first.
+ * Months after the current UTC month are never offered.
+ */
+export function buildMonthOptions(
+  available: { year: number; month: number }[] | undefined,
+  now: Date = new Date(),
+): { year: number; month: number; label: string }[] {
+  const cur = currentUtcMonth(now);
+  const key = (m: { year: number; month: number }) => m.year * 12 + m.month;
+  const seen = new Map<number, { year: number; month: number }>();
+  for (const m of [...(available ?? []), cur]) {
+    if (key(m) <= key(cur)) seen.set(key(m), { year: m.year, month: m.month });
+  }
+  return Array.from(seen.values())
+    .sort((a, b) => key(b) - key(a))
+    .map((m) => ({ ...m, label: `${MONTH_NAMES[m.month - 1]} ${m.year}` }));
 }
 
 export function MonthSelector({
   year,
   month,
   symbol,
+  strategyVersion,
+  timeframe,
   onMonthChange,
   onSymbolChange,
+  onStrategyVersionChange,
+  onTimeframeChange,
 }: MonthSelectorProps) {
   const { data: availableData } = useAvailableMonths();
 
-  const monthOptions = useMemo(() => {
-    if (!availableData?.months?.length) {
-      return [{ year, month, label: `${MONTH_NAMES[month - 1]} ${year}` }];
-    }
-    return availableData.months
-      .map((m) => ({
-        ...m,
-        label: `${MONTH_NAMES[m.month - 1]} ${m.year}`,
-      }))
-      .sort((a, b) => b.year - a.year || b.month - a.month);
-  }, [availableData, year, month]);
+  const monthOptions = useMemo(
+    () => buildMonthOptions(availableData?.months),
+    [availableData],
+  );
+  const versions = availableData?.strategy_versions ?? [];
 
   const currentIndex = monthOptions.findIndex((m) => m.year === year && m.month === month);
   const hasPrev = currentIndex < monthOptions.length - 1;
@@ -130,6 +159,52 @@ export function MonthSelector({
             {SYMBOL_OPTIONS.map((s) => (
               <SelectItem key={s} value={s}>
                 {s === "All" ? "All Coins" : s}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+
+      {/* Strategy version filter */}
+      {onStrategyVersionChange && (
+        <Select
+          value={strategyVersion !== undefined ? String(strategyVersion) : "All"}
+          onValueChange={(val) => {
+            if (!val) return;
+            onStrategyVersionChange(val === "All" ? undefined : Number(val));
+          }}
+        >
+          <SelectTrigger className="h-8 min-w-[110px] bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]">
+            <SelectValue>{strategyVersion !== undefined ? `v${strategyVersion}` : "All versions"}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="All">All versions</SelectItem>
+            {versions.map((v) => (
+              <SelectItem key={v} value={String(v)}>
+                v{v}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+
+      {/* Signal timeframe filter */}
+      {onTimeframeChange && (
+        <Select
+          value={timeframe ?? "All"}
+          onValueChange={(val) => {
+            if (!val) return;
+            onTimeframeChange(val === "All" ? undefined : (val as TimeframeFilter));
+          }}
+        >
+          <SelectTrigger className="h-8 min-w-[110px] bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]">
+            <SelectValue>{timeframe ?? "All timeframes"}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="All">All timeframes</SelectItem>
+            {TIMEFRAME_OPTIONS.map((tf) => (
+              <SelectItem key={tf} value={tf}>
+                {tf}
               </SelectItem>
             ))}
           </SelectContent>

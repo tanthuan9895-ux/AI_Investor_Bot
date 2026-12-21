@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { chronological } from "@/lib/series";
 import {
   LineChart,
   Line,
@@ -34,7 +35,11 @@ export function ForwardPaperChart({
 }: ForwardPaperChartProps) {
   const { data, isLoading, isError, refetch } = useForwardPaper(strategyVersion, limit);
 
-  const snapshots = data?.snapshots ?? [];
+  // API returns newest first; charts and "latest" need chronological order.
+  const snapshots = useMemo(
+    () => chronological(data?.snapshots, (s) => s.date),
+    [data],
+  );
 
   const chartData = useMemo(() => {
     if (!snapshots.length) return [];

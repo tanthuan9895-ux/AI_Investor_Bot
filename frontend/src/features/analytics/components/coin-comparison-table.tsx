@@ -5,7 +5,6 @@ import { AlertTriangle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatNumber,
-  formatPercent,
   formatPnl,
   formatRR,
   formatCurrency,
@@ -33,9 +32,9 @@ function CellValue({ value, className }: { value: string; className?: string }) 
   );
 }
 
-function PnlCell({ value }: { value: number }) {
+function PnlCell({ value }: { value: number | null }) {
   const formatted = formatPnl(value);
-  return <CellValue value={formatted} className={value > 0 ? "text-[var(--profit)]" : value < 0 ? "text-[var(--loss)]" : undefined} />;
+  return <CellValue value={formatted} className={value !== null && value > 0 ? "text-[var(--profit)]" : value !== null && value < 0 ? "text-[var(--loss)]" : undefined} />;
 }
 
 function InsufficientSampleBadge() {
@@ -54,7 +53,7 @@ export function CoinComparisonTable({ data, loading }: CoinComparisonTableProps)
   return (
     <div className="glass-panel p-5 space-y-3">
       <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Per-Coin Comparison</span>
-      <p className="text-[11px] text-[var(--text-muted)]">Side-by-side performance breakdown by trading pair</p>
+      <p className="text-[11px] text-[var(--text-muted)]">Closed paper trades by pair, gross vs. net of simulated costs</p>
 
       {loading ? (
         <div className="space-y-1">
@@ -71,7 +70,7 @@ export function CoinComparisonTable({ data, loading }: CoinComparisonTableProps)
           <table className="w-full">
             <thead>
               <tr className="bg-[var(--bg-elevated)]/50">
-                {["Coin", "Trades", "Win%", "PnL", "PF", "Avg R", "Max DD", "Expect.", "Sample"].map((h, i) => (
+                {["Coin", "Closed", "Win%", "Gross", "Costs", "Net PnL", "Avg Slip", "PF", "Avg R", "Expect.", "Sample"].map((h, i) => (
                   <th key={h} className={cn(
                     "h-11 px-4 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]",
                     i >= 1 ? "text-right" : "text-left",
@@ -92,11 +91,20 @@ export function CoinComparisonTable({ data, loading }: CoinComparisonTableProps)
                     <td className="px-4 text-right"><CellValue value={formatNumber(perf.trades)} /></td>
                     <td className="px-4 text-right">
                       {hasNoTrades ? <CellValue value="--" /> : insufficientSample ? <InsufficientSampleBadge /> : (
-                        <CellValue value={formatPercent(perf.win_rate)} className={perf.win_rate !== null && perf.win_rate >= 50 ? "text-[var(--profit)]" : "text-[var(--loss)]"} />
+                        <CellValue value={perf.win_rate !== null ? `${perf.win_rate.toFixed(1)}%` : "--"} className={perf.win_rate !== null && perf.win_rate >= 50 ? "text-[var(--profit)]" : "text-[var(--loss)]"} />
                       )}
                     </td>
                     <td className="px-4 text-right">
+                      {hasNoTrades ? <CellValue value="--" /> : <PnlCell value={perf.gross_pnl} />}
+                    </td>
+                    <td className="px-4 text-right">
+                      <CellValue value={formatCurrency(perf.total_costs)} />
+                    </td>
+                    <td className="px-4 text-right">
                       {hasNoTrades ? <CellValue value="--" /> : <PnlCell value={perf.net_pnl} />}
+                    </td>
+                    <td className="px-4 text-right">
+                      <CellValue value={perf.avg_slippage_bps !== null ? `${perf.avg_slippage_bps.toFixed(2)} bps` : "--"} />
                     </td>
                     <td className="px-4 text-right">
                       {hasNoTrades || insufficientSample ? <CellValue value="--" /> : <CellValue value={formatProfitFactor(perf.profit_factor)} />}
@@ -105,10 +113,7 @@ export function CoinComparisonTable({ data, loading }: CoinComparisonTableProps)
                       {hasNoTrades || insufficientSample ? <CellValue value="--" /> : <CellValue value={formatRR(perf.avg_r_multiple)} />}
                     </td>
                     <td className="px-4 text-right">
-                      {hasNoTrades || insufficientSample ? <CellValue value="--" /> : <CellValue value={formatPercent(perf.max_drawdown_pct)} className="text-[var(--loss)]" />}
-                    </td>
-                    <td className="px-4 text-right">
-                      {hasNoTrades || insufficientSample ? <CellValue value="--" /> : <CellValue value={formatCurrency(perf.expectancy)} />}
+                      {hasNoTrades || insufficientSample ? <CellValue value="--" /> : <CellValue value={formatPnl(perf.expectancy)} />}
                     </td>
                     <td className="px-4 text-right">
                       <CellValue value={formatNumber(perf.sample_size)} className={insufficientSample ? "text-[var(--caution)]" : undefined} />
@@ -122,7 +127,7 @@ export function CoinComparisonTable({ data, loading }: CoinComparisonTableProps)
       )}
 
       <p className="text-[10px] italic text-[var(--text-muted)]">
-        Metrics hidden for coins with &lt; 10 trades to prevent misleading conclusions.
+        Win%, PF, Avg R and expectancy are hidden for coins with &lt; 10 closed trades to prevent misleading conclusions. Per-coin drawdown is not tracked (portfolio-level only).
       </p>
     </div>
   );

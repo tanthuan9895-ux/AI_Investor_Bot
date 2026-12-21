@@ -16,17 +16,18 @@ import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/formatters";
 import { format, parseISO } from "date-fns";
+import { chronological } from "@/lib/series";
 import { usePortfolioHistory, useTradingConfig } from "../hooks/use-portfolio";
 
 export function EquityChart() {
   const { data, isLoading, isError, refetch } = usePortfolioHistory();
   const { data: config } = useTradingConfig();
 
-  const startingEquity = config?.paper_equity ?? 10_000;
+  const startingEquity = config?.paper_equity ?? null;
 
   const chartData = useMemo(() => {
-    if (!data?.snapshots?.length) return [];
-    return data.snapshots.map((snap) => ({
+    // API returns newest first; the chart must run oldest → newest.
+    return chronological(data?.snapshots, (s) => s.snapshot_at).map((snap) => ({
       date: snap.snapshot_at,
       label: format(parseISO(snap.snapshot_at), "MMM d HH:mm"),
       equity: snap.equity,
@@ -34,7 +35,7 @@ export function EquityChart() {
   }, [data]);
 
   const isAbove = useMemo(() => {
-    if (chartData.length === 0) return true;
+    if (chartData.length === 0 || startingEquity === null) return true;
     return chartData[chartData.length - 1].equity >= startingEquity;
   }, [chartData, startingEquity]);
 
@@ -78,8 +79,9 @@ export function EquityChart() {
   }
 
   const allEquities = chartData.map((d) => d.equity);
-  const minY = Math.min(startingEquity, ...allEquities) * 0.98;
-  const maxY = Math.max(startingEquity, ...allEquities) * 1.02;
+  const bounds = startingEquity !== null ? [startingEquity, ...allEquities] : allEquities;
+  const minY = Math.min(...bounds) * 0.98;
+  const maxY = Math.max(...bounds) * 1.02;
 
   const strokeColor = isAbove
     ? "var(--chart-profit)"
@@ -144,17 +146,19 @@ export function EquityChart() {
               boxShadow: "var(--glass-shadow)",
             }}
           />
-          <ReferenceLine
-            y={startingEquity}
-            stroke="var(--text-muted)"
-            strokeDasharray="6 4"
-            label={{
-              value: `Start: ${formatCurrency(startingEquity, 0)}`,
-              position: "right",
-              fill: "var(--text-muted)",
-              fontSize: 10,
-            }}
-          />
+          {startingEquity !== null && (
+            <ReferenceLine
+              y={startingEquity}
+              stroke="var(--text-muted)"
+              strokeDasharray="6 4"
+              label={{
+                value: `Start: ${formatCurrency(startingEquity, 0)}`,
+                position: "right",
+                fill: "var(--text-muted)",
+                fontSize: 10,
+              }}
+            />
+          )}
           <defs>
             <linearGradient id="equityGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={fillColor} stopOpacity={0.2} />

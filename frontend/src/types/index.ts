@@ -60,4 +60,11 @@ export type {
   TradingFrequency,
   AvailableMonth,
   AvailableMonthsResponse,
+  AnalyticsFilters,
+  AnalyticsOverview,
+  CostOverview,
+  PerformanceOverview,
+  SymbolOverview,
+  PeriodStatus,
+  TimeframeFilter,
 } from "./analytics";

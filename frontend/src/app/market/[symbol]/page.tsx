@@ -1,5 +1,6 @@
 "use client";
 
+import { latest } from "@/lib/series";
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
@@ -33,7 +34,8 @@ export default function MarketSymbolPage() {
   const freshnessQuery = useSymbolFreshness(symbol, timeframe);
 
   const latestIndicator =
-    indicatorsQuery.data?.indicators?.at(-1) ?? undefined;
+    // indicators come back newest first: pick the newest by time, not by position
+    latest(indicatorsQuery.data?.indicators, (i) => i.open_time);
 
   const hasError = candlesQuery.isError || indicatorsQuery.isError;
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   AreaChart,
   Area,
@@ -10,9 +11,15 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from "recharts";
+import { format, parseISO } from "date-fns";
 import { cn } from "@/lib/utils";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
+import { chronological } from "@/lib/series";
+import {
+  usePortfolioHistory,
+  useTradingConfig,
+} from "@/features/portfolio/hooks/use-portfolio";
 import type { DashboardData } from "@/types";
 
 interface EquityCurveProps {
@@ -20,47 +27,61 @@ interface EquityCurveProps {
   loading: boolean;
 }
 
-const STARTING_EQUITY = 10_000;
+function Frame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="glass-panel p-6">
+      <span className="label-text">Portfolio Performance</span>
+      <div className="flex h-64 items-center justify-center">{children}</div>
+    </div>
+  );
+}
 
+/** Equity from recorded portfolio snapshots (oldest → newest). Nothing is interpolated. */
 export function EquityCurve({ data, loading }: EquityCurveProps) {
-  if (loading) {
+  const history = usePortfolioHistory(500);
+  const { data: config } = useTradingConfig();
+
+  const chartData = useMemo(
+    () =>
+      chronological(history.data?.snapshots, (s) => s.snapshot_at).map((s) => ({
+        label: format(parseISO(s.snapshot_at), "MMM d HH:mm"),
+        equity: s.equity,
+      })),
+    [history.data],
+  );
+
+  if (loading || history.isLoading) {
     return (
-      <div className="glass-panel p-6">
-        <span className="label-text">Portfolio Performance</span>
-        <div className="flex h-64 items-center justify-center">
-          <span className="text-caption text-[var(--text-muted)] animate-pulse-soft">
-            Loading chart...
-          </span>
-        </div>
-      </div>
+      <Frame>
+        <span className="text-caption text-[var(--text-muted)] animate-pulse-soft">
+          Loading chart...
+        </span>
+      </Frame>
     );
   }
 
-  if (!data) {
+  const currentEquity = data?.equity ?? null;
+  if (chartData.length < 2 || currentEquity === null) {
     return (
-      <div className="glass-panel p-6">
-        <span className="label-text">Portfolio Performance</span>
-        <div className="flex h-64 items-center justify-center">
-          <span className="text-caption text-[var(--text-muted)]">
-            Equity curve will appear after trades are recorded
-          </span>
-        </div>
-      </div>
+      <Frame>
+        <span className="text-caption text-[var(--text-muted)]">
+          Equity curve will appear after at least two portfolio snapshots are recorded
+        </span>
+      </Frame>
     );
   }
 
-  /* ---- Computed values ---- */
-  const change = data.equity - STARTING_EQUITY;
-  const changePct = ((change / STARTING_EQUITY) * 100).toFixed(1);
-  const isPositive = change >= 0;
+  /* ---- Computed values: change vs the configured starting equity, if known ---- */
+  const startingEquity = config?.paper_equity ?? null;
+  const change = startingEquity !== null ? currentEquity - startingEquity : null;
+  const changePct =
+    change !== null && startingEquity ? ((change / startingEquity) * 100).toFixed(2) : null;
+  const isPositive = change === null || change >= 0;
 
-  const chartData = [
-    { label: "Start", equity: STARTING_EQUITY },
-    { label: "Current", equity: data.equity },
-  ];
-
-  const minY = Math.min(STARTING_EQUITY, data.equity) * 0.95;
-  const maxY = Math.max(STARTING_EQUITY, data.equity) * 1.05;
+  const values = chartData.map((d) => d.equity);
+  if (startingEquity !== null) values.push(startingEquity);
+  const minY = Math.min(...values) * 0.995;
+  const maxY = Math.max(...values) * 1.005;
 
   const gradientId = "equityCurveGradient";
   const lineColor = isPositive ? "var(--accent-violet)" : "var(--loss)";
@@ -75,11 +96,12 @@ export function EquityCurve({ data, loading }: EquityCurveProps) {
         <div>
           <span className="label-text block mb-2">Portfolio Performance</span>
           <span className="text-[32px] font-mono font-semibold tracking-tight text-[var(--text-primary)] leading-none">
-            {formatCurrency(data.equity)}
+            {formatCurrency(currentEquity)}
           </span>
         </div>
 
-        {/* Trend badge */}
+        {/* Trend badge (only when the starting equity is known) */}
+        {change !== null && (
         <div
           className={cn(
             "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-mono font-medium tabular-nums",
@@ -102,6 +124,7 @@ export function EquityCurve({ data, loading }: EquityCurveProps) {
             {formatCurrency(change)}
           </span>
         </div>
+        )}
       </div>
 
       {/* Chart */}
@@ -152,20 +175,22 @@ export function EquityCurve({ data, loading }: EquityCurveProps) {
               width={72}
             />
 
+            {startingEquity !== null && (
             <ReferenceLine
-              y={STARTING_EQUITY}
+              y={startingEquity}
               stroke="var(--text-muted)"
               strokeDasharray="4 4"
               strokeWidth={1}
               strokeOpacity={0.4}
               label={{
-                value: "$10,000",
+                value: formatCurrency(startingEquity, 0),
                 position: "right",
                 fill: "var(--text-muted)",
                 fontSize: 10,
                 fontFamily: "var(--font-mono)",
               }}
             />
+            )}
 
             <Tooltip
               formatter={(value) => [

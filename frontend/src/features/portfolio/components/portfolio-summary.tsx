@@ -12,7 +12,6 @@ import { StatCard } from "@/components/common/stat-card";
 import {
   formatCurrency,
   formatPnl,
-  formatPercent,
 } from "@/lib/formatters";
 import { usePortfolio, useTradingConfig } from "../hooks/use-portfolio";
 
@@ -21,11 +20,13 @@ export function PortfolioSummary() {
   const { data: config, isLoading: configLoading } = useTradingConfig();
 
   const loading = portfolioLoading || configLoading;
-  const startingBalance = config?.paper_equity ?? 10_000;
+  const startingBalance = config?.paper_equity ?? null;
 
   const realizedPnl = portfolio?.realized_pnl ?? null;
   const unrealizedPnl = portfolio?.unrealized_pnl ?? null;
-  const drawdown = portfolio?.max_drawdown_pct ?? null;
+  // Largest drawdown seen across snapshots (the latest snapshot only holds the current one).
+  const drawdown = portfolio?.historical_max_drawdown_pct ?? null;
+  const equity = portfolio?.equity ?? null;
 
   return (
     <div className="space-y-2">
@@ -44,11 +45,11 @@ export function PortfolioSummary() {
           subtitle="Simulated"
           loading={loading}
           variant={
-            portfolio && portfolio.equity >= startingBalance
-              ? "success"
-              : portfolio
-                ? "danger"
-                : "default"
+            equity === null || startingBalance === null
+              ? "default"
+              : equity >= startingBalance
+                ? "success"
+                : "danger"
           }
         />
         <StatCard
@@ -88,7 +89,7 @@ export function PortfolioSummary() {
         />
         <StatCard
           title="Max Drawdown"
-          value={formatPercent(drawdown)}
+          value={drawdown === null ? "--" : `${drawdown.toFixed(2)}%`}
           icon={ArrowDownRight}
           subtitle="Simulated"
           loading={loading}

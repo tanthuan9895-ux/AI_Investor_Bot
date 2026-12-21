@@ -10,41 +10,12 @@ import {
 import {
   formatCurrency,
   formatPnl,
-  formatPercent,
 } from "@/lib/formatters";
 import type { DashboardData } from "@/types";
 
 interface KpiRowProps {
   data: DashboardData | undefined;
   loading: boolean;
-}
-
-/* ---------- Tiny sparkline (SVG) ---------- */
-function MiniSparkline({
-  color,
-  className,
-}: {
-  color: string;
-  className?: string;
-}) {
-  // Deterministic decorative sparkline
-  const points = "0,20 8,16 16,18 24,10 32,12 40,6 48,8 56,4 64,7";
-  return (
-    <svg
-      viewBox="0 0 64 24"
-      fill="none"
-      className={cn("w-16 h-6 opacity-60", className)}
-    >
-      <polyline
-        points={points}
-        stroke={color}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
-    </svg>
-  );
 }
 
 /* ---------- Percentage ring (SVG) ---------- */
@@ -162,8 +133,10 @@ function KpiCard({
 
 /* ---------- KPI Row ---------- */
 export function KpiRow({ data, loading }: KpiRowProps) {
-  const pnlPositive = data ? data.realized_pnl >= 0 : true;
-  const winRate = data?.win_rate ?? 0;
+  const realized = data?.realized_pnl ?? null;
+  const pnlPositive = realized === null || realized >= 0;
+  // win_rate is a percentage (0-100) of CLOSED trades; null when there are none.
+  const winRate = data?.win_rate ?? null;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -176,37 +149,36 @@ export function KpiRow({ data, loading }: KpiRowProps) {
         accentMuted="var(--accent-violet-muted)"
         loading={loading}
         mini={
-          <MiniSparkline color="var(--accent-violet)" />
+          data?.source === "INITIAL_PAPER_EQUITY" ? (
+            <span className="text-[11px] text-[var(--text-tertiary)]">starting balance</span>
+          ) : data?.source === "UNAVAILABLE" ? (
+            <span className="text-[11px] text-[var(--text-muted)]">no snapshot yet</span>
+          ) : undefined
         }
       />
 
       {/* KPI 2 — Net PnL (blue / green / red) */}
       <KpiCard
-        label="Net PnL"
-        value={data ? formatPnl(data.realized_pnl) : "--"}
+        label="Realized Net PnL"
+        value={formatPnl(realized)}
         icon={pnlPositive ? TrendingUp : TrendingDown}
         accentColor={pnlPositive ? "var(--profit)" : "var(--loss)"}
         accentMuted={pnlPositive ? "var(--profit-muted)" : "var(--loss-muted)"}
         loading={loading}
-        mini={
-          <MiniSparkline
-            color={pnlPositive ? "var(--profit)" : "var(--loss)"}
-          />
-        }
       />
 
       {/* KPI 3 — Win Rate (cyan) */}
       <KpiCard
         label="Win Rate"
-        value={data ? formatPercent(data.win_rate) : "--"}
+        value={winRate === null ? "--" : `${winRate.toFixed(1)}%`}
         icon={Target}
         accentColor="var(--accent-cyan)"
         accentMuted="var(--accent-cyan-muted)"
         loading={loading}
         mini={
           <div className="flex items-center gap-2">
-            <MiniRing value={winRate} color="var(--accent-cyan)" />
-            {data && (
+            {winRate !== null && <MiniRing value={winRate} color="var(--accent-cyan)" />}
+            {data && data.win_count !== null && data.loss_count !== null && (
               <span className="text-[11px] text-[var(--text-tertiary)] font-mono tabular-nums">
                 {data.win_count}W/{data.loss_count}L
               </span>

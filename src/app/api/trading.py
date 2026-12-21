@@ -14,6 +14,7 @@ from app.collector.binance_client import BinanceClient
 from app.costs.service import capture_snapshot
 from app.database.database import SessionLocal, get_db
 from app.database.models import PaperOrder, PaperTrade, PortfolioState, Signal, StrategyConfig
+from app.metrics import portfolio_max_drawdown_pct
 from app.strategy.marks import mark_price, unrealized_pnl
 from app.strategy.approval_service import (
     approve_signal,
@@ -379,19 +380,32 @@ def get_portfolio(db: Session = Depends(get_db)):
         .first()
     )
     if not portfolio:
+        # No snapshot yet. Only when no trade has ever existed is the account provably at
+        # its configured starting equity; otherwise the value is unavailable (never invented).
+        config = (db.query(StrategyConfig).filter_by(is_active=True)
+                  .order_by(StrategyConfig.version.desc()).first())
+        pristine = config is not None and db.query(PaperTrade.id).first() is None
+        eq = float(config.paper_equity) if pristine else None
         return {
-            "equity": 10000.0,
-            "cash": 10000.0,
-            "unrealized_pnl": 0,
-            "realized_pnl": 0,
-            "open_positions": 0,
-            "total_trades": 0,
-            "win_rate": 0,
-            "max_drawdown_pct": 0,
+            "equity": eq,
+            "cash": eq,
+            "unrealized_pnl": 0.0 if pristine else None,
+            "realized_pnl": 0.0 if pristine else None,
+            "open_positions": 0 if pristine else None,
+            "total_trades": 0 if pristine else None,
+            "win_count": 0 if pristine else None,
+            "loss_count": 0 if pristine else None,
+            "win_rate": None,
+            "max_drawdown_pct": None,
+            "historical_max_drawdown_pct": None,
+            "peak_equity": eq,
+            "aggregate_risk_usdt": 0.0 if pristine else None,
+            "snapshot_at": None,
+            "source": "INITIAL_PAPER_EQUITY" if pristine else "UNAVAILABLE",
         }
 
     total = portfolio.win_count + portfolio.loss_count
-    win_rate = (portfolio.win_count / total * 100) if total > 0 else 0
+    win_rate = (portfolio.win_count / total * 100) if total > 0 else None
 
     return {
         "equity": portfolio.equity,
@@ -402,11 +416,13 @@ def get_portfolio(db: Session = Depends(get_db)):
         "total_trades": portfolio.total_trades,
         "win_count": portfolio.win_count,
         "loss_count": portfolio.loss_count,
-        "win_rate": round(win_rate, 2),
-        "max_drawdown_pct": portfolio.max_drawdown_pct,
+        "win_rate": round(win_rate, 2) if win_rate is not None else None,
+        "max_drawdown_pct": portfolio.max_drawdown_pct,   # drawdown at this snapshot
+        "historical_max_drawdown_pct": portfolio_max_drawdown_pct(db),
         "peak_equity": portfolio.peak_equity,
         "aggregate_risk_usdt": portfolio.aggregate_risk_usdt,
         "snapshot_at": portfolio.snapshot_at.isoformat(),
+        "source": "PORTFOLIO_SNAPSHOT",
     }
 
 

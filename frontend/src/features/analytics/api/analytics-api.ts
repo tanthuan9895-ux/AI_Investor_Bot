@@ -4,24 +4,43 @@ import type {
   CoinComparison,
   TradingFrequency,
   AvailableMonthsResponse,
+  AnalyticsFilters,
+  AnalyticsOverview,
 } from "@/types";
+
+function filterParams(filters: AnalyticsFilters = {}): Record<string, string> {
+  const params: Record<string, string> = {};
+  if (filters.symbol) params.symbol = filters.symbol;
+  if (filters.strategyVersion !== undefined)
+    params.strategy_version = String(filters.strategyVersion);
+  if (filters.timeframe) params.timeframe = filters.timeframe;
+  return params;
+}
+
+// ---------- Dashboard overview (closed trades, all time unless a period is given) ----------
+
+export function fetchAnalyticsOverview(
+  filters: AnalyticsFilters = {},
+  period: { start?: string; end?: string } = {},
+): Promise<AnalyticsOverview> {
+  const params = filterParams(filters);
+  if (period.start) params.start = period.start;
+  if (period.end) params.end = period.end;
+  return apiGet<AnalyticsOverview>("/api/analytics/overview", params);
+}
 
 // ---------- Monthly Summary ----------
 
 export function fetchMonthlySummary(
   year: number,
   month: number,
-  symbol?: string,
-  strategyVersion?: number,
+  filters: AnalyticsFilters = {},
 ): Promise<MonthlySummary> {
-  const params: Record<string, string> = {
+  return apiGet<MonthlySummary>("/api/analytics/monthly", {
     year: String(year),
     month: String(month),
-  };
-  if (symbol) params.symbol = symbol;
-  if (strategyVersion !== undefined)
-    params.strategy_version = String(strategyVersion);
-  return apiGet<MonthlySummary>("/api/analytics/monthly", params);
+    ...filterParams(filters),
+  });
 }
 
 // ---------- Coin Comparison ----------
@@ -29,10 +48,12 @@ export function fetchMonthlySummary(
 export function fetchCoinComparison(
   year: number,
   month: number,
+  filters: Omit<AnalyticsFilters, "symbol"> = {},
 ): Promise<CoinComparison> {
   return apiGet<CoinComparison>("/api/analytics/coins", {
     year: String(year),
     month: String(month),
+    ...filterParams(filters),
   });
 }
 
@@ -46,7 +67,7 @@ export function fetchTradingFrequency(
   return apiGet<TradingFrequency>("/api/analytics/frequency", params);
 }
 
-// ---------- Available Months ----------
+// ---------- Available Months / filter options ----------
 
 export function fetchAvailableMonths(): Promise<AvailableMonthsResponse> {
   return apiGet<AvailableMonthsResponse>("/api/analytics/months-available");

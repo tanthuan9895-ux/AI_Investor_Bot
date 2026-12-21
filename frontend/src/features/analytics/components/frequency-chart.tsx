@@ -30,7 +30,7 @@ export function FrequencyChart({ data, loading }: FrequencyChartProps) {
       .slice()
       .sort((a, b) => a.year - b.year || a.month - b.month)
       .map((m) => ({
-        label: `${MONTH_SHORT[m.month - 1]} ${m.year}`,
+        label: `${MONTH_SHORT[m.month - 1]} ${m.year}${m.period_status === "IN_PROGRESS" ? "*" : ""}`,
         trades_opened: m.trades_opened,
         signals_generated: m.signals_generated,
       })) ?? [];
@@ -42,14 +42,20 @@ export function FrequencyChart({ data, loading }: FrequencyChartProps) {
   return (
     <div className="glass-panel p-5 space-y-4">
       <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Trading Frequency Analysis</span>
-      <p className="text-[11px] text-[var(--text-muted)]">Trade volume and signal generation over time</p>
+      <p className="text-[11px] text-[var(--text-muted)]">
+        Trades opened and signals generated per UTC month since the system&apos;s first recorded activity
+        {data && data.months_excluded_before_first_activity > 0
+          ? ` (${data.months_excluded_before_first_activity} earlier month(s) excluded — the system was not running)`
+          : ""}
+        . * = month in progress.
+      </p>
 
       {/* Summary stats */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { label: "Avg / Month", value: loading ? "--" : formatNumber(data?.avg_trades_per_month, 1) },
           { label: "Total Trades", value: loading ? "--" : formatNumber(data?.total_trades) },
-          { label: "Zero Months", value: loading ? "--" : formatNumber(data?.months_with_zero_trades) },
+          { label: "Zero Months", value: loading ? "--" : formatNumber(data?.months_with_zero_trades), sub: data ? `of ${data.months_analyzed} active` : undefined },
           {
             label: "Sig to Exec",
             value: loading ? "--" : (data?.signal_to_execution_rate !== null && data?.signal_to_execution_rate !== undefined ? formatPercent(data.signal_to_execution_rate) : "--"),

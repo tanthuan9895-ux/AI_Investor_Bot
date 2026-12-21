@@ -1,32 +1,49 @@
 """
 Monthly analytics service — deterministic metrics from canonical database records.
 
-All calculations use PaperTrade for trade metrics and Signal for signal metrics.
-These two tables are NEVER mixed. PnL is always net of fees.
+PaperTrade drives trade metrics and Signal drives signal metrics; the two are never mixed.
+Shared conventions (UTC, half-open periods, zero vs unavailable, closed trades only,
+cost breakdown) live in app.analytics.trade_metrics.
 """
 
-import calendar
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import structlog
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.analytics.trade_metrics import (
+    SYMBOLS,
+    TIMEZONE,
+    apply_filters,
+    closed_metrics,
+    closed_trades,
+    equity_at,
+    month_bounds,
+    period_status,
+)
 from app.database.database import SessionLocal
-from app.metrics import profit_factor as calc_profit_factor
-from app.database.models import PaperTrade, PortfolioState, Signal
+from app.database.models import PaperTrade, Signal
 
 logger = structlog.get_logger()
 
-SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"]
+MIN_COIN_SAMPLE = 10
 
 
-def _month_boundaries(year: int, month: int) -> tuple[datetime, datetime]:
-    """Return UTC boundaries: first second of month to last second of month."""
-    start = datetime(year, month, 1, 0, 0, 0, tzinfo=timezone.utc)
-    last_day = calendar.monthrange(year, month)[1]
-    end = datetime(year, month, last_day, 23, 59, 59, tzinfo=timezone.utc)
-    return start, end
+class FutureMonthError(ValueError):
+    """Analytics for a month that has not started yet are not zero — they do not exist."""
+
+
+def _month_or_raise(year: int, month: int, now: datetime | None = None):
+    start, end = month_bounds(year, month)
+    status = period_status(start, end, now)
+    if status == "FUTURE":
+        raise FutureMonthError(f"{year}-{month:02d} has not started yet (UTC)")
+    return start, end, status
+
+
+def _elapsed_weeks(start: datetime, end: datetime, now: datetime) -> float:
+    return (min(end, now) - start) / timedelta(weeks=1)
 
 
 def get_monthly_summary(
@@ -34,366 +51,233 @@ def get_monthly_summary(
     month: int,
     symbol: str | None = None,
     strategy_version: int | None = None,
+    timeframe: str | None = None,
+    now: datetime | None = None,
 ) -> dict:
-    """
-    Query PaperTrade and Signal tables for the given month.
-    Uses entry_time for trades opened, exit_time for trades closed.
-    """
+    """Signals created and trades opened/closed in the month (UTC, half-open)."""
+    now = now or datetime.now(timezone.utc)
+    start, end, status = _month_or_raise(year, month, now)
     db: Session = SessionLocal()
     try:
-        start, end = _month_boundaries(year, month)
-
         # ── Signal metrics ──────────────────────────────────
-        sig_query = db.query(Signal).filter(
-            Signal.created_at >= start,
-            Signal.created_at <= end,
-        )
+        sig_query = db.query(Signal).filter(Signal.created_at >= start, Signal.created_at < end)
         if symbol:
             sig_query = sig_query.filter(Signal.symbol == symbol.upper())
-        if strategy_version:
+        if strategy_version is not None:
             sig_query = sig_query.filter(Signal.strategy_version == strategy_version)
-
+        if timeframe:
+            sig_query = sig_query.filter(Signal.trigger_timeframe == timeframe)
         signals = sig_query.all()
 
-        signals_generated = len(signals)
-        signals_approved = sum(1 for s in signals if s.approval_status == "APPROVED")
-        signals_rejected = sum(1 for s in signals if s.approval_status == "REJECTED")
-        signals_watchlist = sum(1 for s in signals if s.status == "WATCHLIST")
-        signals_expired = sum(1 for s in signals if s.approval_status == "EXPIRED")
-
-        # Average risk per signal
         risk_values = [s.risk_usdt for s in signals if s.risk_usdt is not None]
         avg_risk_per_trade = round(sum(risk_values) / len(risk_values), 2) if risk_values else None
 
-        # ── Trade metrics (opened this month) ───────────────
-        opened_query = db.query(PaperTrade).filter(
-            PaperTrade.entry_time >= start,
-            PaperTrade.entry_time <= end,
-        )
-        if symbol:
-            opened_query = opened_query.filter(PaperTrade.symbol == symbol.upper())
-        if strategy_version:
-            opened_query = opened_query.filter(PaperTrade.strategy_version == strategy_version)
+        filters = {"symbol": symbol, "strategy_version": strategy_version, "timeframe": timeframe}
 
-        trades_opened_count = opened_query.count()
+        # ── Trades opened this month ────────────────────────
+        trades_opened = apply_filters(
+            db.query(PaperTrade).filter(PaperTrade.entry_time >= start, PaperTrade.entry_time < end),
+            **filters).count()
 
-        # ── Trade metrics (closed this month) ───────────────
-        closed_query = db.query(PaperTrade).filter(
-            PaperTrade.exit_time >= start,
-            PaperTrade.exit_time <= end,
-            PaperTrade.status.like("CLOSED_%"),
-        )
-        if symbol:
-            closed_query = closed_query.filter(PaperTrade.symbol == symbol.upper())
-        if strategy_version:
-            closed_query = closed_query.filter(PaperTrade.strategy_version == strategy_version)
+        # ── Trades closed this month (open positions excluded) ─
+        closed = closed_trades(db, start, end, **filters)
+        m = closed_metrics(closed, equity_at(db, start))
+        c = m["costs"]
 
-        closed_trades = closed_query.all()
-        trades_closed = len(closed_trades)
+        hold = [t.hold_duration_hours for t in closed if t.hold_duration_hours is not None]
+        r_mult = [t.realized_rr for t in closed if t.realized_rr is not None]
+        weeks = _elapsed_weeks(start, end, now)
 
-        winning = [t for t in closed_trades if (t.net_pnl or 0) > 0]
-        losing = [t for t in closed_trades if (t.net_pnl or 0) <= 0]
-
-        win_rate = round(len(winning) / trades_closed * 100, 2) if trades_closed > 0 else None
-        net_pnl = round(sum(t.net_pnl or 0 for t in closed_trades), 2)
-        gross_pnl = round(sum(t.gross_pnl or 0 for t in closed_trades), 2)
-        total_fees = round(sum(t.total_fees or 0 for t in closed_trades), 2)
-
-        r_multiples = [t.realized_rr for t in closed_trades if t.realized_rr is not None]
-        avg_r_multiple = round(sum(r_multiples) / len(r_multiples), 4) if r_multiples else None
-
-        expectancy = round(net_pnl / trades_closed, 2) if trades_closed > 0 else None
-
-        hold_hours = [t.hold_duration_hours for t in closed_trades if t.hold_duration_hours is not None]
-        avg_hold = round(sum(hold_hours) / len(hold_hours), 2) if hold_hours else None
-
-        # ── Max drawdown from portfolio snapshots this month ──
-        dd_row = (
-            db.query(func.max(PortfolioState.max_drawdown_pct))
-            .filter(
-                PortfolioState.snapshot_at >= start,
-                PortfolioState.snapshot_at <= end,
-            )
-            .scalar()
-        )
-        max_drawdown_pct = round(dd_row, 2) if dd_row is not None else None
-
-        # ── Currently open positions ────────────────────────
-        open_query = db.query(PaperTrade).filter(PaperTrade.status == "OPEN")
-        if symbol:
-            open_query = open_query.filter(PaperTrade.symbol == symbol.upper())
-        if strategy_version:
-            open_query = open_query.filter(PaperTrade.strategy_version == strategy_version)
-        open_positions = open_query.count()
+        open_positions = apply_filters(
+            db.query(PaperTrade).filter(PaperTrade.status == "OPEN"), **filters).count()
 
         return {
             "year": year,
             "month": month,
             "symbol_filter": symbol,
             "strategy_version_filter": strategy_version,
+            "timeframe_filter": timeframe,
+            "timezone": TIMEZONE,
+            "period_start": start.isoformat(),
+            "period_end": end.isoformat(),
+            "period_status": status,
             # Signal metrics
-            "signals_generated": signals_generated,
-            "signals_approved": signals_approved,
-            "signals_rejected": signals_rejected,
-            "signals_watchlist": signals_watchlist,
-            "signals_expired": signals_expired,
+            "signals_generated": len(signals),
+            "signals_approved": sum(1 for s in signals if s.approval_status == "APPROVED"),
+            "signals_rejected": sum(1 for s in signals if s.approval_status == "REJECTED"),
+            "signals_watchlist": sum(1 for s in signals if s.status == "WATCHLIST"),
+            "signals_expired": sum(1 for s in signals if s.approval_status == "EXPIRED"),
             # Trade metrics
-            "trades_opened": trades_opened_count,
-            "trades_closed": trades_closed,
-            "winning_trades": len(winning),
-            "losing_trades": len(losing),
-            "win_rate": win_rate,
-            "net_pnl": net_pnl,
-            "gross_pnl": gross_pnl,
-            "total_fees": total_fees,
-            "avg_r_multiple": avg_r_multiple,
-            "expectancy_per_trade": expectancy,
-            "max_drawdown_pct": max_drawdown_pct,
-            "avg_hold_duration_hours": avg_hold,
+            "trades_opened": trades_opened,
+            "trades_closed": m["closed_trades"],
+            "winning_trades": m["wins"],
+            "losing_trades": m["losses"],
+            "win_rate": m["win_rate_pct"],
+            "net_pnl": m["net_pnl"],
+            "gross_pnl": m["gross_pnl"],
+            "total_fees": c["total_fees"],
+            "spread_cost": c["spread_cost"],
+            "slippage_cost": c["slippage_cost"],
+            "market_impact_estimate": c["market_impact_estimate"],
+            "total_costs": c["total_costs"],
+            "cost_per_trade": c["avg_cost_per_trade"],
+            "avg_slippage_bps": c["avg_slippage_bps"],
+            "cost_breakdown_trades": c["cost_breakdown_trades"],
+            "profit_factor": m["profit_factor"],
+            "net_return_pct": m["net_return_pct"],
+            "avg_r_multiple": round(sum(r_mult) / len(r_mult), 4) if r_mult else None,
+            "expectancy_per_trade": m["expectancy_quote"],
+            "expectancy_r": m["expectancy_r"],
+            "max_drawdown_pct": m["max_drawdown_pct"],
+            "max_drawdown_basis": m["max_drawdown_basis"],
+            "avg_hold_duration_hours": round(sum(hold) / len(hold), 2) if hold else None,
             "avg_risk_per_trade": avg_risk_per_trade,
+            "trades_opened_per_week": round(trades_opened / weeks, 2) if weeks > 0 else None,
             "open_positions": open_positions,
         }
-
     finally:
         db.close()
 
 
-def get_per_coin_comparison(year: int, month: int) -> dict:
-    """
-    Per-symbol breakdown for the month.
-    Uses only closed PaperTrades (exit_time within month).
-    Coins with < 10 trades are flagged with insufficient sample size.
-    """
+def get_per_coin_comparison(year: int, month: int, strategy_version: int | None = None,
+                            timeframe: str | None = None, now: datetime | None = None) -> dict:
+    """Per-symbol closed-trade breakdown for the month. < 10 trades are flagged."""
+    start, end, status = _month_or_raise(year, month, now)
     db: Session = SessionLocal()
     try:
-        start, end = _month_boundaries(year, month)
-
+        start_eq = equity_at(db, start)
         coins: dict = {}
         for sym in SYMBOLS:
-            closed = (
-                db.query(PaperTrade)
-                .filter(
-                    PaperTrade.exit_time >= start,
-                    PaperTrade.exit_time <= end,
-                    PaperTrade.status.like("CLOSED_%"),
-                    PaperTrade.symbol == sym,
-                )
-                .all()
-            )
-
-            sample_size = len(closed)
-            if sample_size == 0:
-                coins[sym] = {
-                    "trades": 0,
-                    "win_rate": None,
-                    "net_pnl": 0.0,
-                    "profit_factor": None,
-                    "avg_r_multiple": None,
-                    "max_drawdown_pct": None,
-                    "expectancy": None,
-                    "sample_size": 0,
-                }
-                continue
-
-            winning = [t for t in closed if (t.net_pnl or 0) > 0]
-            losing = [t for t in closed if (t.net_pnl or 0) <= 0]
-
-            gross_profit = sum(t.net_pnl for t in winning) if winning else 0.0
-            gross_loss = abs(sum(t.net_pnl for t in losing)) if losing else 0.0
-
-            win_rate = round(len(winning) / sample_size * 100, 2)
-            net_pnl = round(sum(t.net_pnl or 0 for t in closed), 2)
-
-            # None when undefined (no losing trades) — never inf (invalid JSON)
-            profit_factor = calc_profit_factor(gross_profit, gross_loss)
-
-            r_multiples = [t.realized_rr for t in closed if t.realized_rr is not None]
-            avg_r = round(sum(r_multiples) / len(r_multiples), 4) if r_multiples else None
-
-            expectancy = round(net_pnl / sample_size, 2)
-
-            # Max drawdown for this symbol from portfolio snapshots
-            # (PortfolioState is portfolio-level, not per-symbol, so we set None here)
-            max_dd = None
-
+            closed = closed_trades(db, start, end, symbol=sym, strategy_version=strategy_version,
+                                   timeframe=timeframe)
+            m = closed_metrics(closed, start_eq)
+            r_mult = [t.realized_rr for t in closed if t.realized_rr is not None]
             coins[sym] = {
-                "trades": sample_size,
-                "win_rate": win_rate,
-                "net_pnl": net_pnl,
-                "profit_factor": profit_factor,
-                "avg_r_multiple": avg_r,
-                "max_drawdown_pct": max_dd,
-                "expectancy": expectancy,
-                "sample_size": sample_size,
+                "trades": m["closed_trades"],
+                "closed_trades": m["closed_trades"],
+                "win_rate": m["win_rate_pct"],
+                "gross_pnl": m["gross_pnl"],
+                "net_pnl": m["net_pnl"],
+                "total_costs": m["costs"]["total_costs"],
+                "avg_slippage_bps": m["costs"]["avg_slippage_bps"],
+                "profit_factor": m["profit_factor"],
+                "avg_r_multiple": round(sum(r_mult) / len(r_mult), 4) if r_mult else None,
+                # PortfolioState is portfolio-level; a per-symbol drawdown is not available.
+                "max_drawdown_pct": None,
+                "expectancy": m["expectancy_quote"],
+                "sample_size": m["closed_trades"],
+                "insufficient_sample": m["closed_trades"] < MIN_COIN_SAMPLE,
             }
-
-        return {
-            "year": year,
-            "month": month,
-            "coins": coins,
-        }
-
+        return {"year": year, "month": month, "timezone": TIMEZONE, "period_status": status,
+                "coins": coins}
     finally:
         db.close()
 
 
-def get_trading_frequency(months_back: int = 12) -> dict:
+def first_activity(db: Session) -> datetime | None:
+    firsts = [db.query(func.min(Signal.created_at)).scalar(),
+              db.query(func.min(PaperTrade.entry_time)).scalar()]
+    firsts = [f for f in firsts if f is not None]
+    return min(firsts) if firsts else None
+
+
+def get_trading_frequency(months_back: int = 12, now: datetime | None = None) -> dict:
+    """Trading frequency over the last `months_back` months that the system was active.
+
+    Months before the first recorded signal/trade are not "zero-activity" months — the
+    system was not running — so they are excluded and counted separately. The current
+    month is included but marked IN_PROGRESS.
     """
-    Calculate actual trading frequency from recorded PaperTrades.
-    Looks back `months_back` months from the current UTC date.
-    """
+    now = now or datetime.now(timezone.utc)
     db: Session = SessionLocal()
     try:
-        now = datetime.now(timezone.utc)
-
-        # Build list of (year, month) tuples going back
         periods: list[tuple[int, int]] = []
         y, m = now.year, now.month
         for _ in range(months_back):
             periods.append((y, m))
-            m -= 1
-            if m == 0:
-                m = 12
-                y -= 1
-        periods.reverse()  # chronological order
+            y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+        periods.reverse()
+
+        first = first_activity(db)
+        if first is None:
+            active = []
+        else:
+            first_month = (first.year, first.month)
+            active = [p for p in periods if p >= first_month]
+        excluded = len(periods) - len(active)
 
         monthly_breakdown = []
-        total_trades = 0
-        months_with_zero = 0
-
-        # Overall signal count for signal-to-execution rate
-        overall_start, _ = _month_boundaries(periods[0][0], periods[0][1])
-        _, overall_end = _month_boundaries(periods[-1][0], periods[-1][1])
-        total_signals = (
-            db.query(func.count(Signal.id))
-            .filter(Signal.created_at >= overall_start, Signal.created_at <= overall_end)
-            .scalar()
-        ) or 0
-
-        # Per-symbol accumulators
-        freq_by_symbol: dict = {sym: {"total_trades": 0} for sym in SYMBOLS}
-
-        for yr, mo in periods:
-            start, end = _month_boundaries(yr, mo)
-
-            opened = (
-                db.query(func.count(PaperTrade.id))
-                .filter(PaperTrade.entry_time >= start, PaperTrade.entry_time <= end)
-                .scalar()
-            ) or 0
-
-            closed = (
-                db.query(func.count(PaperTrade.id))
-                .filter(
-                    PaperTrade.exit_time >= start,
-                    PaperTrade.exit_time <= end,
-                    PaperTrade.status.like("CLOSED_%"),
-                )
-                .scalar()
-            ) or 0
-
-            sig_count = (
-                db.query(func.count(Signal.id))
-                .filter(Signal.created_at >= start, Signal.created_at <= end)
-                .scalar()
-            ) or 0
-
+        total_trades = total_signals = months_with_zero = 0
+        by_symbol = {sym: 0 for sym in SYMBOLS}
+        for yr, mo in active:
+            start, end = month_bounds(yr, mo)
+            opened = db.query(PaperTrade.symbol, func.count(PaperTrade.id)).filter(
+                PaperTrade.entry_time >= start, PaperTrade.entry_time < end
+            ).group_by(PaperTrade.symbol).all()
+            opened_n = sum(n for _, n in opened)
+            for sym, n in opened:
+                if sym in by_symbol:
+                    by_symbol[sym] += n
+            closed_n = db.query(func.count(PaperTrade.id)).filter(
+                PaperTrade.exit_time >= start, PaperTrade.exit_time < end,
+                PaperTrade.status.like("CLOSED_%")).scalar() or 0
+            sig_n = db.query(func.count(Signal.id)).filter(
+                Signal.created_at >= start, Signal.created_at < end).scalar() or 0
             monthly_breakdown.append({
-                "year": yr,
-                "month": mo,
-                "trades_opened": opened,
-                "trades_closed": closed,
-                "signals_generated": sig_count,
+                "year": yr, "month": mo, "trades_opened": opened_n, "trades_closed": closed_n,
+                "signals_generated": sig_n, "period_status": period_status(start, end, now),
             })
+            total_trades += opened_n
+            total_signals += sig_n
+            months_with_zero += opened_n == 0
 
-            total_trades += opened
-            if opened == 0:
-                months_with_zero += 1
-
-            # Per-symbol for this month
-            for sym in SYMBOLS:
-                sym_opened = (
-                    db.query(func.count(PaperTrade.id))
-                    .filter(
-                        PaperTrade.entry_time >= start,
-                        PaperTrade.entry_time <= end,
-                        PaperTrade.symbol == sym,
-                    )
-                    .scalar()
-                ) or 0
-                freq_by_symbol[sym]["total_trades"] += sym_opened
-
-        months_analyzed = len(periods)
-        avg_trades_per_month = round(total_trades / months_analyzed, 2) if months_analyzed > 0 else 0.0
-
-        # Signal-to-execution rate
-        signal_to_exec = round(total_trades / total_signals * 100, 2) if total_signals > 0 else None
-
-        # Per-symbol avg
-        frequency_by_symbol = {}
-        for sym in SYMBOLS:
-            sym_total = freq_by_symbol[sym]["total_trades"]
-            frequency_by_symbol[sym] = {
-                "total_trades": sym_total,
-                "avg_per_month": round(sym_total / months_analyzed, 2) if months_analyzed > 0 else 0.0,
-            }
-
+        n_months = len(active)
         return {
-            "months_analyzed": months_analyzed,
+            "months_analyzed": n_months,
+            "months_excluded_before_first_activity": excluded,
+            "first_activity_at": first.isoformat() if first else None,
+            "timezone": TIMEZONE,
             "total_trades": total_trades,
-            "avg_trades_per_month": avg_trades_per_month,
+            "avg_trades_per_month": round(total_trades / n_months, 2) if n_months else None,
             "months_with_zero_trades": months_with_zero,
-            "signal_to_execution_rate": signal_to_exec,
+            "signal_to_execution_rate": (round(total_trades / total_signals * 100, 2)
+                                         if total_signals else None),
             "monthly_breakdown": monthly_breakdown,
-            "frequency_by_symbol": frequency_by_symbol,
+            "frequency_by_symbol": {
+                sym: {"total_trades": n,
+                      "avg_per_month": round(n / n_months, 2) if n_months else None}
+                for sym, n in by_symbol.items()},
             "note": (
                 "Low trade frequency is normal when market conditions do not "
                 "satisfy the strategy. Signal quality thresholds are never "
                 "lowered to increase frequency."
             ),
         }
-
     finally:
         db.close()
 
 
 def get_months_available() -> list[dict]:
-    """
-    Return a list of {year, month} dicts for every month that has
-    at least one Signal or PaperTrade record.
-    """
+    """{year, month} for every month with at least one Signal or PaperTrade (UTC)."""
     db: Session = SessionLocal()
     try:
-        # Months with signals
-        sig_months = (
-            db.query(
-                func.extract("year", Signal.created_at).label("y"),
-                func.extract("month", Signal.created_at).label("m"),
-            )
-            .distinct()
-            .all()
-        )
-
-        # Months with trades (by entry)
-        trade_months = (
-            db.query(
-                func.extract("year", PaperTrade.entry_time).label("y"),
-                func.extract("month", PaperTrade.entry_time).label("m"),
-            )
-            .distinct()
-            .all()
-        )
-
-        # Merge and deduplicate
         all_months: set[tuple[int, int]] = set()
-        for row in sig_months:
-            all_months.add((int(row.y), int(row.m)))
-        for row in trade_months:
-            all_months.add((int(row.y), int(row.m)))
+        for col in (Signal.created_at, PaperTrade.entry_time, PaperTrade.exit_time):
+            rows = (db.query(func.extract("year", func.timezone("UTC", col)).label("y"),
+                             func.extract("month", func.timezone("UTC", col)).label("m"))
+                    .filter(col.isnot(None)).distinct().all())
+            all_months.update((int(r.y), int(r.m)) for r in rows)
+        return [{"year": y, "month": m} for y, m in sorted(all_months)]
+    finally:
+        db.close()
 
-        # Sort chronologically
-        sorted_months = sorted(all_months)
-        return [{"year": y, "month": m} for y, m in sorted_months]
 
+def get_strategy_versions() -> list[int]:
+    """Strategy versions that produced at least one signal or paper trade."""
+    db: Session = SessionLocal()
+    try:
+        versions = {v for (v,) in db.query(Signal.strategy_version).distinct()}
+        versions |= {v for (v,) in db.query(PaperTrade.strategy_version).distinct()}
+        return sorted(v for v in versions if v is not None)
     finally:
         db.close()

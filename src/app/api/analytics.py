@@ -1,15 +1,50 @@
-"""Monthly analytics API endpoints — monthly summary, per-coin comparison, frequency."""
+"""Analytics API — dashboard overview, monthly summary, per-coin comparison, frequency.
 
-from fastapi import APIRouter, Query
+All periods are UTC and half-open [start, end). Metrics without data are null, not 0.
+"""
+
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
 
 from app.analytics.monthly_analytics import (
+    FutureMonthError,
     get_monthly_summary,
     get_months_available,
     get_per_coin_comparison,
+    get_strategy_versions,
     get_trading_frequency,
 )
+from app.analytics.trade_metrics import overview
+from app.database.database import get_db
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
+
+Timeframe = Literal["1h", "4h", "1d"]
+
+
+def _future(e: FutureMonthError):
+    return HTTPException(400, f"FUTURE_MONTH: {e}")
+
+
+@router.get("/overview")
+def dashboard_overview(
+    start: date | None = Query(default=None, description="First UTC day included"),
+    end: date | None = Query(default=None, description="Last UTC day included"),
+    symbol: str | None = Query(default=None),
+    strategy_version: int | None = Query(default=None),
+    timeframe: Timeframe | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    """Trading cost overview, performance overview and symbol comparison (closed trades)."""
+    s = datetime.combine(start, time.min, timezone.utc) if start else None
+    e = datetime.combine(end, time.min, timezone.utc) + timedelta(days=1) if end else None
+    if s and e and s >= e:
+        raise HTTPException(400, "BAD_PERIOD: start must be on or before end")
+    return overview(db, s, e, symbol=symbol.upper() if symbol else None,
+                    strategy_version=strategy_version, timeframe=timeframe)
 
 
 @router.get("/monthly")
@@ -18,34 +53,42 @@ def monthly_summary(
     month: int = Query(..., ge=1, le=12, description="Month (1-12)"),
     symbol: str | None = Query(default=None, description="Filter by symbol (e.g. BTCUSDT)"),
     strategy_version: int | None = Query(default=None, description="Filter by strategy version"),
+    timeframe: Timeframe | None = Query(default=None, description="Filter by signal timeframe"),
 ):
-    """Get monthly performance summary with signal and trade metrics."""
-    return get_monthly_summary(
-        year=year,
-        month=month,
-        symbol=symbol.upper() if symbol else None,
-        strategy_version=strategy_version,
-    )
+    """Monthly performance and cost summary with signal and trade metrics."""
+    try:
+        return get_monthly_summary(year=year, month=month,
+                                   symbol=symbol.upper() if symbol else None,
+                                   strategy_version=strategy_version, timeframe=timeframe)
+    except FutureMonthError as e:
+        raise _future(e) from e
 
 
 @router.get("/coins")
 def per_coin_comparison(
     year: int = Query(..., ge=2020, le=2100, description="Year"),
     month: int = Query(..., ge=1, le=12, description="Month (1-12)"),
+    strategy_version: int | None = Query(default=None),
+    timeframe: Timeframe | None = Query(default=None),
 ):
-    """Get per-coin performance comparison for a given month."""
-    return get_per_coin_comparison(year=year, month=month)
+    """Per-coin closed-trade comparison for a given month."""
+    try:
+        return get_per_coin_comparison(year=year, month=month,
+                                       strategy_version=strategy_version, timeframe=timeframe)
+    except FutureMonthError as e:
+        raise _future(e) from e
 
 
 @router.get("/frequency")
 def trading_frequency(
     months_back: int = Query(default=12, ge=1, le=60, description="Months to look back"),
 ):
-    """Get trading frequency analysis over the specified period."""
+    """Trading frequency over the months the system has been active."""
     return get_trading_frequency(months_back=months_back)
 
 
 @router.get("/months-available")
 def months_available():
-    """List all months that have at least one signal or trade recorded."""
-    return {"months": get_months_available()}
+    """Months with at least one signal or trade (UTC), plus strategy versions seen."""
+    return {"months": get_months_available(), "strategy_versions": get_strategy_versions(),
+            "timeframes": ["1h", "4h", "1d"], "timezone": "UTC"}

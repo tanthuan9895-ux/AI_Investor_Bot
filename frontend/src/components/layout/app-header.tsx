@@ -2,6 +2,27 @@
 
 import { PanelLeft, Bell, Settings, Search, User } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
+import {
+  useDashboardFreshness,
+  useDashboardHealth,
+} from "@/features/dashboard/hooks/use-dashboard";
+
+type PillTone = "ok" | "bad" | "unknown";
+
+const PILL_DOT: Record<PillTone, string> = {
+  ok: "bg-[var(--profit)] text-[var(--profit)]",
+  bad: "bg-[var(--loss)] text-[var(--loss)]",
+  unknown: "bg-[var(--text-muted)] text-[var(--text-muted)]",
+};
+
+function StatusPill({ tone, label }: { tone: PillTone; label: string }) {
+  return (
+    <div className="flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1">
+      <span className={`status-dot ${PILL_DOT[tone]}`} />
+      <span className="text-[11px] font-medium text-[var(--text-secondary)]">{label}</span>
+    </div>
+  );
+}
 
 /* ── Route -> title map (for future breadcrumb / page-title display) ── */
 
@@ -71,6 +92,8 @@ export function getPageGroup(pathname: string): string | null {
 
 export function AppHeader() {
   const { toggleSidebar, toggleSidebarCollapsed } = useUiStore();
+  const health = useDashboardHealth();
+  const freshness = useDashboardFreshness();
 
   return (
     <header className="glass-panel-strong flex h-[56px] shrink-0 items-center gap-3 border-b border-[var(--glass-border)] px-4 !rounded-none">
@@ -109,21 +132,33 @@ export function AppHeader() {
 
       {/* Center-right status pills */}
       <div className="hidden sm:flex items-center gap-3">
-        {/* Data streaming pill */}
-        <div className="flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1">
-          <span className="status-dot bg-[var(--accent-violet)] text-[var(--accent-violet)]" />
-          <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-            Data streaming
-          </span>
-        </div>
+        {/* Market data freshness (from /api/data/freshness) */}
+        <StatusPill
+          tone={freshness.data ? (freshness.data.all_fresh ? "ok" : "bad") : "unknown"}
+          label={
+            freshness.data
+              ? freshness.data.all_fresh
+                ? "Market data fresh"
+                : "Market data stale"
+              : freshness.isError
+                ? "Data status unavailable"
+                : "Checking data…"
+          }
+        />
 
-        {/* System health pill */}
-        <div className="flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1">
-          <span className="status-dot bg-[var(--profit)] text-[var(--profit)]" />
-          <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-            Healthy
-          </span>
-        </div>
+        {/* API / database health (from /health) */}
+        <StatusPill
+          tone={health.data ? (health.data.status === "ok" ? "ok" : "bad") : health.isError ? "bad" : "unknown"}
+          label={
+            health.data
+              ? health.data.status === "ok"
+                ? "Healthy"
+                : `Degraded (${health.data.database})`
+              : health.isError
+                ? "API unreachable"
+                : "Checking API…"
+          }
+        />
       </div>
 
       {/* Right cluster */}
@@ -143,8 +178,6 @@ export function AppHeader() {
           aria-label="Notifications"
         >
           <Bell className="size-[18px]" />
-          {/* Notification dot */}
-          <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-[var(--loss)]" />
         </button>
 
         {/* Settings */}
