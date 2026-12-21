@@ -323,3 +323,48 @@ def round_trip(db: Session, *, symbol: str, direction: str = "LONG", quantity=No
     except ValueError as e:
         raise CostConfigError("BAD_REQUEST", str(e)) from e
     return {"entry": entry.to_dict(), "exit": exit_.to_dict(), "summary": rt.to_dict()}
+
+
+def fee_terms_resolver(db: Session, symbol: str, account_tier: str = "REGULAR"):
+    """In-memory equivalent of resolve_fee_schedule for many lookups (backtests).
+
+    Returns t -> FeeTerms; raises CostConfigError for a time with no schedule in force.
+    """
+    rows = (db.query(FeeSchedule)
+            .filter(FeeSchedule.account_tier == account_tier,
+                    or_(FeeSchedule.symbol == symbol, FeeSchedule.symbol.is_(None)))
+            .order_by(FeeSchedule.effective_from.desc()).all())
+    specific = [r for r in rows if r.symbol == symbol]
+    default = [r for r in rows if r.symbol is None]
+    cache: dict[int, E.FeeTerms] = {}
+
+    def at(t: datetime) -> E.FeeTerms:
+        t = _utc(t)
+        for group in (specific, default):
+            for r in group:
+                if _utc(r.effective_from) <= t and (r.effective_to is None or t < _utc(r.effective_to)):
+                    if r.id not in cache:
+                        cache[r.id] = fee_terms(r)
+                    return cache[r.id]
+        raise CostConfigError("NO_FEE_SCHEDULE",
+                              f"no {account_tier} fee schedule for {symbol} at {t.isoformat()}")
+
+    return at
+
+
+def backtest_scenarios(db: Session, symbol: str, names=("OPTIMISTIC", "NORMAL", "CONSERVATIVE")):
+    """Cost scenarios for a backtest, resolved and hash-verified once."""
+    from app.costs.backtest import Scenario
+
+    out = []
+    for name in names:
+        row = resolve_assumption_set(db, name)
+        tier = row.params.get("account_tier", "REGULAR")
+        out.append(Scenario(
+            name=name,
+            assumptions=to_assumptions(row.scenario, row.params, row.id),
+            fee_terms_at=fee_terms_resolver(db, symbol, tier),
+            refs={"assumption_set_id": row.id, "version": row.version,
+                  "params_hash": row.params_hash, "params": row.params, "account_tier": tier},
+        ))
+    return out

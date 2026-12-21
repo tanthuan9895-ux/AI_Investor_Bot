@@ -1,8 +1,8 @@
 # Trading Cost Engine — Design (Step 2)
 
 - **Status:** implemented as a standalone engine
-- **Branch:** `step-2-cost-engine`
-- **Integration:** not yet wired into backtesting (Step 3) or paper trading (Step 4). This follows the roadmap rule: integration starts only after the standalone engine's tests pass.
+- **Branches:** `step-2-cost-engine` (engine), `step-3-backtest-costs` (backtest integration)
+- **Integration:** backtesting since Step 3 (§8). Not yet wired into paper trading (Step 4).
 
 ## 1. Goals and non-goals
 
@@ -228,3 +228,57 @@ Errors return `{"detail": "<CODE>: <message>"}` (same string shape as the rest o
 - **Fee tiers above Regular, and promotional zero-fee pairs, are not modelled** until the owner adds rows for them.
 - **Snapshot storage grows without a retention policy.** Four symbols × 50 levels every 5 minutes is about 1,150 rows a day (a few MB). A retention/thinning job is not part of Step 2.
 - **Impact uses candle data stored as float.** σ and V are converted to `Decimal` at the boundary; they are model inputs, so float precision there does not affect the exact Decimal accounting of fees, spread and slippage.
+
+## 8. Backtest integration (Step 3)
+
+Code: `src/app/costs/backtest.py` (pure) and `src/app/quality_gate/backtester.py`.
+
+**Two passes.**
+
+1. `_simulate_bars` replays the strategy bar by bar and emits cost-free **trade paths**:
+   - Entry is at the close of the signal bar, which is the decision time.
+   - Exits are checked from the next bar on.
+   - If price opens through the stop or target, the exit is at the bar **open** (`SL_GAP` / `TP_GAP`). If both levels fall inside one bar, the stop is taken first.
+   - Positions still open at the end exit at the last close (`END_OF_DATA`).
+   - SHORT signals are skipped unless `allow_short` is set, the same as live.
+   - Paths never depend on costs.
+2. `apply_costs` sizes and prices those **identical** paths under each scenario: `NO_COSTS`, `OPTIMISTIC`, `NORMAL` (primary) and `CONSERVATIVE`. The difference between scenarios is therefore only the cost model.
+   - Size is `equity × risk% / |entry − stop|`, compounding on each scenario's own equity. Gross PnL can therefore differ slightly between scenarios.
+
+**How each leg is priced.**
+
+- Legs use `book=None`, because historical order books do not exist.
+- The reference price (bar close, stop or target level, or gap open) is the mid, tagged `ASSUMED`.
+- Spread and slippage come from the scenario's fallback bps (`ASSUMED`).
+- Impact is `ESTIMATED` from 1h candles that had **closed** by the fill time.
+- Fees come from the fee schedule in force at the fill time.
+- Exits for SL, TP and end of data are priced as taker MARKET orders. This is a conservative choice: a TP resting as a limit order would pay maker fees.
+
+**Report** (`backtest_runs.cost_report`, `GET /api/quality-gate/backtests/{id}/cost-report`):
+
+- Per scenario:
+  - gross PnL, fees, spread, slippage and market impact estimate
+  - total cost, net PnL and net return %
+  - PF, win rate, expectancy (quote and R) and max drawdown, all after costs
+  - average round-trip cost in bps and costs as a % of gross
+- The assumption set id, version and `params_hash`, and the per-trade net and R values.
+- The primary scenario's trade log.
+- Every leg of every cost scenario is stored in `trade_cost_records` with `context = BACKTEST` and `ref_id = "{run}:{scenario}:{trade}"`.
+
+Drawdown is **marked to market** at every held bar's close: sunk entry costs plus the move of the reference price. Realized results are included as well.
+
+**Sensitivity.**
+
+- Sweeps around NORMAL:
+  - fee multiplier 0, 0.5, 1, 1.5, 2 and 3
+  - per-side slippage 0, 2, 5, 10, 20 and 50 bps
+- **Break-even:** every cost component is scaled by λ (λ = 0 means no costs, λ = 1 means NORMAL). λ\* is found by bisection where net PnL = 0, which is exactly where PF = 1. It is reported with the round-trip cost in bps at λ\*.
+- Statuses: `NO_GROSS_EDGE` (loses even at λ = 0), `EDGE_LOST_AT_BASE_COSTS` (λ\* < 1) and `EDGE_SURVIVES_BASE_COSTS` (λ\* > 1).
+
+**Walk-forward.**
+
+- Out-of-sample test windows are contiguous and non-overlapping. The roll is by the test length; previously it rolled by the train length, which left untested gaps.
+- Each test window is preceded by its own in-sample window.
+- No parameters are fitted, because the strategy version is fixed. The in-sample run is a reference only.
+- The pooled OOS result sums the windows. PF and R-expectancy come from the pooled per-trade values, not from averaging window PFs.
+- A failing window fails the whole run.

@@ -555,6 +555,12 @@ class BacktestRun(Base):
     net_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
     max_drawdown_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     total_fees: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Step 3: cost-engine results (primary scenario) + full per-scenario report
+    gross_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_costs: Mapped[float | None] = mapped_column(Float, nullable=True)
+    net_return_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cost_scenario: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    cost_report: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     # Assumptions
     fee_model: Mapped[str | None] = mapped_column(String(50), nullable=True)

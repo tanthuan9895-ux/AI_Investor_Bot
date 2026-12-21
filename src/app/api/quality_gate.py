@@ -102,6 +102,11 @@ def list_backtests(
                 "profit_factor": r.profit_factor,
                 "expectancy_r": r.expectancy_r,
                 "net_pnl": r.net_pnl,
+                "gross_pnl": r.gross_pnl,
+                "total_fees": r.total_fees,
+                "total_costs": r.total_costs,
+                "net_return_pct": r.net_return_pct,
+                "cost_scenario": r.cost_scenario,
                 "max_drawdown_pct": r.max_drawdown_pct,
                 "intrabar_assumption": r.intrabar_assumption,
                 "started_at": r.started_at.isoformat(),
@@ -113,6 +118,18 @@ def list_backtests(
 
 
 # ── Quality Gate ─────────────────────────────────────────
+
+
+@router.get("/backtests/{backtest_id}/cost-report")
+def get_backtest_cost_report(backtest_id: int, db: Session = Depends(get_db)):
+    """Per-scenario cost breakdown, sensitivity, break-even and trade log of one run."""
+    run = db.get(BacktestRun, backtest_id)
+    if run is None:
+        raise HTTPException(404, "Backtest not found")
+    if run.cost_report is None:
+        raise HTTPException(404, "No cost report (run predates the cost engine or failed)")
+    return {"backtest_id": run.id, "symbol": run.symbol, "data_split": run.data_split,
+            "status": run.status, "cost_report": run.cost_report}
 
 
 @router.post("/evaluate")
