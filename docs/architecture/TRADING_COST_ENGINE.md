@@ -1,8 +1,8 @@
 # Trading Cost Engine — Design (Step 2)
 
 - **Status:** implemented as a standalone engine
-- **Branches:** `step-2-cost-engine` (engine), `step-3-backtest-costs` (backtest integration)
-- **Integration:** backtesting since Step 3 (§8). Not yet wired into paper trading (Step 4).
+- **Branches:** `step-2-cost-engine` (engine), `step-3-backtest-costs` (backtest integration), `step-4-paper-costs` (paper trading)
+- **Integration:** backtesting since Step 3 (§8); paper trading since Step 4 (§9).
 
 ## 1. Goals and non-goals
 
@@ -282,3 +282,106 @@ Drawdown is **marked to market** at every held bar's close: sunk entry costs plu
 - No parameters are fitted, because the strategy version is fixed. The in-sample run is a reference only.
 - The pooled OOS result sums the windows. PF and R-expectancy come from the pooled per-trade values, not from averaging window PFs.
 - A failing window fails the whole run.
+
+## 9. Paper trading integration (Step 4)
+
+Code: `src/app/strategy/paper_executor.py`, `marks.py`, `exit_rules.py` (shared with the backtester), `risk_manager.py` and `src/app/api/trading.py`. Migration `0005`.
+
+### Stages (kept separate)
+
+| Stage | Where it lives | How it is counted |
+|---|---|---|
+| Signals generated | `signals` | All rows, broken down by score class |
+| Signals approved | `signals.approval_status = APPROVED` | Set only after a trade exists |
+| Orders simulated | `paper_orders` | `ENTRY` / `EXIT`; status `FILLED` / `PARTIALLY_FILLED` / `REJECTED` |
+| Paper trades executed | `paper_trades` | Only filled entry orders create one |
+| Open / closed positions | `paper_trades.status` | `OPEN` / `CLOSED_*` |
+
+`GET /api/trading/pipeline` returns these counts.
+
+- WATCHLIST, REJECT, rejected, expired and not-actionable signals never create orders or trades.
+- `GET /api/trading/orders` lists simulated orders, including rejected attempts with `reject_code` and `reject_reason`.
+- `GET /api/trading/positions?state=open|closed` lists positions.
+
+### Entry model
+
+**1. Price.** The approval endpoint first captures a **fresh public order book** (`/api/v3/depth`, 50 levels).
+
+- Execution uses the newest stored snapshot at approval time, which is the current market, not the stale signal price.
+- If the capture fails, the newest stored snapshot is used. It still has to pass the freshness rule below.
+
+**2. Order types.** All orders are **immediate-or-cancel (IOC)**. Resting orders are not simulated.
+
+| Order | Behaviour |
+|---|---|
+| `MARKET` | Walks the visible book. |
+| `LIMIT` | Fills only levels at or better than the limit. |
+| `LIMIT` that does not cross the touch | Rejected: `LIMIT_NOT_MARKETABLE`. |
+
+- When the book is too thin, the unfilled remainder is cancelled and the order becomes `PARTIALLY_FILLED`.
+- The trade then opens with the filled quantity. `requested_quantity` keeps the plan, and `planned_risk_usdt` is scaled to the filled quantity.
+
+**3. Costs.** Costs use the `NORMAL` assumption set and the fee schedule in force.
+
+- The book is observed, so spread and slippage are `DERIVED_FROM_OBSERVED`.
+- Impact is `ESTIMATED` from 1h candles, and only its excess over slippage is counted.
+
+**4. Safeguards.** Each one records a `REJECTED` order and leaves the signal `PENDING`, so it can be retried.
+
+| Code | Rejected when |
+|---|---|
+| `STALE_DATA` | 1h candles are stale (same rule as signal generation) |
+| `NO_ORDER_BOOK` | no snapshot exists |
+| `STALE_ORDER_BOOK` | the newest snapshot is older than `max_snapshot_age_seconds` (600 s) |
+| `PRICE_BEYOND_LEVELS` | the mid is already at or beyond the stop or target |
+| `NO_FILL` | nothing fills at or better than the limit |
+| `INSUFFICIENT_CASH` | the actual fill notional plus fee exceeds available virtual cash |
+
+**5. Duplicates.** Three layers stop a signal from being executed twice:
+
+- the approval advisory lock plus a row lock
+- the partial unique index `uq_paper_order_filled`: one filled `ENTRY` and one filled `EXIT` per signal, while rejected attempts are unlimited
+- `UNIQUE(paper_trades.signal_uid)`
+
+### Portfolio limits (across all four coins)
+
+Checked before execution:
+
+- max concurrent positions (4)
+- per-trade risk ≤ 0.5 % of equity
+- aggregate planned open risk ≤ 2 % of equity
+- minimum R:R
+- no second position on the same symbol and direction
+- **Spot cash:** `position notional × 1.002 ≤ available virtual cash`, where available cash = initial equity + realized net − Σ(open notional + entry fee). There is no leverage.
+
+### Exit model
+
+**Observations.** The exit check runs every 5 minutes and covers everything since the entry:
+
+1. Snapshot mids during the rest of the entry hour.
+2. Every 1h bar opening at or after the entry, closed or forming.
+
+The part of the entry bar before the entry is never used. The shared rule applies: a gap through a level fills at the bar open; if both levels are inside one bar, the stop is taken first.
+
+**Pricing.**
+
+- **SL / TP:** the newest **fresh** book shape is recentred on the trigger price. The mid is `ASSUMED` (warning `MID_AT_TRIGGER_PRICE`); spread and slippage are derived from the observed shape.
+- **No fresh book, or too little depth:** fallback assumptions are used and the order is flagged (`FALLBACK_ASSUMED` with `STALE_SNAPSHOT` / `NO_ORDER_BOOK`, or `FALLBACK_INSUFFICIENT_DEPTH`).
+- **Closing is never blocked** by missing data, and positions are never left half-closed.
+- **Manual close:** walks the current fresh book with an `OBSERVED` mid, or else uses the last 1h close (flagged).
+
+**Concurrency.** Exits lock the trade row (`FOR UPDATE`). The unique index allows only one filled `EXIT` order.
+
+### PnL
+
+- **Realized:** `gross = side × (exit_mid − entry_mid) × qty`, and `net = gross − (fees + spread + slippage + impact)` on both legs.
+  - Equivalently, `net = side × (exit_fill − entry_fill) × qty − fees` (tested).
+  - The per-leg breakdown is stored on the trade, and each leg in `trade_cost_records` (`context = PAPER`, `ref_id = order_uid`).
+- **Unrealized (mark convention):**
+  - The mark is the newest order book mid if it is no more than 10 minutes old (`ORDER_BOOK_MID`), else the newest 1h candle close (`LAST_1H_CANDLE_CLOSE`).
+  - `unrealized = side × (mark − entry_fill) × qty − entry_fee`. **Exit costs are not deducted.**
+  - With no mark, the value is `null`, never 0.
+- **Portfolio:**
+  - `equity = initial + realized net + unrealized`
+  - `cash = initial + realized net − Σ(open notional + entry fee)`
+  - Drawdown therefore includes unrealized losses, sampled every 5 minutes.

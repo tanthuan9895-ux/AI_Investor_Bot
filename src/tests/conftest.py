@@ -160,3 +160,27 @@ def _refresh_freshness(db, symbol, timeframe):
 
 
 __all__ = ["make_config", "make_signal", "make_candles", "Indicator", "TF_DELTA"]
+
+
+def make_market(db, symbol="BTCUSDT", mid=100.0, *, age_seconds=30, levels=20, level_qty=5.0,
+                half_spread=0.05, tick=0.01, candles=True, now=None):
+    """Fresh 1h candles + an order book snapshot around `mid` (bids/asks `levels` deep)."""
+    from app.costs.service import snapshot_from_depth
+
+    now = now or datetime.now(timezone.utc)
+    if candles:
+        make_candles(db, symbol, "1h", [mid] * 30)
+    bids = [[f"{mid - half_spread - i * tick:.8f}", str(level_qty)] for i in range(levels)]
+    asks = [[f"{mid + half_spread + i * tick:.8f}", str(level_qty)] for i in range(levels)]
+    snap = snapshot_from_depth(symbol, {"lastUpdateId": 1, "bids": bids, "asks": asks},
+                               now - timedelta(seconds=age_seconds))
+    db.add(snap)
+    db.commit()
+    return snap
+
+
+@pytest.fixture(autouse=True)
+def _no_network_on_approval(monkeypatch):
+    """The approve endpoint refreshes the public order book first; never in tests."""
+    import app.api.trading as trading_api
+    monkeypatch.setattr(trading_api, "REFRESH_BOOK_ON_APPROVAL", False)

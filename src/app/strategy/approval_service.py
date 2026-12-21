@@ -64,7 +64,8 @@ APPROVAL_LOCK_KEY = 0x41495F415050  # "AI_APP"
 ACTIONABLE_STATUSES = ("TRADE_PROPOSAL", "STRONG_PROPOSAL")
 
 
-def approve_signal(signal_uid: str, approved_by: str = "user", note: str | None = None) -> dict:
+def approve_signal(signal_uid: str, approved_by: str = "user", note: str | None = None,
+                   order_type: str = "MARKET", limit_price: float | None = None) -> dict:
     """
     Approve a signal for paper execution.
 
@@ -73,8 +74,10 @@ def approve_signal(signal_uid: str, approved_by: str = "user", note: str | None 
     - Approvals are serialized (advisory lock + row lock), so concurrent requests cannot
       execute the same signal twice or jointly exceed portfolio risk limits.
       paper_trades.signal_uid is UNIQUE as a database-level backstop.
-    - The signal is marked APPROVED only after the paper trade exists. If execution
-      fails, the signal stays PENDING and can be retried.
+    - The signal is marked APPROVED only after the paper trade exists. If the simulated
+      order is rejected (stale data, no order book, price beyond levels, no fill, no cash)
+      or execution fails, the signal stays PENDING and can be retried; the rejected order
+      is kept in paper_orders with its reason.
     """
     db = SessionLocal()
     try:
@@ -142,14 +145,25 @@ def approve_signal(signal_uid: str, approved_by: str = "user", note: str | None 
             }
 
         # Execute paper entry first; only then record the approval
-        trade = execute_paper_entry(signal, config)
+        result = execute_paper_entry(signal, config, order_type=order_type, limit_price=limit_price)
+        trade = result.trade
         if not trade:
             db.rollback()
+            if result.code == "EXECUTION_FAILED" or result.order is None:
+                return {
+                    "status": "EXECUTION_FAILED",
+                    "error": f"Paper execution failed ({result.reason}); signal left PENDING and can be retried",
+                    "signal_uid": signal_uid,
+                    "code": "EXECUTION_FAILED" if result.code != "BAD_ORDER" else "BAD_ORDER",
+                }
             return {
-                "status": "EXECUTION_FAILED",
-                "error": "Paper execution failed; signal left PENDING and can be retried",
+                "status": "ORDER_REJECTED",
+                "error": f"Simulated order rejected: {result.code} - {result.reason}",
+                "reason": result.reason,
+                "order_code": result.code,
+                "order_uid": result.order.order_uid,
                 "signal_uid": signal_uid,
-                "code": "EXECUTION_FAILED",
+                "code": "ORDER_REJECTED",
             }
 
         signal.approval_status = "APPROVED"
@@ -173,7 +187,15 @@ def approve_signal(signal_uid: str, approved_by: str = "user", note: str | None 
             "stop_loss": trade.stop_loss,
             "take_profit": trade.take_profit,
             "quantity": trade.quantity,
+            "requested_quantity": trade.requested_quantity,
+            "order_uid": trade.entry_order_uid,
+            "order_status": result.order.status if result.order else None,
+            "entry_mid": trade.entry_mid,
             "fee": trade.entry_fee,
+            "entry_costs": {
+                "fee": trade.entry_fee, "spread": trade.entry_spread_cost,
+                "slippage": trade.entry_slippage_cost, "impact": trade.entry_impact_cost,
+            },
         }
 
     except Exception as e:

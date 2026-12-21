@@ -1,196 +1,438 @@
 """
-Paper trading executor — simulated fills with fees, slippage, and conservative assumptions.
+Paper trading executor — SIMULATED orders priced by the Trading Cost Engine.
 
 SAFETY: This module is TECHNICALLY UNABLE to send real Binance orders.
-There is no Binance trading client, no API key, and no order submission code.
+There is no Binance trading client, no API key, and no order submission code. It reads
+public market data already stored in the database and writes simulated rows.
 
-Simulated execution model:
-- Maker/taker fees (configurable)
-- Conservative slippage (configurable %)
-- Market order: immediate fill with slippage
-- Limit order: fill only if candle touches price (conservative)
-- Intrabar assumption: if both SL and TP could be hit in same candle, SL hits first
+Execution model (docs/architecture/TRADING_COST_ENGINE.md §9):
+- Entry: at approval time, against the newest stored order book snapshot (public depth,
+  top 50 levels). MARKET walks the book; LIMIT is immediate-or-cancel (fills only levels at
+  or better than the limit; never rests). Any unfilled remainder is cancelled, so a fill
+  can be partial. Fees from fee_schedules, cost assumptions from the NORMAL scenario.
+- Entries are refused (a REJECTED simulated order is recorded) when 1h candles are stale,
+  the order book snapshot is missing or stale, price is already beyond stop/target, a LIMIT
+  is not marketable, nothing fills, or virtual cash is insufficient.
+- Exits: every 1h bar opening at/after the entry (plus 5-minute snapshot mids for the rest
+  of the entry hour) is checked with the shared stop/target rule (gaps fill at the open,
+  stop first when ambiguous). The exit is priced with the observed book shape recentred
+  on the trigger price; without a fresh book (or with too little depth) the fallback
+  assumptions are used and flagged — closing is never blocked by missing data.
+- PnL: gross at mid/reference prices; net = gross - fees - spread - slippage - impact.
 """
 
-import hashlib
-from datetime import datetime, timezone
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 import structlog
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.collector.validator import check_data_freshness
+from app.costs import engine as E
+from app.costs.params import to_assumptions
+from app.costs.service import (
+    CostConfigError,
+    book_from_snapshot,
+    fee_terms_resolver,
+    latest_snapshot,
+    market_stats,
+    record_leg,
+    resolve_assumption_set,
+)
 from app.database.database import SessionLocal
 from app.database.models import (
+    DataFreshness,
+    MarketSnapshot,
     OHLCVCandle,
+    PaperOrder,
     PaperTrade,
     Signal,
     StrategyConfig,
     SystemEvent,
 )
-from app.strategy.risk_manager import update_portfolio_snapshot
+from app.strategy.exit_rules import exit_hit, price_hit
+from app.strategy.marks import mark_price
+from app.strategy.risk_manager import available_cash, update_portfolio_snapshot
 
 logger = structlog.get_logger()
 
-
-def _generate_trade_uid(signal_uid: str) -> str:
-    raw = f"trade:{signal_uid}:{datetime.now(timezone.utc).isoformat()}"
-    return hashlib.sha256(raw.encode()).hexdigest()[:16]
-
-
-def _apply_slippage(price: float, direction: str, slippage_pct: float, is_entry: bool) -> float:
-    """
-    Apply conservative slippage.
-
-    Entry: worse price (higher for LONG, lower for SHORT)
-    Exit: worse price (lower for LONG, higher for SHORT)
-    """
-    slip = price * (slippage_pct / 100)
-
-    if direction == "LONG":
-        return price + slip if is_entry else price - slip
-    else:  # SHORT
-        return price - slip if is_entry else price + slip
+PAPER_COST_SCENARIO = "NORMAL"
+IMPACT_LOOKBACK_BARS = 20
+EXIT_STATUS = {"SL": "CLOSED_SL", "SL_GAP": "CLOSED_SL", "TP": "CLOSED_TP", "TP_GAP": "CLOSED_TP",
+               "MANUAL": "CLOSED_MANUAL"}
+MID_AT_TRIGGER = "MID_AT_TRIGGER_PRICE"
+MARK_FROM_CANDLE = "MID_FROM_LAST_1H_CANDLE"
 
 
-def _calculate_fee(notional: float, fee_pct: float) -> float:
-    """Calculate trading fee from notional value."""
-    return round(notional * (fee_pct / 100), 4)
+@dataclass
+class ExecutionResult:
+    trade: PaperTrade | None = None
+    order: PaperOrder | None = None
+    code: str | None = None      # set when no trade was opened
+    reason: str | None = None
 
 
-def execute_paper_entry(signal: Signal, config: StrategyConfig) -> PaperTrade | None:
-    """
-    Execute a simulated market entry for an approved signal.
-    Returns the created PaperTrade or None on failure.
+def _uid(prefix: str) -> str:
+    return f"{prefix}-{uuid.uuid4().hex[:16]}"
 
-    THIS CANNOT SEND REAL ORDERS — there is no exchange client.
-    """
-    # Defense in depth: never execute something the approval gate would refuse
+
+def _utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _cost_setup(db: Session, symbol: str):
+    row = resolve_assumption_set(db, PAPER_COST_SCENARIO)
+    assumptions = to_assumptions(row.scenario, row.params, row.id)
+    fees_at = fee_terms_resolver(db, symbol, row.params.get("account_tier", "REGULAR"))
+    return row, assumptions, fees_at
+
+
+def _candles_fresh(db: Session, symbol: str, now: datetime) -> dict:
+    fr = db.query(DataFreshness).filter_by(symbol=symbol, timeframe="1h").first()
+    return check_data_freshness(fr.latest_closed_open_time if fr else None, "1h", now)
+
+
+def _snapshot_age(snap: MarketSnapshot | None, now: datetime) -> float | None:
+    return None if snap is None else (now - _utc(snap.observed_at)).total_seconds()
+
+
+def _active_config(db: Session) -> StrategyConfig | None:
+    return (db.query(StrategyConfig).filter_by(is_active=True)
+            .order_by(StrategyConfig.version.desc()).first())
+
+
+# ── Entry ────────────────────────────────────────────────
+
+
+def execute_paper_entry(
+    signal: Signal,
+    config: StrategyConfig,
+    order_type: str = "MARKET",
+    limit_price: float | None = None,
+    now: datetime | None = None,
+) -> ExecutionResult:
+    """Simulate the entry order for an approved signal. Never sends anything anywhere."""
     if signal.status not in ("TRADE_PROPOSAL", "STRONG_PROPOSAL"):
         logger.error("Refusing paper entry for non-actionable signal",
                      signal_uid=signal.signal_uid, status=signal.status)
-        return None
+        return ExecutionResult(code="NOT_ACTIONABLE", reason=f"signal status {signal.status}")
     if signal.direction == "SHORT" and not getattr(config, "allow_short", False):
         logger.error("Refusing SHORT paper entry on Spot", signal_uid=signal.signal_uid)
-        return None
+        return ExecutionResult(code="NOT_ACTIONABLE", reason="SHORT not executable on Spot")
+    order_type = (order_type or "MARKET").upper()
+    if order_type not in ("MARKET", "LIMIT") or (order_type == "LIMIT" and not limit_price):
+        return ExecutionResult(code="BAD_ORDER", reason="order_type MARKET, or LIMIT with limit_price")
 
+    now = _utc(now or datetime.now(timezone.utc))
     db = SessionLocal()
     try:
-        # Prevent duplicate trades for same signal (UNIQUE constraint is the hard guard)
         existing = db.query(PaperTrade).filter_by(signal_uid=signal.signal_uid).first()
         if existing:
             logger.warning("Duplicate trade attempt", signal_uid=signal.signal_uid)
-            return existing
+            return ExecutionResult(trade=existing)
 
-        # Simulate entry with slippage
-        actual_entry = _apply_slippage(
-            signal.entry_price, signal.direction, config.slippage_pct, is_entry=True
+        side = "BUY" if signal.direction == "LONG" else "SELL"
+        order = PaperOrder(
+            order_uid=_uid("ord"), signal_uid=signal.signal_uid, purpose="ENTRY",
+            symbol=signal.symbol, side=side, order_type=order_type, time_in_force="IOC",
+            limit_price=Decimal(repr(float(limit_price))) if limit_price else None,
+            requested_qty=Decimal(repr(float(signal.position_size_qty))), filled_qty=Decimal(0),
+            warnings=[],
         )
-        entry_slippage = abs(actual_entry - signal.entry_price)
 
-        # Calculate fee
-        notional = signal.position_size_qty * actual_entry
-        entry_fee = _calculate_fee(notional, config.taker_fee_pct)  # Market order = taker
+        def reject(code: str, reason: str) -> ExecutionResult:
+            order.status, order.reject_code, order.reject_reason = "REJECTED", code, reason
+            db.add(order)
+            db.add(SystemEvent(event_type="paper_order_rejected", source="paper_executor",
+                               message=f"{signal.symbol} {side} {order_type}: {code} - {reason}"))
+            db.commit()
+            db.refresh(order)
+            logger.warning("Simulated entry order rejected", signal_uid=signal.signal_uid,
+                           code=code, reason=reason)
+            return ExecutionResult(order=order, code=code, reason=reason)
 
+        try:
+            set_row, assumptions, fees_at = _cost_setup(db, signal.symbol)
+            fees = fees_at(now)
+        except CostConfigError as e:
+            return reject(e.code, str(e))
+        order.assumption_set_id = set_row.id
+
+        # Safeguard 1: stale candles (exits are checked on them) block new entries
+        fresh = _candles_fresh(db, signal.symbol, now)
+        if not fresh["is_fresh"]:
+            return reject("STALE_DATA", f"1h candles: {fresh['message']}")
+
+        # Safeguard 2: no / stale order book -> reported explicitly, entry refused
+        snap = latest_snapshot(db, signal.symbol, now)
+        age = _snapshot_age(snap, now)
+        order.snapshot_id, order.snapshot_age_seconds = (snap.id if snap else None), age
+        if snap is None:
+            return reject("NO_ORDER_BOOK", "no order book snapshot recorded for this symbol")
+        if age > assumptions.max_snapshot_age_seconds:
+            return reject("STALE_ORDER_BOOK",
+                          f"newest snapshot is {int(age)}s old (max {assumptions.max_snapshot_age_seconds}s)")
+        order.market_data_source = "ORDER_BOOK_SNAPSHOT"
+        book = book_from_snapshot(snap)
+        order.reference_price = book.mid
+
+        # Safeguard 3: the market already moved through the plan
+        mid = float(book.mid)
+        hit = price_hit(signal.direction, signal.stop_loss, signal.take_profit, mid)
+        if hit:
+            return reject("PRICE_BEYOND_LEVELS",
+                          f"mid {mid} already at/beyond {'stop' if hit[1] == 'SL' else 'target'}")
+
+        stats = market_stats(db, signal.symbol, "1h", now, IMPACT_LOOKBACK_BARS)
+        leg = E.price_leg(symbol=signal.symbol, side=side, quantity=order.requested_qty,
+                          fees=fees, assumptions=assumptions, book=book, order_type=order_type,
+                          limit_price=order.limit_price, stats=stats, now=now)
+        order.warnings = list(leg.warnings)
+        if order_type == "LIMIT" and leg.liquidity == "MAKER":
+            return reject("LIMIT_NOT_MARKETABLE",
+                          "IOC limit does not cross the touch; resting orders are not simulated")
+        if leg.filled_qty <= 0:
+            return reject("NO_FILL", "no liquidity at or better than the limit")
+
+        # Safeguard 4: Spot has no leverage
+        cash = available_cash(db, config)
+        need = float(leg.notional + leg.fee_quote)
+        if need > cash + 1e-9:
+            return reject("INSUFFICIENT_CASH", f"needs {need:.2f} USDT, available {cash:.2f}")
+
+        order.status = "FILLED" if leg.unfilled_qty == 0 else "PARTIALLY_FILLED"
+        order.filled_qty = leg.filled_qty
+        order.avg_fill_price = leg.simulated_price
+        db.add(order)
+        db.flush()
+        rec = record_leg(db, leg, context="PAPER", priced_at=now, ref_type="paper_order",
+                         ref_id=order.order_uid, leg_name="ENTRY")
+        order.cost_record_id = rec.id
+
+        qty = float(leg.filled_qty)
         trade = PaperTrade(
-            trade_uid=_generate_trade_uid(signal.signal_uid),
+            trade_uid=_uid("trd"),
             signal_uid=signal.signal_uid,
             strategy_version=signal.strategy_version,
             symbol=signal.symbol,
             direction=signal.direction,
             status="OPEN",
             planned_entry=signal.entry_price,
-            actual_entry=round(actual_entry, 2),
-            entry_slippage=round(entry_slippage, 4),
-            entry_fee=entry_fee,
-            entry_time=datetime.now(timezone.utc),
-            order_type="MARKET",
-            quantity=signal.position_size_qty,
-            notional_usdt=round(notional, 2),
+            actual_entry=float(leg.simulated_price),
+            entry_slippage=abs(float(leg.simulated_price) - signal.entry_price),
+            entry_fee=float(leg.fee_quote),
+            entry_time=now,
+            order_type=order_type,
+            quantity=qty,
+            requested_quantity=signal.position_size_qty,
+            notional_usdt=float(leg.notional),
             stop_loss=signal.stop_loss,
             take_profit=signal.take_profit,
+            entry_order_uid=order.order_uid,
+            entry_mid=float(leg.mid),
+            entry_spread_cost=float(leg.spread_quote),
+            entry_slippage_cost=float(leg.slippage_quote),
+            entry_impact_cost=float(leg.impact_quote),
+            planned_risk_usdt=abs(signal.entry_price - signal.stop_loss) * qty,
+            cost_assumption_set_id=set_row.id,
         )
-
+        order.trade_uid = trade.trade_uid
         db.add(trade)
-
-        # Log the event
         db.add(SystemEvent(
-            event_type="paper_entry",
-            source="paper_executor",
-            message=f"{signal.direction} {signal.symbol} qty={signal.position_size_qty} @ {actual_entry:.2f} (planned: {signal.entry_price})",
+            event_type="paper_entry", source="paper_executor",
+            message=(f"{signal.direction} {signal.symbol} {order.status} {qty} of "
+                     f"{signal.position_size_qty} @ {float(leg.simulated_price):.4f} "
+                     f"(mid {mid}, planned {signal.entry_price}, costs {float(leg.total_cost_quote):.4f})"),
         ))
-
         db.commit()
         db.refresh(trade)
-
-        logger.info(
-            "Paper entry executed",
-            trade_uid=trade.trade_uid,
-            symbol=trade.symbol,
-            direction=trade.direction,
-            entry=trade.actual_entry,
-            stop=trade.stop_loss,
-            target=trade.take_profit,
-            fee=trade.entry_fee,
-        )
-
-        return trade
+        db.refresh(order)
+        logger.info("Paper entry executed", trade_uid=trade.trade_uid, order_status=order.status,
+                    entry=trade.actual_entry, mid=mid, fee=trade.entry_fee)
+        return ExecutionResult(trade=trade, order=order)
 
     except IntegrityError:
         db.rollback()
-        logger.warning("Duplicate trade blocked by unique constraint", signal_uid=signal.signal_uid)
-        return db.query(PaperTrade).filter_by(signal_uid=signal.signal_uid).first()
+        logger.warning("Duplicate entry blocked by unique constraint", signal_uid=signal.signal_uid)
+        return ExecutionResult(trade=db.query(PaperTrade).filter_by(signal_uid=signal.signal_uid).first())
     except Exception as e:
         db.rollback()
         logger.error("Paper entry failed", signal_uid=signal.signal_uid, error=str(e))
-        return None
+        return ExecutionResult(code="EXECUTION_FAILED", reason=str(e))
     finally:
         db.close()
 
 
-def check_open_trades_against_candles():
-    """
-    Check all open trades against the latest candle data.
-    Close trades that hit SL or TP.
+# ── Exit ─────────────────────────────────────────────────
 
-    Conservative intrabar assumption: if both SL and TP could be hit
-    within the same candle, assume SL hit first.
+
+def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: str,
+           exit_time: datetime, now: datetime, use_book_mid: bool = False) -> dict:
+    """Price and book the exit of `trade` (row must be locked by the caller)."""
+    set_row, assumptions, fees_at = _cost_setup(db, trade.symbol)
+    side = "SELL" if trade.direction == "LONG" else "BUY"
+    qty = Decimal(repr(trade.quantity))
+    snap = latest_snapshot(db, trade.symbol, now)
+    age = _snapshot_age(snap, now)
+    fresh = snap is not None and age <= assumptions.max_snapshot_age_seconds
+    extra: list[str] = []
+    stats = market_stats(db, trade.symbol, "1h", exit_time, IMPACT_LOOKBACK_BARS)
+    common = dict(symbol=trade.symbol, side=side, quantity=qty, fees=fees_at(exit_time),
+                  assumptions=assumptions, stats=stats)
+
+    observed_mid = False
+    if fresh:
+        book = book_from_snapshot(snap)
+        if use_book_mid:
+            reference = float(book.mid)
+            observed_mid = True
+        else:
+            book = book.recentred(Decimal(repr(reference)))
+            extra.append(MID_AT_TRIGGER)
+        leg = E.price_leg(book=book, now=now, **common)
+        source = "ORDER_BOOK_SNAPSHOT"
+        if leg.unfilled_qty > 0:  # never leave a position half-closed: fall back, flag it
+            leg = E.price_leg(reference_mid=Decimal(repr(reference)), **common)
+            extra.append(E.INSUFFICIENT_DEPTH)
+            source = "FALLBACK_INSUFFICIENT_DEPTH"
+            observed_mid = False
+    else:
+        if reference is None:  # manual close without a fresh book: last 1h candle close
+            m = mark_price(db, trade.symbol, now)
+            if m is None:
+                raise CostConfigError("NO_MARKET_DATA", f"no price for {trade.symbol}")
+            reference = m.price
+            extra.append(MARK_FROM_CANDLE)
+        leg = E.price_leg(reference_mid=Decimal(repr(reference)), **common)
+        extra.append(E.STALE_SNAPSHOT if snap is not None else E.NO_ORDER_BOOK)
+        source = "FALLBACK_ASSUMED"
+    if not observed_mid:
+        leg.provenance["mid"] = E.ASSUMED
+    for w in extra:
+        if w not in leg.warnings:
+            leg.warnings.append(w)
+
+    order = PaperOrder(
+        order_uid=_uid("ord"), signal_uid=trade.signal_uid, trade_uid=trade.trade_uid,
+        purpose="EXIT", exit_reason=reason, symbol=trade.symbol, side=side,
+        order_type="MARKET", time_in_force="IOC", requested_qty=qty, filled_qty=leg.filled_qty,
+        avg_fill_price=leg.simulated_price, reference_price=leg.mid, status="FILLED",
+        market_data_source=source, snapshot_id=snap.id if (snap and fresh) else None,
+        snapshot_age_seconds=age, assumption_set_id=set_row.id, warnings=list(leg.warnings),
+    )
+    db.add(order)
+    db.flush()
+    rec = record_leg(db, leg, context="PAPER", priced_at=exit_time, ref_type="paper_order",
+                     ref_id=order.order_uid, leg_name="EXIT")
+    order.cost_record_id = rec.id
+
+    s = 1 if trade.direction == "LONG" else -1
+    entry_mid = trade.entry_mid if trade.entry_mid is not None else trade.actual_entry
+    gross = s * (float(leg.mid) - entry_mid) * trade.quantity
+    spread = (trade.entry_spread_cost or 0) + float(leg.spread_quote)
+    slippage = (trade.entry_slippage_cost or 0) + float(leg.slippage_quote)
+    impact = (trade.entry_impact_cost or 0) + float(leg.impact_quote)
+    fees = (trade.entry_fee or 0) + float(leg.fee_quote)
+    total_costs = fees + spread + slippage + impact
+    net = gross - total_costs
+    risk = trade.planned_risk_usdt or abs(trade.planned_entry - trade.stop_loss) * trade.quantity
+
+    trade.status = EXIT_STATUS[reason]
+    trade.exit_reason = reason
+    trade.exit_price = float(leg.simulated_price)
+    trade.exit_mid = float(leg.mid)
+    trade.exit_slippage = abs(float(leg.simulated_price) - float(leg.mid))
+    trade.exit_fee = float(leg.fee_quote)
+    trade.exit_spread_cost = float(leg.spread_quote)
+    trade.exit_slippage_cost = float(leg.slippage_quote)
+    trade.exit_impact_cost = float(leg.impact_quote)
+    trade.exit_time = exit_time
+    trade.exit_order_uid = order.order_uid
+    trade.gross_pnl = round(gross, 8)
+    trade.total_fees = round(fees, 8)
+    trade.total_costs = round(total_costs, 8)
+    trade.net_pnl = round(net, 8)
+    trade.net_pnl_pct = round(net / trade.notional_usdt * 100, 6) if trade.notional_usdt else None
+    trade.realized_rr = round(net / risk, 6) if risk else None
+    trade.hold_duration_hours = round((exit_time - _utc(trade.entry_time)).total_seconds() / 3600, 4)
+    db.add(SystemEvent(
+        event_type="paper_exit", source="paper_executor",
+        message=(f"{reason} {trade.symbol} @ {trade.exit_price:.4f} (ref {float(leg.mid):.4f}, "
+                 f"{source}) | gross {gross:.4f} costs {total_costs:.4f} net {net:.4f} USDT"),
+    ))
+    db.commit()
+    logger.info("Paper trade closed", trade_uid=trade.trade_uid, reason=reason, net_pnl=net,
+                source=source)
+    return {"trade_uid": trade.trade_uid, "symbol": trade.symbol, "exit_reason": reason,
+            "exit_price": trade.exit_price, "gross_pnl": trade.gross_pnl,
+            "total_costs": trade.total_costs, "net_pnl": trade.net_pnl,
+            "realized_rr": trade.realized_rr, "market_data_source": source,
+            "warnings": list(leg.warnings)}
+
+
+def find_exit(db: Session, trade: PaperTrade, now: datetime):
+    """First stop/target hit after entry: (reference_price, reason, time) or None.
+
+    Observations, in time order: snapshot mids during the rest of the entry hour, then
+    every 1h bar opening at/after the entry (closed or still forming). The part of the
+    entry bar before the entry is never used (it happened before the position existed).
     """
+    entry = _utc(trade.entry_time)
+    first_bar = entry.replace(minute=0, second=0, microsecond=0)
+    if first_bar < entry:
+        first_bar += timedelta(hours=1)
+    snaps = (db.query(MarketSnapshot.observed_at, MarketSnapshot.mid)
+             .filter(MarketSnapshot.symbol == trade.symbol, MarketSnapshot.observed_at > entry,
+                     MarketSnapshot.observed_at < min(first_bar, now))
+             .order_by(MarketSnapshot.observed_at).all())
+    for observed_at, mid in snaps:
+        hit = price_hit(trade.direction, trade.stop_loss, trade.take_profit, float(mid))
+        if hit:
+            return hit[0], hit[1], _utc(observed_at)
+    bars = (db.query(OHLCVCandle)
+            .filter(OHLCVCandle.symbol == trade.symbol, OHLCVCandle.timeframe == "1h",
+                    OHLCVCandle.open_time >= first_bar, OHLCVCandle.open_time <= now)
+            .order_by(OHLCVCandle.open_time).all())
+    for bar in bars:
+        hit = exit_hit(trade.direction, trade.stop_loss, trade.take_profit,
+                       bar.open, bar.high, bar.low)
+        if hit:
+            return hit[0], hit[1], _utc(bar.open_time)
+    return None
+
+
+def check_open_trades_against_candles(now: datetime | None = None) -> list[dict]:
+    """Close open trades whose stop/target was hit since entry; refresh the portfolio."""
+    now = _utc(now or datetime.now(timezone.utc))
     db = SessionLocal()
     try:
-        open_trades = db.query(PaperTrade).filter_by(status="OPEN").all()
-        if not open_trades:
-            return []
-
-        config = (
-            db.query(StrategyConfig)
-            .filter_by(is_active=True)
-            .order_by(StrategyConfig.version.desc())
-            .first()
-        )
+        config = _active_config(db)
         if not config:
             return []
-
+        ids = [row.id for row in db.query(PaperTrade.id).filter_by(status="OPEN").all()]
         results = []
-        for trade in open_trades:
-            # Get latest 1H candle for this symbol
-            latest_candle = (
-                db.query(OHLCVCandle)
-                .filter_by(symbol=trade.symbol, timeframe="1h")
-                .order_by(OHLCVCandle.open_time.desc())
-                .first()
-            )
-            if not latest_candle:
+        for trade_id in ids:
+            trade = (db.query(PaperTrade).filter_by(id=trade_id, status="OPEN")
+                     .with_for_update().first())
+            if trade is None:  # closed concurrently
+                db.commit()
                 continue
-
-            result = _check_trade_exit(db, trade, latest_candle, config)
-            if result:
-                results.append(result)
-
-        if results:
-            update_portfolio_snapshot(db, config)
-
+            hit = find_exit(db, trade, now)
+            if not hit:
+                db.commit()
+                continue
+            try:
+                results.append(_close(db, trade, reference=hit[0], reason=hit[1],
+                                      exit_time=max(hit[2], _utc(trade.entry_time)), now=now))
+            except IntegrityError:
+                db.rollback()
+                logger.warning("Duplicate exit blocked", trade_uid=trade.trade_uid)
+        if results or ids:
+            update_portfolio_snapshot(db, config, now=now)
         return results
-
     except Exception as e:
         db.rollback()
         logger.error("Trade check failed", error=str(e))
@@ -199,179 +441,22 @@ def check_open_trades_against_candles():
         db.close()
 
 
-def _check_trade_exit(
-    db: Session,
-    trade: PaperTrade,
-    candle: OHLCVCandle,
-    config: StrategyConfig,
-) -> dict | None:
-    """Check if a trade should be closed based on candle data."""
-
-    sl_hit = False
-    tp_hit = False
-
-    if trade.direction == "LONG":
-        sl_hit = candle.low <= trade.stop_loss
-        tp_hit = candle.high >= trade.take_profit
-    else:  # SHORT
-        sl_hit = candle.high >= trade.stop_loss
-        tp_hit = candle.low <= trade.take_profit
-
-    if not sl_hit and not tp_hit:
-        return None
-
-    # Conservative: if both could be hit in same candle, SL first
-    if sl_hit and tp_hit:
-        exit_price_raw = trade.stop_loss
-        exit_reason = "CLOSED_SL"
-        status = "CLOSED_SL"
-    elif sl_hit:
-        exit_price_raw = trade.stop_loss
-        exit_reason = "CLOSED_SL"
-        status = "CLOSED_SL"
-    else:
-        exit_price_raw = trade.take_profit
-        exit_reason = "CLOSED_TP"
-        status = "CLOSED_TP"
-
-    # Apply slippage on exit
-    exit_price = _apply_slippage(exit_price_raw, trade.direction, config.slippage_pct, is_entry=False)
-    exit_slippage = abs(exit_price - exit_price_raw)
-
-    # Exit fee
-    exit_notional = trade.quantity * exit_price
-    exit_fee = _calculate_fee(exit_notional, config.taker_fee_pct)
-
-    # PnL calculation
-    if trade.direction == "LONG":
-        gross_pnl = (exit_price - trade.actual_entry) * trade.quantity
-    else:
-        gross_pnl = (trade.actual_entry - exit_price) * trade.quantity
-
-    total_fees = trade.entry_fee + exit_fee
-    net_pnl = gross_pnl - total_fees
-    net_pnl_pct = (net_pnl / trade.notional_usdt) * 100 if trade.notional_usdt > 0 else 0
-
-    # Realized R:R
-    risk_per_unit = abs(trade.actual_entry - trade.stop_loss)
-    realized_rr = (net_pnl / (risk_per_unit * trade.quantity)) if risk_per_unit > 0 else 0
-
-    # Hold duration
-    now = datetime.now(timezone.utc)
-    hold_hours = (now - trade.entry_time).total_seconds() / 3600
-
-    # Update trade
-    trade.status = status
-    trade.exit_price = round(exit_price, 2)
-    trade.exit_slippage = round(exit_slippage, 4)
-    trade.exit_fee = exit_fee
-    trade.exit_time = now
-    trade.exit_reason = exit_reason
-    trade.gross_pnl = round(gross_pnl, 4)
-    trade.total_fees = round(total_fees, 4)
-    trade.net_pnl = round(net_pnl, 4)
-    trade.net_pnl_pct = round(net_pnl_pct, 4)
-    trade.realized_rr = round(realized_rr, 4)
-    trade.hold_duration_hours = round(hold_hours, 2)
-
-    db.add(SystemEvent(
-        event_type="paper_exit",
-        source="paper_executor",
-        message=(
-            f"{exit_reason} {trade.symbol} @ {exit_price:.2f} | "
-            f"PnL: {net_pnl:.2f} USDT ({net_pnl_pct:.2f}%) | R:R: {realized_rr:.2f}"
-        ),
-    ))
-
-    db.commit()
-
-    logger.info(
-        "Paper trade closed",
-        trade_uid=trade.trade_uid,
-        symbol=trade.symbol,
-        exit_reason=exit_reason,
-        exit_price=exit_price,
-        net_pnl=net_pnl,
-        realized_rr=realized_rr,
-        hold_hours=hold_hours,
-    )
-
-    return {
-        "trade_uid": trade.trade_uid,
-        "symbol": trade.symbol,
-        "exit_reason": exit_reason,
-        "net_pnl": net_pnl,
-        "realized_rr": realized_rr,
-    }
-
-
-def close_trade_manually(trade_uid: str, reason: str = "MANUAL") -> dict | None:
-    """Manually close a paper trade at the current market price."""
+def close_trade_manually(trade_uid: str, reason: str = "MANUAL", now: datetime | None = None) -> dict | None:
+    """Close at the current market: walk the fresh book, else last 1h close (flagged)."""
+    now = _utc(now or datetime.now(timezone.utc))
     db = SessionLocal()
     try:
-        trade = db.query(PaperTrade).filter_by(trade_uid=trade_uid, status="OPEN").first()
+        trade = (db.query(PaperTrade).filter_by(trade_uid=trade_uid, status="OPEN")
+                 .with_for_update().first())
         if not trade:
             return None
-
-        config = (
-            db.query(StrategyConfig)
-            .filter_by(is_active=True)
-            .order_by(StrategyConfig.version.desc())
-            .first()
-        )
-
-        # Get current price from latest 1H candle
-        latest_candle = (
-            db.query(OHLCVCandle)
-            .filter_by(symbol=trade.symbol, timeframe="1h")
-            .order_by(OHLCVCandle.open_time.desc())
-            .first()
-        )
-        if not latest_candle:
-            return None
-
-        exit_price_raw = latest_candle.close
-        exit_price = _apply_slippage(
-            exit_price_raw, trade.direction,
-            config.slippage_pct if config else 0.05, is_entry=False,
-        )
-        exit_fee = _calculate_fee(
-            trade.quantity * exit_price,
-            config.taker_fee_pct if config else 0.1,
-        )
-
-        if trade.direction == "LONG":
-            gross_pnl = (exit_price - trade.actual_entry) * trade.quantity
-        else:
-            gross_pnl = (trade.actual_entry - exit_price) * trade.quantity
-
-        total_fees = trade.entry_fee + exit_fee
-        net_pnl = gross_pnl - total_fees
-        net_pnl_pct = (net_pnl / trade.notional_usdt) * 100 if trade.notional_usdt > 0 else 0
-
-        now = datetime.now(timezone.utc)
-        trade.status = "CLOSED_MANUAL"
-        trade.exit_price = round(exit_price, 2)
-        trade.exit_slippage = round(abs(exit_price - exit_price_raw), 4)
-        trade.exit_fee = exit_fee
-        trade.exit_time = now
-        trade.exit_reason = reason
-        trade.gross_pnl = round(gross_pnl, 4)
-        trade.total_fees = round(total_fees, 4)
-        trade.net_pnl = round(net_pnl, 4)
-        trade.net_pnl_pct = round(net_pnl_pct, 4)
-        trade.hold_duration_hours = round((now - trade.entry_time).total_seconds() / 3600, 2)
-
-        db.commit()
-
-        return {
-            "trade_uid": trade.trade_uid,
-            "symbol": trade.symbol,
-            "exit_reason": reason,
-            "exit_price": exit_price,
-            "net_pnl": net_pnl,
-        }
-
+        result = _close(db, trade, reference=None, reason="MANUAL", exit_time=now, now=now,
+                        use_book_mid=True)
+        result["note"] = reason
+        config = _active_config(db)
+        if config:
+            update_portfolio_snapshot(db, config, now=now)
+        return result
     except Exception as e:
         db.rollback()
         logger.error("Manual close failed", trade_uid=trade_uid, error=str(e))
@@ -383,4 +468,4 @@ def close_trade_manually(trade_uid: str, reason: str = "MANUAL") -> dict | None:
 # ── SAFETY ASSERTION ─────────────────────────────────────
 # This module contains NO Binance trading client.
 # There is NO code path that can submit a real order.
-# Paper executor only reads OHLCV candles and writes to paper_trades table.
+# It only reads stored public market data and writes simulated rows.

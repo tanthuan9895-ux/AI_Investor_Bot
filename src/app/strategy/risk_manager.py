@@ -8,6 +8,7 @@ Rules:
 - Aggregate open risk <= 2% of equity across all symbols (planned risk, not slipped)
 - Min 1:2 R:R ratio
 - Track aggregate open risk
+- Spot, no leverage: position notional (+ fee buffer) must fit in available virtual cash
 - No martingale, no averaging down
 """
 
@@ -21,6 +22,8 @@ from app.database.database import SessionLocal
 from app.database.models import PaperTrade, PortfolioState, Signal, StrategyConfig
 
 logger = structlog.get_logger()
+
+CASH_FEE_BUFFER = 0.002  # room for entry fee + slippage when checking cash before execution
 
 
 @dataclass
@@ -133,6 +136,20 @@ def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
                 signal_risk_usdt=signal.risk_usdt,
             )
 
+        # Check 3b: Spot has no leverage - the position must be payable from virtual cash
+        cash = available_cash(db, config)
+        need = (signal.position_size_usdt or 0) * (1 + CASH_FEE_BUFFER)
+        if need > cash + 1e-6:
+            return RiskCheck(
+                approved=False,
+                reason=f"Insufficient virtual cash: position {need:.2f} > available {cash:.2f}",
+                current_equity=equity,
+                open_positions=open_count,
+                aggregate_risk_usdt=aggregate_risk,
+                max_risk_per_trade=max_risk_per_trade,
+                signal_risk_usdt=signal.risk_usdt,
+            )
+
         # Check 4: Minimum R:R
         if signal.planned_rr < config.min_reward_risk_ratio:
             return RiskCheck(
@@ -172,8 +189,24 @@ def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
         db.close()
 
 
-def update_portfolio_snapshot(db: Session, config: StrategyConfig):
-    """Create a new portfolio state snapshot."""
+def available_cash(db: Session, config: StrategyConfig) -> float:
+    """Virtual cash: initial equity + realized net PnL - (notional + entry fee) of open trades."""
+    realized = sum(t.net_pnl or 0.0 for t in
+                   db.query(PaperTrade).filter(PaperTrade.status.like("CLOSED_%")).all())
+    committed = sum(t.notional_usdt + (t.entry_fee or 0.0) for t in get_open_positions(db))
+    return config.paper_equity + realized - committed
+
+
+def update_portfolio_snapshot(db: Session, config: StrategyConfig, now: datetime | None = None):
+    """Create a portfolio snapshot with open positions marked to market (see app.strategy.marks).
+
+    equity = initial + realized net PnL + unrealized PnL. If any open position has no mark,
+    its unrealized PnL is unknown: the snapshot uses 0 for it and records the symbols in
+    the log, so the API can report the mark as unavailable.
+    """
+    from app.strategy.marks import mark_price, unrealized_pnl
+
+    now = now or datetime.now(timezone.utc)
     open_trades = get_open_positions(db)
     closed_trades = (
         db.query(PaperTrade)
@@ -181,19 +214,26 @@ def update_portfolio_snapshot(db: Session, config: StrategyConfig):
         .all()
     )
 
-    # Calculate realized PnL from closed trades
     realized_pnl = sum(t.net_pnl or 0.0 for t in closed_trades)
     win_count = sum(1 for t in closed_trades if (t.net_pnl or 0) > 0)
     loss_count = sum(1 for t in closed_trades if (t.net_pnl or 0) <= 0)
 
-    # Unrealized PnL would need current price — approximate from last candle
-    unrealized_pnl = 0.0  # Will be computed with live price in Phase 5
+    unrealized = 0.0
+    unmarked = []
+    for t in open_trades:
+        u = unrealized_pnl(t, mark_price(db, t.symbol, now))
+        if u is None:
+            unmarked.append(t.symbol)
+        else:
+            unrealized += u
+    if unmarked:
+        logger.warning("Open positions without a mark price", symbols=unmarked)
 
-    equity = config.paper_equity + realized_pnl + unrealized_pnl
-    cash = equity - sum(t.notional_usdt for t in open_trades)
+    equity = config.paper_equity + realized_pnl + unrealized
+    cash = config.paper_equity + realized_pnl - sum(
+        t.notional_usdt + (t.entry_fee or 0.0) for t in open_trades)
     aggregate_risk = calculate_aggregate_risk(open_trades, db)
 
-    # Get previous peak
     prev = get_current_portfolio(db)
     peak = max(equity, prev.peak_equity if prev else config.paper_equity)
     drawdown_pct = ((peak - equity) / peak * 100) if peak > 0 else 0
@@ -201,7 +241,7 @@ def update_portfolio_snapshot(db: Session, config: StrategyConfig):
     snapshot = PortfolioState(
         equity=round(equity, 2),
         cash=round(cash, 2),
-        unrealized_pnl=round(unrealized_pnl, 2),
+        unrealized_pnl=round(unrealized, 2),
         realized_pnl=round(realized_pnl, 2),
         open_positions=len(open_trades),
         total_trades=len(closed_trades),

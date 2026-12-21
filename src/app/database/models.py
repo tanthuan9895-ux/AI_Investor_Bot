@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -298,6 +299,24 @@ class PaperTrade(Base):
     net_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
     net_pnl_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
     realized_rr: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # Step 4: cost-engine execution (gross at mid; net = gross - all costs)
+    requested_quantity: Mapped[float | None] = mapped_column(Float, nullable=True)
+    entry_order_uid: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    exit_order_uid: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    entry_mid: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exit_mid: Mapped[float | None] = mapped_column(Float, nullable=True)
+    entry_spread_cost: Mapped[float | None] = mapped_column(Float, nullable=True)
+    entry_slippage_cost: Mapped[float | None] = mapped_column(Float, nullable=True)
+    entry_impact_cost: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exit_spread_cost: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exit_slippage_cost: Mapped[float | None] = mapped_column(Float, nullable=True)
+    exit_impact_cost: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_costs: Mapped[float | None] = mapped_column(Float, nullable=True)
+    planned_risk_usdt: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cost_assumption_set_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("cost_assumption_sets.id"), nullable=True
+    )
 
     # Duration
     hold_duration_hours: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -819,6 +838,53 @@ class TradeCostRecord(Base):
         Integer, ForeignKey("fee_schedules.id"), nullable=False
     )
     priced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class PaperOrder(Base):
+    """A SIMULATED order (never sent anywhere). Entry orders come from approved signals,
+    exit orders from SL/TP/manual closes. Rejected orders are kept with their reason."""
+
+    __tablename__ = "paper_orders"
+    __table_args__ = (
+        # at most one *filled* entry and one *filled* exit per signal; rejected attempts
+        # (stale data, no book, ...) may be retried
+        Index("uq_paper_order_filled", "signal_uid", "purpose", unique=True,
+              postgresql_where=text("filled_qty > 0")),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    order_uid: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    signal_uid: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    trade_uid: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    purpose: Mapped[str] = mapped_column(String(10), nullable=False)  # ENTRY / EXIT
+    exit_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    side: Mapped[str] = mapped_column(String(4), nullable=False)
+    order_type: Mapped[str] = mapped_column(String(10), nullable=False)  # MARKET / LIMIT
+    time_in_force: Mapped[str] = mapped_column(String(5), nullable=False, default="IOC")
+    limit_price: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    requested_qty: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    filled_qty: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False, default=0)
+    avg_fill_price: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    reference_price: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, index=True)  # FILLED / PARTIALLY_FILLED / REJECTED
+    reject_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    reject_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    market_data_source: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    snapshot_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("market_snapshots.id"), nullable=True
+    )
+    snapshot_age_seconds: Mapped[float | None] = mapped_column(Float, nullable=True)
+    assumption_set_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("cost_assumption_sets.id"), nullable=True
+    )
+    cost_record_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("trade_cost_records.id"), nullable=True
+    )
+    warnings: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

@@ -35,6 +35,7 @@ from app.costs.backtest import (
     trade_log,
 )
 from app.costs.service import backtest_scenarios, record_leg
+from app.strategy.exit_rules import exit_hit
 
 logger = structlog.get_logger()
 
@@ -432,31 +433,9 @@ def _close_path(trade: dict, exit_time, exit_ref, reason: str) -> TradePath:
 
 
 def _check_bt_exit(trade: dict, candle) -> tuple | None:
-    """Exit reference price for this bar, or None.
-
-    - Price opened through the stop/target: filled at the open (gap), not at the level.
-    - Both levels inside the bar: stop first (conservative, order unknown).
-    """
-    sl, tp, o = trade["sl"], trade["tp"], candle.open
-    if trade["direction"] == "LONG":
-        if o <= sl:
-            return o, "SL_GAP"
-        if o >= tp:
-            return o, "TP_GAP"
-        if candle.low <= sl:
-            return sl, "SL"
-        if candle.high >= tp:
-            return tp, "TP"
-    else:
-        if o >= sl:
-            return o, "SL_GAP"
-        if o <= tp:
-            return o, "TP_GAP"
-        if candle.high >= sl:
-            return sl, "SL"
-        if candle.low <= tp:
-            return tp, "TP"
-    return None
+    """Exit reference price for this bar, or None (rule shared with paper trading)."""
+    return exit_hit(trade["direction"], trade["sl"], trade["tp"],
+                    candle.open, candle.high, candle.low)
 
 
 def run_walk_forward(

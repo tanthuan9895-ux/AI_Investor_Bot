@@ -10,7 +10,8 @@ from app.database.models import PaperTrade, Signal
 from app.main import app
 from app.strategy import approval_service
 from app.strategy.approval_service import approve_signal, expire_stale_signals
-from tests.conftest import make_config, make_signal
+from app.strategy.paper_executor import ExecutionResult
+from tests.conftest import make_config, make_market, make_signal
 
 
 def status_of(db, uid):
@@ -20,6 +21,7 @@ def status_of(db, uid):
 
 def test_normal_approval_executes_once(db):
     make_config(db)
+    make_market(db)
     make_signal(db, signal_uid="ok")
     res = approve_signal("ok")
     assert res["status"] == "APPROVED_AND_EXECUTED"
@@ -67,13 +69,15 @@ def test_expiry_job_only_touches_pending_past_expiry(db):
 def test_execution_failure_leaves_signal_pending(db, monkeypatch):
     make_config(db)
     make_signal(db, signal_uid="f")
-    monkeypatch.setattr(approval_service, "execute_paper_entry", lambda s, c: None)
+    monkeypatch.setattr(approval_service, "execute_paper_entry",
+                        lambda s, c, **kw: ExecutionResult(code="EXECUTION_FAILED", reason="boom"))
     assert approve_signal("f")["code"] == "EXECUTION_FAILED"
     assert status_of(db, "f") == "PENDING"
 
 
 def test_concurrent_approvals_of_same_signal_create_one_trade(db):
     make_config(db)
+    make_market(db)
     make_signal(db, signal_uid="race")
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(lambda _: approve_signal("race"), range(8)))
@@ -81,28 +85,54 @@ def test_concurrent_approvals_of_same_signal_create_one_trade(db):
     assert db.query(PaperTrade).filter_by(signal_uid="race").count() == 1
 
 
-def test_concurrent_approvals_respect_portfolio_limits(db):
-    # max 4 positions and 2% aggregate risk (4 x 50 USDT on 10k equity)
-    make_config(db)
-    symbols = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "ADAUSDT"]
-    for sym in symbols:
-        make_signal(db, signal_uid=f"p-{sym}", symbol=sym)
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        results = list(pool.map(lambda s: approve_signal(f"p-{s}"), symbols))
+COINS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"]
+
+
+def test_concurrent_approvals_respect_aggregate_risk(db):
+    # 2% aggregate budget on 10k = 200; 60 USDT planned risk each (per-trade cap raised to
+    # 0.7% = 70 so only the aggregate rule binds) -> only 3 fit
+    make_config(db, risk_per_trade_pct=0.7)
+    for sym in COINS:
+        make_market(db, sym)
+        make_signal(db, signal_uid=f"p-{sym}", symbol=sym, risk_usdt=60.0)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda s: approve_signal(f"p-{s}"), COINS))
     executed = [r for r in results if r.get("status") == "APPROVED_AND_EXECUTED"]
-    open_trades = db.query(PaperTrade).filter_by(status="OPEN").all()
+    assert len(executed) == db.query(PaperTrade).filter_by(status="OPEN").count() == 3
     planned = sum(s.risk_usdt for s in db.query(Signal).filter_by(approval_status="APPROVED"))
-    # 4 x 50 USDT planned risk fills the 2% budget exactly; the 5th/6th are rejected
-    assert len(executed) == len(open_trades) == 4
     assert planned <= 10000 * 0.02 + 1e-6
-    rejected = [r for r in results if r.get("status") == "REJECTED"]
-    assert len(rejected) == 2
+    [rej] = [r for r in results if r.get("status") == "REJECTED"]
+    assert "Aggregate risk" in rej["reason"]
+
+
+def test_concurrent_approvals_respect_max_positions(db):
+    make_config(db, max_concurrent_positions=2)
+    for sym in COINS:
+        make_market(db, sym)
+        make_signal(db, signal_uid=f"m-{sym}", symbol=sym)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda s: approve_signal(f"m-{s}"), COINS))
+    assert sum(r.get("status") == "APPROVED_AND_EXECUTED" for r in results) == 2
+    assert all("Max positions" in r["reason"] for r in results if r.get("status") == "REJECTED")
+
+
+def test_virtual_cash_limits_total_notional(db):
+    # Spot, no leverage: 4 x 3000 USDT notional does not fit in 10k
+    make_config(db)
+    for sym in COINS:
+        make_market(db, sym, level_qty=50.0)
+        make_signal(db, signal_uid=f"c-{sym}", symbol=sym, position_size_qty=30.0,
+                    position_size_usdt=3000.0, risk_usdt=40.0)
+    results = [approve_signal(f"c-{s}") for s in COINS]
+    assert [r.get("status") for r in results][:3] == ["APPROVED_AND_EXECUTED"] * 3
+    assert results[3]["status"] == "REJECTED" and "Insufficient virtual cash" in results[3]["reason"]
 
 
 def test_aggregate_risk_uses_planned_not_slipped_risk(db):
     from app.strategy.risk_manager import calculate_aggregate_risk
 
     make_config(db)
+    make_market(db)
     make_signal(db, signal_uid="r1", symbol="BTCUSDT", risk_usdt=50.0)
     approve_signal("r1")
     trades = db.query(PaperTrade).all()

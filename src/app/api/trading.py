@@ -1,11 +1,20 @@
 """Trading API endpoints — signals, approval, trades, portfolio."""
 
+from datetime import datetime, timezone
+from typing import Literal
+
+import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.database.database import get_db
-from app.database.models import PaperTrade, PortfolioState, Signal, StrategyConfig
+from app.collector.binance_client import BinanceClient
+from app.costs.service import capture_snapshot
+from app.database.database import SessionLocal, get_db
+from app.database.models import PaperOrder, PaperTrade, PortfolioState, Signal, StrategyConfig
+from app.strategy.marks import mark_price, unrealized_pnl
 from app.strategy.approval_service import (
     approve_signal,
     get_pending_signals,
@@ -13,10 +22,10 @@ from app.strategy.approval_service import (
     reject_signal,
 )
 from app.strategy.paper_executor import check_open_trades_against_candles, close_trade_manually
-from app.strategy.risk_manager import get_open_positions, update_portfolio_snapshot
 from app.strategy.strategy_engine import scan_all_symbols, scan_for_signals
 
 router = APIRouter(prefix="/api/trading", tags=["trading"])
+logger = structlog.get_logger()
 
 
 # ── Schemas ──────────────────────────────────────────────
@@ -25,6 +34,8 @@ router = APIRouter(prefix="/api/trading", tags=["trading"])
 class ApproveRequest(BaseModel):
     approved_by: str = "user"
     note: str | None = None
+    order_type: Literal["MARKET", "LIMIT"] = "MARKET"
+    limit_price: float | None = Field(None, gt=0)
 
 
 class RejectRequest(BaseModel):
@@ -86,22 +97,50 @@ def get_signal(signal_uid: str, db: Session = Depends(get_db)):
 
 # ── Approval ─────────────────────────────────────────────
 
+REFRESH_BOOK_ON_APPROVAL = True  # tests switch this off (no network)
+
 _ERROR_STATUS = {
     "NOT_FOUND": 404,
     "CONFLICT": 409,
     "EXPIRED": 409,
     "NOT_ACTIONABLE": 409,
     "NO_CONFIG": 503,
+    "ORDER_REJECTED": 409,
+    "BAD_ORDER": 400,
     "EXECUTION_FAILED": 500,
     "ERROR": 500,
 }
 
 
 
+async def _refresh_order_book(signal_uid: str) -> None:
+    """Capture a fresh public order book for the signal's symbol (read-only market data).
+
+    Failure is not fatal: execution then sees the newest stored snapshot and refuses the
+    entry explicitly if it is missing or stale.
+    """
+    db = SessionLocal()
+    client = BinanceClient()
+    try:
+        sig = db.query(Signal).filter_by(signal_uid=signal_uid).first()
+        if sig is not None and sig.approval_status == "PENDING":
+            await capture_snapshot(db, client, sig.symbol)
+    except Exception as e:
+        logger.warning("Order book refresh before approval failed", error=str(e))
+    finally:
+        await client.close()
+        db.close()
+
+
 @router.post("/signals/{signal_uid}/approve")
-def approve(signal_uid: str, body: ApproveRequest):
-    """Approve a signal for paper execution."""
-    result = approve_signal(signal_uid, approved_by=body.approved_by, note=body.note)
+async def approve(signal_uid: str, body: ApproveRequest):
+    """Approve a signal: simulate the entry order at the current market (never a real order)."""
+    if REFRESH_BOOK_ON_APPROVAL:
+        await _refresh_order_book(signal_uid)
+    result = await run_in_threadpool(
+        approve_signal, signal_uid, approved_by=body.approved_by, note=body.note,
+        order_type=body.order_type, limit_price=body.limit_price,
+    )
     if "error" in result:
         raise HTTPException(_ERROR_STATUS.get(result.get("code"), 400), result["error"])
     return result
@@ -175,11 +214,140 @@ def list_trades(
                 "net_pnl_pct": t.net_pnl_pct,
                 "realized_rr": t.realized_rr,
                 "hold_duration_hours": t.hold_duration_hours,
+                **_trade_costs(t),
                 "entry_time": t.entry_time.isoformat(),
                 "exit_time": t.exit_time.isoformat() if t.exit_time else None,
             }
             for t in trades
         ],
+    }
+
+
+def _trade_costs(t: PaperTrade) -> dict:
+    return {
+        "requested_quantity": t.requested_quantity,
+        "entry_mid": t.entry_mid,
+        "exit_mid": t.exit_mid,
+        "exit_fee": t.exit_fee,
+        "gross_pnl": t.gross_pnl,
+        "total_fees": t.total_fees,
+        "total_costs": t.total_costs,
+        "costs": {
+            "entry": {"fee": t.entry_fee, "spread": t.entry_spread_cost,
+                      "slippage": t.entry_slippage_cost, "impact": t.entry_impact_cost},
+            "exit": {"fee": t.exit_fee, "spread": t.exit_spread_cost,
+                     "slippage": t.exit_slippage_cost, "impact": t.exit_impact_cost},
+        },
+        "entry_order_uid": t.entry_order_uid,
+        "exit_order_uid": t.exit_order_uid,
+    }
+
+
+def _order_dict(o: PaperOrder) -> dict:
+    f = lambda x: None if x is None else float(x)  # noqa: E731
+    return {
+        "order_uid": o.order_uid, "signal_uid": o.signal_uid, "trade_uid": o.trade_uid,
+        "purpose": o.purpose, "exit_reason": o.exit_reason, "symbol": o.symbol, "side": o.side,
+        "order_type": o.order_type, "time_in_force": o.time_in_force,
+        "limit_price": f(o.limit_price), "requested_qty": f(o.requested_qty),
+        "filled_qty": f(o.filled_qty), "avg_fill_price": f(o.avg_fill_price),
+        "reference_price": f(o.reference_price), "status": o.status,
+        "reject_code": o.reject_code, "reject_reason": o.reject_reason,
+        "market_data_source": o.market_data_source, "snapshot_id": o.snapshot_id,
+        "snapshot_age_seconds": o.snapshot_age_seconds, "assumption_set_id": o.assumption_set_id,
+        "cost_record_id": o.cost_record_id, "warnings": o.warnings,
+        "created_at": o.created_at.isoformat() if o.created_at else None,
+        "simulated": True,
+    }
+
+
+@router.get("/orders")
+def list_orders(
+    status: str | None = Query(None, description="FILLED / PARTIALLY_FILLED / REJECTED"),
+    purpose: str | None = Query(None, description="ENTRY / EXIT"),
+    symbol: str | None = None,
+    limit: int = Query(default=50, le=500),
+    db: Session = Depends(get_db),
+):
+    """Simulated orders (entry and exit), including rejected attempts with their reason."""
+    q = db.query(PaperOrder).order_by(PaperOrder.created_at.desc(), PaperOrder.id.desc())
+    if status:
+        q = q.filter(PaperOrder.status == status.upper())
+    if purpose:
+        q = q.filter(PaperOrder.purpose == purpose.upper())
+    if symbol:
+        q = q.filter(PaperOrder.symbol == symbol.upper())
+    rows = q.limit(limit).all()
+    return {"count": len(rows), "orders": [_order_dict(o) for o in rows]}
+
+
+@router.get("/positions")
+def list_positions(state: Literal["open", "closed"] = "open",
+                   limit: int = Query(default=100, le=500), db: Session = Depends(get_db)):
+    """Open positions marked to market, or closed positions with realized net PnL.
+
+    Mark convention: newest order book mid if <= 10 min old, else the newest 1h candle
+    close (mark_source says which); unrealized = (mark - entry fill) x qty x side - entry fee
+    (exit costs not deducted). No mark -> unrealized_pnl is null, not 0.
+    """
+    now = datetime.now(timezone.utc)
+    if state == "open":
+        rows = db.query(PaperTrade).filter_by(status="OPEN").order_by(PaperTrade.entry_time.desc()).all()
+        out = []
+        for t in rows:
+            m = mark_price(db, t.symbol, now)
+            out.append({
+                "trade_uid": t.trade_uid, "symbol": t.symbol, "direction": t.direction,
+                "quantity": t.quantity, "entry_price": t.actual_entry, "entry_mid": t.entry_mid,
+                "stop_loss": t.stop_loss, "take_profit": t.take_profit,
+                "notional_usdt": t.notional_usdt, "entry_fee": t.entry_fee,
+                "entry_time": t.entry_time.isoformat(),
+                "mark_price": m.price if m else None, "mark_source": m.source if m else None,
+                "mark_as_of": m.as_of.isoformat() if m else None,
+                "unrealized_pnl": unrealized_pnl(t, m),
+                "unrealized_excludes_exit_costs": True,
+            })
+        return {"state": "open", "count": len(out), "positions": out}
+    rows = (db.query(PaperTrade).filter(PaperTrade.status.like("CLOSED_%"))
+            .order_by(PaperTrade.exit_time.desc()).limit(limit).all())
+    return {"state": "closed", "count": len(rows), "positions": [
+        {"trade_uid": t.trade_uid, "symbol": t.symbol, "direction": t.direction,
+         "status": t.status, "exit_reason": t.exit_reason, "quantity": t.quantity,
+         "entry_price": t.actual_entry, "exit_price": t.exit_price,
+         "entry_time": t.entry_time.isoformat(),
+         "exit_time": t.exit_time.isoformat() if t.exit_time else None,
+         "net_pnl": t.net_pnl, "realized_rr": t.realized_rr, **_trade_costs(t)}
+        for t in rows]}
+
+
+@router.get("/pipeline")
+def pipeline_summary(db: Session = Depends(get_db)):
+    """Counts per stage: signals -> approvals -> simulated orders -> trades -> positions.
+
+    Rejected, watchlist, expired and not-actionable signals never count as executions;
+    only filled/partially filled ENTRY orders create trades.
+    """
+    def counts(col, model):
+        return {k: v for k, v in db.query(col, func.count()).select_from(model).group_by(col).all()}
+
+    sig_class = counts(Signal.status, Signal)
+    approval = counts(Signal.approval_status, Signal)
+    entry_orders = {k: v for k, v in db.query(PaperOrder.status, func.count())
+                    .filter(PaperOrder.purpose == "ENTRY").group_by(PaperOrder.status).all()}
+    exit_orders = db.query(func.count()).select_from(PaperOrder).filter(PaperOrder.purpose == "EXIT").scalar()
+    trades = db.query(func.count()).select_from(PaperTrade).scalar()
+    open_pos = db.query(func.count()).select_from(PaperTrade).filter(PaperTrade.status == "OPEN").scalar()
+    closed_pos = (db.query(func.count()).select_from(PaperTrade)
+                  .filter(PaperTrade.status.like("CLOSED_%")).scalar())
+    return {
+        "signals_generated": {"total": sum(sig_class.values()), "by_class": sig_class},
+        "signals_by_approval_status": approval,
+        "signals_approved": approval.get("APPROVED", 0),
+        "orders_simulated": {"entry": entry_orders, "entry_total": sum(entry_orders.values()),
+                             "exit_total": exit_orders},
+        "paper_trades_executed": trades,
+        "open_positions": open_pos,
+        "closed_positions": closed_pos,
     }
 
 
