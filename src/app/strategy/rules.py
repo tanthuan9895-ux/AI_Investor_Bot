@@ -4,6 +4,8 @@ Defaults reproduce the original v1 rules: stop = 1.5 x ATR(14) of the 1h bar, no
 filter. Candidate versions created by experiments may change them through StrategyConfig.
 """
 
+from datetime import timedelta
+
 DEFAULT_STOP_ATR_MULTIPLIER = 1.5
 DEFAULT_STOP_ATR_TIMEFRAME = "1h"
 
@@ -43,3 +45,19 @@ def cap_quantity(config, equity: float, quantity: float, entry: float) -> float:
     if cap_pct is None or entry <= 0:
         return quantity
     return min(quantity, equity * cap_pct / 100 / entry)
+
+
+def in_cooldown(config, last_exit_time, decision_time) -> bool:
+    """No new entry on a symbol within cooldown_hours after its previous trade exited."""
+    hours = getattr(config, "cooldown_hours", None)
+    if not hours or last_exit_time is None:
+        return False
+    return decision_time < last_exit_time + timedelta(hours=hours)
+
+
+def time_exit_due(config, entry_time, bar_close_time) -> bool:
+    """Time stop: close at the close of the first 1h bar ending >= max_hold_hours after entry."""
+    hours = getattr(config, "max_hold_hours", None)
+    if not hours:
+        return False
+    return bar_close_time >= entry_time + timedelta(hours=hours)

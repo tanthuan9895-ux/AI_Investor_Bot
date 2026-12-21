@@ -65,6 +65,7 @@ from app.database.models import (
 from app.strategy.exit_rules import exit_hit, price_hit
 from app.strategy.marks import mark_price, settle_funding
 from app.strategy.risk_manager import available_cash, update_portfolio_snapshot
+from app.strategy.rules import time_exit_due
 
 logger = structlog.get_logger()
 
@@ -443,8 +444,12 @@ def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: s
             "warnings": list(leg.warnings)}
 
 
-def find_exit(db: Session, trade: PaperTrade, now: datetime):
+def find_exit(db: Session, trade: PaperTrade, now: datetime, config: StrategyConfig | None = None):
     """First stop/target hit after entry: (reference_price, reason, time) or None.
+
+    With a time stop on the trade's strategy version (`config.max_hold_hours`), a closed
+    1h bar ending at/after entry + max_hold without a hit exits at its close ("TIME"),
+    the same rule as the backtester (app.strategy.rules.time_exit_due).
 
     Observations, in time order: snapshot mids during the rest of the entry hour, then
     every 1h bar opening at/after the entry (closed or still forming). The part of the
@@ -472,6 +477,9 @@ def find_exit(db: Session, trade: PaperTrade, now: datetime):
                        bar.open, bar.high, bar.low)
         if hit:
             return hit[0], hit[1], _utc(bar.open_time)
+        bar_close = _utc(bar.open_time) + timedelta(hours=1)
+        if bar.is_closed and bar_close <= now and time_exit_due(config, entry, bar_close):
+            return bar.close, "TIME", bar_close
     return None
 
 
@@ -491,7 +499,9 @@ def check_open_trades_against_candles(now: datetime | None = None) -> list[dict]
             if trade is None:  # closed concurrently
                 db.commit()
                 continue
-            hit = find_exit(db, trade, now)
+            version_cfg = (db.query(StrategyConfig).filter_by(version=trade.strategy_version).first()
+                           or config)
+            hit = find_exit(db, trade, now, version_cfg)
             if not hit:
                 db.commit()
                 continue

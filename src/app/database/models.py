@@ -192,6 +192,10 @@ class StrategyConfig(Base):
     min_volume_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)  # 1h volume filter
     # notional cap per trade, % of equity (None = no cap); owner decision 2026-12-21: 25
     max_position_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # no new entry on a symbol for N hours after its previous trade exited (None = off)
+    cooldown_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # time stop: close at market after N hours in the trade (None = off)
+    max_hold_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     role: Mapped[str] = mapped_column(String(12), nullable=False, default="LIVE",
                                       server_default="LIVE")

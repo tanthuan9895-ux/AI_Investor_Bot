@@ -156,11 +156,17 @@ async def run_monthly_learning():
 
 
 async def run_experiments():
-    """Weekly: run auto-approved strategy experiments (backtests only, in a worker thread so
-    the API and the other jobs keep running). Never changes the active strategy."""
+    """Weekly: edge study, then auto-approved and pre-registered strategy experiments
+    (backtests only, in worker threads so the API and the other jobs keep running).
+    Never changes the active strategy."""
     from app.database.database import SessionLocal
     from app.database.models import SystemEvent
+    from app.learning.edge_study import run_edge_study
     from app.learning.experiments import run_pending_experiments
+    try:   # the baseline-free edge study first (independent of the experiments' outcome)
+        await asyncio.to_thread(run_edge_study)
+    except Exception as e:
+        logger.error("Edge study failed", error=str(e))
     try:
         result = await asyncio.to_thread(run_pending_experiments)
         verdicts = [r.get("verdict") or r.get("error") for r in result["results"]]

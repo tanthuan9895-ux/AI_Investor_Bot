@@ -36,7 +36,7 @@ from app.costs.backtest import (
 )
 from app.costs.service import backtest_scenarios, load_funding_series, record_leg
 from app.strategy.exit_rules import exit_hit
-from app.strategy.rules import stop_distance, volume_ok
+from app.strategy.rules import in_cooldown, stop_distance, time_exit_due, volume_ok
 
 logger = structlog.get_logger()
 
@@ -93,91 +93,16 @@ def run_backtest(
         db.refresh(bt)
 
         try:
-            # Load all 1H candles for the backtest period (plus warmup)
-            warmup_start = start_date - timedelta(days=30)  # extra warmup for indicators
-            candles = (
-                db.query(OHLCVCandle)
-                .filter(
-                    OHLCVCandle.symbol == symbol.upper(),
-                    OHLCVCandle.timeframe == "1h",
-                    OHLCVCandle.is_closed.is_(True),
-                    OHLCVCandle.open_time >= warmup_start,
-                    OHLCVCandle.open_time <= end_date,
-                )
-                .order_by(OHLCVCandle.open_time.asc())
-                .all()
-            )
-
+            series = _load_series(db, symbol, start_date, end_date)
+            candles = series["candles"]
             if len(candles) < MIN_WARMUP_BARS:
                 bt.status = "FAILED"
                 bt.error_message = f"Insufficient candles: {len(candles)} < {MIN_WARMUP_BARS}"
                 db.commit()
                 return {"error": bt.error_message, "backtest_id": bt.id}
 
-            # Load corresponding indicators
-            indicators = (
-                db.query(Indicator)
-                .filter(
-                    Indicator.symbol == symbol.upper(),
-                    Indicator.timeframe == "1h",
-                    Indicator.open_time >= warmup_start,
-                    Indicator.open_time <= end_date,
-                )
-                .order_by(Indicator.open_time.asc())
-                .all()
-            )
-            ind_map = {i.open_time: i for i in indicators}
-
-            # Also load 1D and 4H indicators for multi-timeframe
-            ind_1d = (
-                db.query(Indicator)
-                .filter(
-                    Indicator.symbol == symbol.upper(),
-                    Indicator.timeframe == "1d",
-                    Indicator.open_time >= warmup_start,
-                    Indicator.open_time <= end_date,
-                )
-                .order_by(Indicator.open_time.asc())
-                .all()
-            )
-            ind_4h = (
-                db.query(Indicator)
-                .filter(
-                    Indicator.symbol == symbol.upper(),
-                    Indicator.timeframe == "4h",
-                    Indicator.open_time >= warmup_start,
-                    Indicator.open_time <= end_date,
-                )
-                .order_by(Indicator.open_time.asc())
-                .all()
-            )
-
-            # Closes of the higher-timeframe bars (their own close, not the 1H close)
-            def _closes(tf: str) -> dict:
-                rows = (
-                    db.query(OHLCVCandle.open_time, OHLCVCandle.close)
-                    .filter(
-                        OHLCVCandle.symbol == symbol.upper(),
-                        OHLCVCandle.timeframe == tf,
-                        OHLCVCandle.is_closed.is_(True),
-                        OHLCVCandle.open_time >= warmup_start - TF_DELTA[tf],
-                        OHLCVCandle.open_time <= end_date,
-                    )
-                    .all()
-                )
-                return {r[0]: r[1] for r in rows}
-
             # 1) cost-free trade paths, 2) the same paths priced under every scenario
-            paths = _simulate_bars(
-                candles=candles,
-                ind_1h_map=ind_map,
-                ind_1d_list=ind_1d,
-                ind_4h_list=ind_4h,
-                config=config,
-                bt_start=start_date,
-                close_1d=_closes("1d"),
-                close_4h=_closes("4h"),
-            )
+            paths = _simulate_bars(config=config, bt_start=start_date, **series)
             report, primary = _price_paths(db, bt, symbol.upper(), config, paths, candles)
             m = primary["metrics"]
 
@@ -230,6 +155,96 @@ def run_backtest(
         db.close()
 
 
+def _load_series(db, symbol: str, start_date: datetime, end_date: datetime) -> dict:
+    """Closed 1h candles + 1h/4h/1d indicators + higher-timeframe closes for a replay."""
+    # Load all 1H candles for the backtest period (plus warmup)
+    warmup_start = start_date - timedelta(days=30)  # extra warmup for indicators
+    candles = (
+        db.query(OHLCVCandle)
+        .filter(
+            OHLCVCandle.symbol == symbol.upper(),
+            OHLCVCandle.timeframe == "1h",
+            OHLCVCandle.is_closed.is_(True),
+            OHLCVCandle.open_time >= warmup_start,
+            OHLCVCandle.open_time <= end_date,
+        )
+        .order_by(OHLCVCandle.open_time.asc())
+        .all()
+    )
+
+    # Load corresponding indicators
+    indicators = (
+        db.query(Indicator)
+        .filter(
+            Indicator.symbol == symbol.upper(),
+            Indicator.timeframe == "1h",
+            Indicator.open_time >= warmup_start,
+            Indicator.open_time <= end_date,
+        )
+        .order_by(Indicator.open_time.asc())
+        .all()
+    )
+    ind_map = {i.open_time: i for i in indicators}
+
+    # Also load 1D and 4H indicators for multi-timeframe
+    ind_1d = (
+        db.query(Indicator)
+        .filter(
+            Indicator.symbol == symbol.upper(),
+            Indicator.timeframe == "1d",
+            Indicator.open_time >= warmup_start,
+            Indicator.open_time <= end_date,
+        )
+        .order_by(Indicator.open_time.asc())
+        .all()
+    )
+    ind_4h = (
+        db.query(Indicator)
+        .filter(
+            Indicator.symbol == symbol.upper(),
+            Indicator.timeframe == "4h",
+            Indicator.open_time >= warmup_start,
+            Indicator.open_time <= end_date,
+        )
+        .order_by(Indicator.open_time.asc())
+        .all()
+    )
+
+    # Closes of the higher-timeframe bars (their own close, not the 1H close)
+    def _closes(tf: str) -> dict:
+        rows = (
+            db.query(OHLCVCandle.open_time, OHLCVCandle.close)
+            .filter(
+                OHLCVCandle.symbol == symbol.upper(),
+                OHLCVCandle.timeframe == tf,
+                OHLCVCandle.is_closed.is_(True),
+                OHLCVCandle.open_time >= warmup_start - TF_DELTA[tf],
+                OHLCVCandle.open_time <= end_date,
+            )
+            .all()
+        )
+        return {r[0]: r[1] for r in rows}
+
+
+    return {"candles": candles, "ind_1h_map": ind_map, "ind_1d_list": ind_1d,
+            "ind_4h_list": ind_4h, "close_1d": _closes("1d"), "close_4h": _closes("4h")}
+
+
+def replay_stages(symbol: str, strategy_version: int, start_date: datetime, end_date: datetime,
+                  probe) -> int:
+    """Replay the strategy over stored data calling probe(...) on every decision bar (see
+    _simulate_bars). No backtest row is written. Returns the number of 1h bars replayed."""
+    start_date, end_date = _as_utc(start_date), _as_utc(end_date)
+    db = SessionLocal()
+    try:
+        config = db.query(StrategyConfig).filter_by(version=strategy_version).one()
+        series = _load_series(db, symbol, start_date, end_date)
+        _simulate_bars(config=config, bt_start=start_date, probe=probe, **series)
+        return len(series["candles"])
+    finally:
+        db.close()
+
+
 def _price_paths(db, bt, symbol: str, config, paths, candles) -> tuple[dict, dict]:
     """Price `paths` under NO_COSTS + every cost scenario; persist BACKTEST cost records."""
     stats = CandleStats(candles, "1h", IMPACT_LOOKBACK_BARS)
@@ -270,7 +285,8 @@ def _price_paths(db, bt, symbol: str, config, paths, candles) -> tuple[dict, dic
             name: {"metrics": r["metrics"],
                    "assumptions": next((sc.refs for sc in scenarios if sc.name == name), None),
                    "trade_net_pnl": [round(float(t["net_pnl"]), 6) for t in r["trades"]],
-                   "trade_r": [round(float(t["r_multiple"]), 6) for t in r["trades"]]}
+                   "trade_r": [round(float(t["r_multiple"]), 6) for t in r["trades"]],
+                   "trade_entry_time": [t["path"].entry_time.isoformat() for t in r["trades"]]}
             for name, r in results.items()
         },
         "sensitivity": sensitivity(paths, primary_sc, **kw),
@@ -288,6 +304,7 @@ def _simulate_bars(
     bt_start: datetime,
     close_1d: dict | None = None,
     close_4h: dict | None = None,
+    probe=None,
 ) -> list[TradePath]:
     """
     Bar-by-bar signal replay producing cost-free trade paths (see app/costs/backtest.py).
@@ -296,12 +313,18 @@ def _simulate_bars(
     close time is <= that moment. Entries are at the decision bar's close; exits are checked
     from the next bar on. One position at a time. SHORT only if config.allow_short (Spot is
     LONG-only by owner decision), exactly as live signals become NOT_ACTIONABLE.
+
+    probe(decision_time, stage, direction, close), if given, is called for EVERY decision bar
+    (also while a position is open) with the furthest stage reached: "NONE", "TREND",
+    "PULLBACK" or "SIGNAL" (an actionable proposal). It never changes the simulated trades;
+    it feeds the baseline-free edge study (app.learning.edge_study).
     """
     from app.strategy.trend_detector import detect_trend_1d, detect_pullback_4h, confirm_entry_1h
     from app.strategy.signal_scorer import score_signal, ScoreWeights, ScoreThresholds
 
     paths: list[TradePath] = []
     open_trade = None
+    last_exit_time = None
     allow_short = bool(getattr(config, "allow_short", False))
 
     weights = ScoreWeights(
@@ -331,19 +354,29 @@ def _simulate_bars(
 
         # Check open trade against this candle
         if open_trade:
+            bar_close = candle.open_time + TF_DELTA["1h"]
             hit = _check_bt_exit(open_trade, candle)
             if hit:
                 paths.append(_close_path(open_trade, candle.open_time, *hit))
                 open_trade = None
+                last_exit_time = candle.open_time
+            elif time_exit_due(config, open_trade["entry_time"], bar_close):
+                # time stop (shared rule): market exit at this bar's close
+                paths.append(_close_path(open_trade, bar_close, candle.close, "TIME"))
+                open_trade = None
+                last_exit_time = bar_close
             else:
-                open_trade["marks"].append((candle.open_time + TF_DELTA["1h"], candle.close))
+                open_trade["marks"].append((bar_close, candle.close))
 
-        # Only generate signals when no position is open
-        if open_trade:
+        # Only generate signals when no position is open (a probe still observes every bar)
+        if open_trade and probe is None:
             continue
 
         # Get indicators at this point (no look-ahead)
         decision_time = candle.open_time + TF_DELTA["1h"]
+        blocked = in_cooldown(config, last_exit_time, decision_time)
+        if blocked and probe is None:
+            continue
         ind_1h = ind_1h_map.get(candle.open_time)
         latest_1d = _latest_closed(ind_1d_list, opens_1d, "1d", decision_time)
         latest_4h = _latest_closed(ind_4h_list, opens_4h, "4h", decision_time)
@@ -384,22 +417,34 @@ def _simulate_bars(
         # Strategy logic
         trend = detect_trend_1d(d1)
         if trend.direction == "NEUTRAL":
+            if probe:
+                probe(decision_time, "NONE", None, candle.close)
             continue
+        trend_dir = "LONG" if trend.direction == "UP" else "SHORT"
 
         pullback = detect_pullback_4h(h4, trend)
         if not pullback.is_pullback:
+            if probe:
+                probe(decision_time, "TREND", trend_dir, candle.close)
             continue
 
         entry_conf = confirm_entry_1h(h1, trend)
 
+        def _stop_at_pullback():
+            if probe:
+                probe(decision_time, "PULLBACK", trend_dir, candle.close)
+
         direction = "LONG" if trend.direction == "UP" else "SHORT"
         if direction == "SHORT" and not allow_short:
+            _stop_at_pullback()
             continue
         if not volume_ok(config, ind_1h.volume_ratio):
+            _stop_at_pullback()
             continue
         # Trade plan (shared rule: app.strategy.rules, same as live signal generation)
         stop_dist = stop_distance(config, ind_1h.atr_14, latest_4h.atr_14)
         if stop_dist is None:
+            _stop_at_pullback()
             continue
         entry = candle.close
         if direction == "LONG":
@@ -410,6 +455,7 @@ def _simulate_bars(
             tp = entry - stop_dist * config.min_reward_risk_ratio
 
         if sl <= 0 or tp <= 0:
+            _stop_at_pullback()
             continue
 
         risk_per_unit = abs(entry - sl)
@@ -419,6 +465,11 @@ def _simulate_bars(
                                   ind_1h.volume_ratio, weights, thresholds)
 
         if sig_score.status not in ("TRADE_PROPOSAL", "STRONG_PROPOSAL"):
+            _stop_at_pullback()
+            continue
+        if probe:
+            probe(decision_time, "SIGNAL", direction, candle.close)
+        if open_trade or blocked:
             continue
 
         open_trade = {

@@ -413,10 +413,13 @@ def _funding_start(db: Session, symbol: str) -> datetime:
 
 
 async def sync_funding_rates(db: Session, client: BinanceClient, symbol: str,
-                             max_pages: int = 50) -> int:
-    """Store funding events newer than what is stored (idempotent). Returns rows inserted."""
+                             max_pages: int = 50, start: datetime | None = None) -> int:
+    """Store funding events newer than what is stored (idempotent). Returns rows inserted.
+
+    With `start`, pages forward from that time instead (historical backfill); events
+    already stored are skipped, so it is safe to run over a stored range."""
     symbol = _check_symbol(symbol)
-    start = _funding_start(db, symbol)
+    start = _utc(start) if start is not None else _funding_start(db, symbol)
     inserted = 0
     for _ in range(max_pages):
         rows = await client.fetch_funding_rates(symbol, int(start.timestamp() * 1000))

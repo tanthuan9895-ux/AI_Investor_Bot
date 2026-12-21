@@ -24,6 +24,7 @@ from app.database.models import (
     DataFreshness,
     Indicator,
     OHLCVCandle,
+    PaperTrade,
     Signal,
     StrategyConfig,
 )
@@ -31,7 +32,7 @@ from app.learning.outcome_collector import capture_feature_snapshot
 from app.strategy.rules import cap_quantity as rule_cap_quantity
 from app.strategy.rules import position_size as rule_position_size
 from app.strategy.rules import stop_distance as rule_stop_distance
-from app.strategy.rules import volume_ok
+from app.strategy.rules import in_cooldown, volume_ok
 from app.strategy.signal_scorer import ScoreThresholds, ScoreWeights, score_signal
 from app.strategy.trend_detector import (
     confirm_entry_1h,
@@ -236,6 +237,20 @@ def scan_for_signals(symbol: str) -> list[dict]:
         direction = "LONG" if trend_1d.direction == "UP" else "SHORT"
         atr_1h = ind_1h["atr_14"]
         current_price = ind_1h["close"]
+
+        if getattr(config, "cooldown_hours", None):
+            last_exit = (db.query(PaperTrade.exit_time)
+                         .filter(PaperTrade.symbol == symbol, PaperTrade.exit_time.isnot(None))
+                         .order_by(PaperTrade.exit_time.desc()).first())
+            last_exit_time = last_exit[0] if last_exit else None
+            if last_exit_time is not None and last_exit_time.tzinfo is None:
+                last_exit_time = last_exit_time.replace(tzinfo=timezone.utc)
+            decision_time = ind_1h["open_time"] + timedelta(hours=1)
+            if decision_time.tzinfo is None:
+                decision_time = decision_time.replace(tzinfo=timezone.utc)
+            if in_cooldown(config, last_exit_time, decision_time):
+                return [{"symbol": symbol, "status": "NO_SIGNAL",
+                         "reason": f"cooldown {config.cooldown_hours}h after the last exit"}]
 
         if not volume_ok(config, ind_1h.get("volume_ratio")):
             return [{"symbol": symbol, "status": "NO_SIGNAL",

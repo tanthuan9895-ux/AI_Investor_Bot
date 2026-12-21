@@ -150,8 +150,14 @@ def finding(key, title, question, answer, *, status="ANSWERED", evidence=None, s
 def load_backtest_trades(db: Session) -> tuple[list[TradeObs], dict]:
     """Trades (primary NORMAL scenario log) of the longest completed cost-engine backtest
     per symbol, among the owner's strategy versions (experiment candidates and holdout runs are
-    excluded). Walk-forward parents and their window runs are excluded by taking the
-    longest single run."""
+    excluded), preferring the active version. Walk-forward parents and their window runs are
+    excluded by taking the longest single run.
+
+    Trades entered on or after the experiment holdout start are dropped: the learning loop
+    must not see the period that later judges its own hypotheses."""
+    from app.learning.experiments import HOLDOUT_START
+
+    active = db.query(StrategyConfig.version).filter_by(is_active=True).scalar()
     obs, runs = [], {}
     for sym in SYMBOLS:
         cand_versions = [v for (v,) in db.query(StrategyConfig.version).filter_by(role=ROLE_CANDIDATE)]
@@ -162,9 +168,12 @@ def load_backtest_trades(db: Session) -> tuple[list[TradeObs], dict]:
                               BacktestRun.data_split.notin_(("WALK_FORWARD", "HOLDOUT"))).all())
         if not candidates:
             continue
-        run = max(candidates, key=lambda r: (r.end_date - r.start_date, r.id))
+        run = max(candidates, key=lambda r: (r.strategy_version == active,
+                                             r.end_date - r.start_date, r.id))
         runs[sym] = run
         for t in run.cost_report.get("trades", []):
+            if _utc(datetime.fromisoformat(t["entry_time"])) >= HOLDOUT_START:
+                continue
             net, r = float(t["net_pnl"]), float(t["r_multiple"])
             costs = sum(float(t[k]) for k in ("fees", "spread", "slippage", "impact"))
             obs.append(TradeObs(

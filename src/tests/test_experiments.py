@@ -176,46 +176,69 @@ def test_invalid_spec_is_discarded(db):
 
 # ── Verdicts ─────────────────────────────────────────────
 
-
-def res(trades=150, net=500.0, pf=1.4, exp_r=0.1, positive=4):
-    syms = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"]
-    by = {s: {"trades": trades // 4, "net_pnl": 10.0 if i < positive else -10.0}
-          for i, s in enumerate(syms)}
-    m = {"trades": trades, "net_pnl": net, "profit_factor": pf, "expectancy_r": exp_r, "by_symbol": by}
-    return {"scenarios": {"CONSERVATIVE": m, "NORMAL": m}}
+DEV = (datetime(2025, 1, 1, tzinfo=timezone.utc), datetime(2026, 1, 1, tzinfo=timezone.utc))
+SYMS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"]
 
 
-BASE = res(net=-900.0, pf=0.7, exp_r=-0.2, positive=0)
+def res(trades=150, r=0.3, positive=4, start=DEV[0], end=DEV[1], noise=0.5, rs=None):
+    """Fake evaluation: `trades` evenly spread over [start, end), R = r +- noise."""
+    step = (end - start) / max(1, trades)
+    rs = rs or [r + (noise if i % 2 else -noise) for i in range(trades)]
+    entries = [[(start + step * i).isoformat(), x] for i, x in enumerate(rs)]
+    total = sum(rs)
+    by = {s: {"trades": trades // 4, "net_pnl": 10.0 if i < positive else -10.0,
+              "net_r": 1.0 if i < positive else -1.0} for i, s in enumerate(SYMS)}
+    m = {"trades": trades, "net_pnl": total * 50, "net_r": round(total, 4),
+         "profit_factor": 1.4, "expectancy_r": total / max(1, trades), "by_symbol": by}
+    return {"scenarios": {"CONSERVATIVE": m, "NORMAL": m},
+            "entries": {"CONSERVATIVE": entries, "NO_COSTS": entries}}
+
+
+BASE = res(r=-0.3, positive=0)
 
 
 @pytest.mark.parametrize("cand,verdict", [
-    (res(), None),                                   # passes development -> holdout
-    (res(trades=80), "INCONCLUSIVE"),                # not enough OOS trades
-    (res(net=-1.0), "REJECTED"),
-    (res(pf=1.1), "REJECTED"),
-    (res(exp_r=-0.3), "REJECTED"),                   # worse than the baseline
+    (res(), None),                                   # beats the baseline -> holdout
+    (res(trades=80), "INCONCLUSIVE"),                # promising, too few trades
+    (res(trades=80, r=-0.1), "REJECTED"),            # few trades AND losing: rejected
+    (res(r=-0.05), "REJECTED"),                      # net < 0
+    (res(r=-0.3, positive=4), "REJECTED"),           # no better than the baseline
     (res(positive=2), "REJECTED"),                   # edge concentrated in 2 symbols
+    (res(rs=[3.0] * 30 + [-0.2] * 120), "REJECTED"),  # one good quarter, then losing
 ])
 def test_dev_verdict(cand, verdict):
-    v, reasons = X.dev_verdict(cand, BASE)
+    v, reasons, detail = X.dev_verdict(cand, BASE, *DEV, alpha=0.05)
     assert v == verdict and len(reasons) == 5
+    assert detail["paired_test"]["weeks"] == 53
+
+
+def test_dev_verdict_alpha_tightens_with_experiments_tried():
+    """A small but real improvement passes at alpha 5% and fails after many experiments."""
+    cand = res(r=-0.3 + 0.06, noise=0.5)
+    cand["scenarios"]["CONSERVATIVE"]["net_r"] = 1.0       # isolate the paired criterion
+    lb = lambda a: X.dev_verdict(cand, BASE, *DEV, alpha=a)[2]["paired_test"]["diff_lower_bound"]  # noqa: E731
+    assert lb(0.05) > lb(0.05 / 50)
+
+
+HOLD = (DEV[1], DEV[1] + timedelta(days=170))
 
 
 @pytest.mark.parametrize("hold,verdict", [
-    (res(trades=30, net=50.0, exp_r=0.05), "VALIDATED"),
-    (res(trades=10, net=50.0), "INCONCLUSIVE"),
-    (res(trades=30, net=-5.0, exp_r=-0.01), "REJECTED"),
+    (res(trades=40, r=0.3, start=HOLD[0], end=HOLD[1]), "VALIDATED"),
+    (res(trades=10, r=0.3, start=HOLD[0], end=HOLD[1]), "INCONCLUSIVE"),
+    (res(trades=40, r=-0.05, start=HOLD[0], end=HOLD[1]), "REJECTED"),
 ])
 def test_holdout_verdict(hold, verdict):
-    assert X.holdout_verdict(hold)[0] == verdict
+    hbase = res(trades=40, r=-0.3, start=HOLD[0], end=HOLD[1])
+    assert X.holdout_verdict(hold, hbase, *HOLD, alpha=0.05)[0] == verdict
 
 
 def test_pool_metrics():
     pooled = X._pool({"A": {"NORMAL": ([10.0, -5.0], [0.2, -0.1])},
                       "B": {"NORMAL": ([-5.0], [-0.1])}})["NORMAL"]
-    assert pooled["trades"] == 3 and pooled["net_pnl"] == 0
+    assert pooled["trades"] == 3 and pooled["net_pnl"] == 0 and pooled["net_r"] == 0
     assert pooled["profit_factor"] == 1.0 and pooled["expectancy_r"] == 0.0
-    assert pooled["by_symbol"]["B"] == {"trades": 1, "net_pnl": -5.0}
+    assert pooled["by_symbol"]["B"] == {"trades": 1, "net_pnl": -5.0, "net_r": -0.1}
 
 
 # ── Running an experiment ────────────────────────────────
@@ -227,28 +250,35 @@ def harness(db, monkeypatch):
     make_config(db, version=2, allow_short=True)
     title = "Experiment: reduce cost per unit of risk"
     prop = _proposal(db, title, "AUTO_APPROVED", X.spec_for_title(title))
-    periods = (NOW - timedelta(days=300), NOW - timedelta(days=60), NOW)
-    monkeypatch.setattr(X, "data_periods", lambda db_: periods)
-    calls = {"wf": [], "holdout": []}
+    monkeypatch.setattr(X, "data_periods", lambda db_: (DEV[0], DEV[1], HOLD[1]))
+    monkeypatch.setattr(X, "PREREGISTERED", [])
+    monkeypatch.setattr(X, "N_BOOT", 500)
+    calls = {"DEV": [], "HOLDOUT": []}
 
-    def setup(cand, hold=None, base=BASE):
-        def wf(version, start, end):
-            calls["wf"].append(version)
-            return base if version == 2 else cand
-        monkeypatch.setattr(X, "evaluate_walk_forward", wf)
-        monkeypatch.setattr(X, "evaluate_holdout",
-                            lambda v, s, e: calls["holdout"].append(v) or hold)
+    def setup(cand, hold=None, base=BASE, hbase=None):
+        hbase = hbase or res(trades=40, r=-0.3, start=HOLD[0], end=HOLD[1])
+
+        def ev(version, start, end, split):
+            calls[split].append(version)
+            if split == "DEV":
+                return base if version == 2 else cand
+            return hbase if version == 2 else hold
+        monkeypatch.setattr(X, "evaluate_period", ev)
     return SimpleNamespace(prop=prop, calls=calls, setup=setup)
 
 
+GOOD_HOLD = res(trades=40, r=0.3, start=HOLD[0], end=HOLD[1])
+
+
 def test_validated_experiment_only_proposes_a_rewrite(db, harness):
-    harness.setup(res(), hold=res(trades=30, net=50.0, exp_r=0.05))
+    harness.setup(res(), hold=GOOD_HOLD)
     out = X.run_pending_experiments()
     assert [r["verdict"] for r in out["results"]] == ["VALIDATED"]
     db.expire_all()
     exp = db.query(StrategyExperiment).one()
     assert exp.status == "COMPLETED" and exp.experiments_tried == 1
-    assert harness.calls["holdout"] == [exp.candidate_version]
+    assert sorted(harness.calls["HOLDOUT"]) == [2, exp.candidate_version]
+    assert exp.holdout_results["look"] == 1 and exp.dev_results["protocol"] == X.PROTOCOL
     rewrite = db.get(StrategyProposal, exp.rewrite_proposal_id)
     assert (rewrite.change_type, rewrite.status) == ("STRATEGY_REWRITE", "PENDING")
     assert "1 experiment(s) tried" in rewrite.limitations
@@ -264,45 +294,61 @@ def test_validated_experiment_only_proposes_a_rewrite(db, harness):
 
 
 def test_rejected_in_development_never_touches_holdout(db, harness):
-    harness.setup(res(net=-50.0))
+    harness.setup(res(r=-0.05))
     [r] = X.run_pending_experiments()["results"]
-    assert r["verdict"] == "REJECTED" and harness.calls["holdout"] == []
+    assert r["verdict"] == "REJECTED" and harness.calls["HOLDOUT"] == []
     db.expire_all()
     assert db.get(StrategyProposal, harness.prop.id).status == "DISCARDED"
     assert db.query(StrategyProposal).filter_by(change_type="STRATEGY_REWRITE").count() == 0
 
 
-def test_baseline_results_are_reused_between_experiments(db, harness):
-    harness.setup(res(net=-50.0))
+def test_multiple_testing_and_holdout_ledger(db, harness):
+    """Each experiment tightens alpha; each holdout look is counted."""
+    harness.setup(res(), hold=GOOD_HOLD)
     X.run_pending_experiments()
     _proposal(db, "Test minimum volume ratio filter", "AUTO_APPROVED",
               X.spec_for_title("Test minimum volume ratio filter"))
     X.run_pending_experiments()
-    assert harness.calls["wf"].count(2) == 1                 # baseline evaluated once
     db.expire_all()
-    assert sorted(e.experiments_tried for e in db.query(StrategyExperiment)) == [1, 2]
+    first, second = db.query(StrategyExperiment).order_by(StrategyExperiment.id).all()
+    assert (first.experiments_tried, second.experiments_tried) == (1, 2)
+    assert second.dev_results["alpha"] == pytest.approx(0.025)
+    assert second.holdout_results["look"] == 2
+    assert second.holdout_results["alpha"] == pytest.approx(0.025)
+    # baseline evaluated once per period (cache keyed on version, periods, costs)
+    assert harness.calls["DEV"].count(2) == 1 and harness.calls["HOLDOUT"].count(2) == 1
+
+
+def test_baseline_cache_invalidated_when_costs_change(db, harness, monkeypatch):
+    harness.setup(res(r=-0.05))
+    X.run_pending_experiments()
+    _proposal(db, "Test minimum volume ratio filter", "AUTO_APPROVED",
+              X.spec_for_title("Test minimum volume ratio filter"))
+    monkeypatch.setattr(X, "cost_fingerprint", lambda db_: "changed")
+    X.run_pending_experiments()
+    assert harness.calls["DEV"].count(2) == 2
 
 
 def test_failure_is_recorded_and_retried(db, harness, monkeypatch):
     def boom(*a):
         raise RuntimeError("no data")
-    monkeypatch.setattr(X, "evaluate_walk_forward", boom)
+    monkeypatch.setattr(X, "evaluate_period", boom)
     [r] = X.run_pending_experiments()["results"]
     assert "no data" in r["error"]
     db.expire_all()
     exp = db.query(StrategyExperiment).one()
     assert exp.status == "FAILED" and "no data" in exp.error_message
     assert db.get(StrategyProposal, harness.prop.id).status == "AUTO_APPROVED"
-    harness.setup(res(net=-50.0))
+    harness.setup(res(r=-0.05))
     [r] = X.run_pending_experiments()["results"]           # retried: a failed run does not block
     assert r["verdict"] == "REJECTED"
 
 
 def test_max_experiments_per_run(db, harness):
-    harness.setup(res(net=-50.0))
-    for t in ("Raise minimum signal score threshold", "Test minimum volume ratio filter",
-              "Experiment: minimum volume filter"):
+    harness.setup(res(r=-0.05))
+    for t in ("Raise minimum signal score threshold", "Test minimum volume ratio filter"):
         _proposal(db, t, "AUTO_APPROVED", X.spec_for_title(t))
+    _proposal(db, "dup", "AUTO_APPROVED", X.spec_for_title("Test minimum volume ratio filter"))
     out = X.run_pending_experiments()
     assert out["ran"] == X.MAX_EXPERIMENTS_PER_RUN == 3
     db.expire_all()
@@ -310,11 +356,39 @@ def test_max_experiments_per_run(db, harness):
     assert db.query(StrategyExperiment).filter_by(status="QUEUED").count() == 0
 
 
+def test_spec_tested_once_whatever_the_baseline(db, harness):
+    """A new owner version must not give an old hypothesis another holdout chance."""
+    harness.setup(res(r=-0.05))
+    X.run_pending_experiments()
+    db.query(StrategyConfig).filter_by(version=2).update({"is_active": False})
+    make_config(db, version=9)
+    title = "Experiment: reduce cost per unit of risk"
+    p = _proposal(db, title + " again", "AUTO_APPROVED", X.spec_for_title(title))
+    assert X.queue_from_proposals(db) == []
+    db.refresh(p)
+    assert p.status == "DISCARDED" and "already run" in p.review_note
+
+
+def test_volume_finding_is_not_mapped_to_a_mismatched_spec():
+    assert X.spec_for_title("Experiment: minimum volume filter") is None
+
+
+def test_preregistered_hypotheses_are_queued_once(db, monkeypatch):
+    make_config(db, version=2)
+    queued = X.queue_preregistered(db)
+    assert len(queued) == len(X.PREREGISTERED) == 6
+    assert all(e.proposal_id is None and e.reasons[0]["hypothesis"].startswith("H") for e in queued)
+    assert X.queue_preregistered(db) == []
+    for h in X.PREREGISTERED:                        # every one is a valid, bounded spec
+        X.normalize_spec(h["spec"])
+        assert len(h["rationale"]) > 30
+
+
 def test_data_periods_requires_history(db):
     from tests.conftest import make_candles
     for sym in ("BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"):
         make_candles(db, sym, "1h", [100.0] * 30)
-    with pytest.raises(RuntimeError, match="not enough history"):
+    with pytest.raises(RuntimeError, match="development period shorter"):
         X.data_periods(db)
 
 
@@ -322,10 +396,11 @@ def test_data_periods_requires_history(db):
 
 
 def test_api_lists_experiments_and_policy(db, harness):
-    harness.setup(res(net=-50.0))
+    harness.setup(res(r=-0.05))
     X.run_pending_experiments()
     body = TestClient(app).get("/api/learning/experiments").json()
-    assert body["policy"]["min_oos_trades"] == 100 and body["experiments_tried"] == 1
+    assert body["policy"]["min_dev_trades"] == 100 and body["experiments_tried"] == 1
+    assert body["policy"]["holdout_start"].startswith("2026-07-01")
     [e] = body["experiments"]
     assert e["verdict"] == "REJECTED" and e["description"].startswith("stop_atr_multiplier=2.5")
     props = TestClient(app).get("/api/learning/proposals").json()["proposals"]

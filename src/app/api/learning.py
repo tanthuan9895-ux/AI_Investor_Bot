@@ -267,16 +267,22 @@ def list_experiments(limit: int = Query(default=20, le=100), db: Session = Depen
             .limit(limit).all())
     return {
         "policy": {
+            "protocol": X.PROTOCOL,
             "auto_approval": "runnable experiment proposals are approved for backtesting only",
             "adoption": "a VALIDATED experiment creates a STRATEGY_REWRITE proposal; the owner decides",
-            "scenario": X.SCENARIO, "min_oos_trades": X.MIN_OOS_TRADES,
-            "min_profit_factor": X.MIN_PROFIT_FACTOR, "min_positive_symbols": X.MIN_POSITIVE_SYMBOLS,
-            "holdout_days": X.HOLDOUT_DAYS, "holdout_min_trades": X.HOLDOUT_MIN_TRADES,
+            "scenario": X.SCENARIO, "min_dev_trades": X.MIN_DEV_TRADES,
+            "min_oos_trades": X.MIN_DEV_TRADES,
+            "alpha": X.ALPHA, "block_weeks": X.BLOCK_WEEKS,
+            "min_positive_symbols": X.MIN_POSITIVE_SYMBOLS,
+            "min_positive_period_share": X.MIN_POSITIVE_PERIOD_SHARE,
+            "holdout_start": X.HOLDOUT_START.isoformat(),
+            "holdout_min_trades": X.HOLDOUT_MIN_TRADES,
+            "holdout_looks": X.holdout_looks(db),
             "max_experiments_per_run": X.MAX_EXPERIMENTS_PER_RUN,
             "allowed_overrides": {k: list(v[1]) for k, v in X.ALLOWED_OVERRIDES.items()},
+            "preregistered": X.PREREGISTERED,
         },
-        "experiments_tried": db.query(StrategyExperiment).filter(
-            StrategyExperiment.status.in_(("RUNNING", "COMPLETED"))).count(),
+        "experiments_tried": X.experiments_tried(db, 2**31 - 1),
         "experiments": [X.experiment_dict(e) for e in rows],
     }
 
@@ -296,6 +302,30 @@ async def run_experiments_now():
     if _experiment_task is not None and not _experiment_task.done():
         raise HTTPException(409, "An experiment run is already in progress")
     _experiment_task = asyncio.create_task(asyncio.to_thread(X.run_pending_experiments))
+    return {"status": "STARTED"}
+
+
+@router.get("/edge-study")
+def latest_edge_study(db: Session = Depends(get_db)):
+    """Latest baseline-free edge study (signals vs random entries, development period)."""
+    row = (db.query(LearningInsight).filter_by(category="EDGE_STUDY")
+           .order_by(LearningInsight.id.desc()).first())
+    if row is None:
+        return {"study": None}
+    return {"study": row.details, "created_at": row.created_at.isoformat() if row.created_at else None,
+            "summary": row.description}
+
+
+_edge_task = None
+
+
+@router.post("/edge-study/run")
+async def run_edge_study_now():
+    global _edge_task
+    if _edge_task is not None and not _edge_task.done():
+        raise HTTPException(409, "An edge study is already running")
+    from app.learning.edge_study import run_edge_study
+    _edge_task = asyncio.create_task(asyncio.to_thread(run_edge_study))
     return {"status": "STARTED"}
 
 

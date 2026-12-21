@@ -19,10 +19,18 @@ interface Metrics {
 }
 
 interface Criterion {
-  criterion: string;
-  value: unknown;
-  required: unknown;
-  pass: boolean;
+  criterion?: string;
+  value?: unknown;
+  required?: unknown;
+  pass?: boolean;
+  hypothesis?: string;
+}
+
+interface PairedTest {
+  weeks: number;
+  alpha: number;
+  diff_r_per_week: number;
+  diff_lower_bound: number;
 }
 
 export interface Experiment {
@@ -41,8 +49,15 @@ export interface Experiment {
     scenario: string;
     baseline: { scenarios: Record<string, Metrics> };
     candidate: { scenarios: Record<string, Metrics> };
+    paired_test?: PairedTest;
+    alpha?: number;
   } | null;
-  holdout_results: { scenarios: Record<string, Metrics> } | null;
+  holdout_results: {
+    scenarios: Record<string, Metrics>;
+    baseline?: { scenarios: Record<string, Metrics> };
+    paired_test?: PairedTest;
+    look?: number;
+  } | null;
   experiments_tried: number | null;
   rewrite_proposal_id: number | null;
   error_message: string | null;
@@ -52,11 +67,14 @@ export interface Experiment {
 
 interface ExperimentsResponse {
   policy: {
+    protocol: number;
     scenario: string;
-    min_oos_trades: number;
-    min_profit_factor: number;
+    min_dev_trades: number;
+    alpha: number;
     min_positive_symbols: number;
-    holdout_days: number;
+    holdout_start: string;
+    holdout_looks: number;
+    preregistered: { id: string; rationale: string; spec: { overrides: Record<string, unknown> } }[];
   };
   experiments_tried: number;
   experiments: Experiment[];
@@ -82,8 +100,20 @@ function MetricsRow({ label, m }: { label: string; m?: Metrics }) {
   );
 }
 
+function PairedLine({ label, t }: { label: string; t?: PairedTest }) {
+  if (!t) return null;
+  return (
+    <p className="mt-1 text-[11px] text-[var(--text-secondary)] font-mono">
+      {label}: candidate − baseline {fmt(t.diff_r_per_week, 3)} R/week, lower bound {fmt(t.diff_lower_bound, 3)}{" "}
+      (alpha {t.alpha.toFixed(4)}, {t.weeks} weeks)
+    </p>
+  );
+}
+
 function ExperimentCard({ e }: { e: Experiment }) {
   const sc = e.dev_results?.scenario ?? "CONSERVATIVE";
+  const hypothesis = e.reasons?.find((r) => r.hypothesis)?.hypothesis;
+  const criteria = (e.reasons ?? []).filter((r) => r.criterion);
   return (
     <div className="glass-panel p-5">
       <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -91,6 +121,7 @@ function ExperimentCard({ e }: { e: Experiment }) {
         <span className="text-[13px] font-medium text-[var(--text-primary)]">
           #{e.id} · v{e.baseline_version} + {e.description}
         </span>
+        {hypothesis && <StatusBadge status={`PRE-REGISTERED ${hypothesis}`} size="sm" />}
         <StatusBadge status={e.status} size="sm" />
         {e.verdict && <StatusBadge status={e.verdict} size="sm" />}
       </div>
@@ -115,16 +146,22 @@ function ExperimentCard({ e }: { e: Experiment }) {
             </tr>
           </thead>
           <tbody>
-            <MetricsRow label="Baseline (walk-forward OOS)" m={e.dev_results.baseline?.scenarios?.[sc]} />
-            <MetricsRow label="Candidate (walk-forward OOS)" m={e.dev_results.candidate?.scenarios?.[sc]} />
+            <MetricsRow label="Baseline (development)" m={e.dev_results.baseline?.scenarios?.[sc]} />
+            <MetricsRow label="Candidate (development)" m={e.dev_results.candidate?.scenarios?.[sc]} />
+            {e.holdout_results?.baseline && (
+              <MetricsRow label="Baseline (holdout)" m={e.holdout_results.baseline.scenarios?.[sc]} />
+            )}
             {e.holdout_results && <MetricsRow label="Candidate (holdout)" m={e.holdout_results.scenarios?.[sc]} />}
           </tbody>
         </table>
       )}
 
-      {e.reasons && e.reasons.length > 0 && (
+      <PairedLine label="Development" t={e.dev_results?.paired_test} />
+      <PairedLine label={`Holdout (look #${e.holdout_results?.look ?? "?"})`} t={e.holdout_results?.paired_test} />
+
+      {criteria.length > 0 && (
         <ul className="mt-3 space-y-0.5 text-[11px]">
-          {e.reasons.map((r, i) => (
+          {criteria.map((r, i) => (
             <li key={i} className={r.pass ? "text-[var(--profit)]" : "text-[var(--loss)]"}>
               {r.pass ? "✓" : "✗"} {r.criterion}: {String(r.value)} (required {String(r.required)})
             </li>
@@ -137,6 +174,86 @@ function ExperimentCard({ e }: { e: Experiment }) {
         </p>
       )}
       {e.error_message && <p className="mt-3 text-[11px] text-[var(--loss)]">{e.error_message}</p>}
+    </div>
+  );
+}
+
+interface EdgeCell {
+  n: number;
+  edge_bps?: number;
+  ci_low_bps?: number;
+  ci_high_bps?: number;
+  cost_bps?: number | null;
+  verdict: string;
+}
+
+interface EdgeStudyResponse {
+  study: {
+    strategy_version: number;
+    period_start: string;
+    period_end: string;
+    round_trip_cost_bps: number | null;
+    results: Record<string, Record<string, EdgeCell>>;
+  } | null;
+  created_at?: string;
+}
+
+const STAGE_LABEL: Record<string, string> = {
+  TREND: "1D trend only",
+  PULLBACK: "Trend + 4H pullback",
+  SIGNAL: "Full signal",
+};
+
+function EdgeStudyPanel() {
+  const { data } = useQuery({
+    queryKey: ["learning", "edge-study"],
+    queryFn: () => apiGet<EdgeStudyResponse>("/api/learning/edge-study"),
+  });
+  const study = data?.study;
+  if (!study) return null;
+  const horizons = Object.keys(study.results.SIGNAL ?? {});
+  return (
+    <div className="glass-panel p-5">
+      <div className="text-[13px] font-medium text-[var(--text-primary)]">
+        Edge study v{study.strategy_version}: does each stage beat random entries?
+      </div>
+      <p className="text-[11px] text-[var(--text-muted)] mt-1">
+        Forward return in the trade direction minus random same-direction entries (bps), 95% interval.
+        Development period {study.period_start.slice(0, 10)} → {study.period_end.slice(0, 10)}; round-trip cost{" "}
+        {fmt(study.round_trip_cost_bps, 1)} bps.
+      </p>
+      <table className="mt-3 w-full text-[11px] text-[var(--text-primary)]">
+        <thead>
+          <tr className="text-left text-[var(--text-muted)]">
+            <th className="font-normal pr-4">Stage</th>
+            {horizons.map((h) => (
+              <th key={h} className="font-normal pr-4">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(study.results).map(([stage, byH]) => (
+            <tr key={stage} className="border-t border-[var(--border-subtle)]">
+              <td className="py-1 pr-4 text-[var(--text-muted)]">{STAGE_LABEL[stage] ?? stage}</td>
+              {horizons.map((h) => {
+                const c = byH[h];
+                return (
+                  <td key={h} className="py-1 pr-4 font-mono">
+                    {c && c.n > 0 ? (
+                      <>
+                        {fmt(c.edge_bps, 1)} [{fmt(c.ci_low_bps, 1)}, {fmt(c.ci_high_bps, 1)}]{" "}
+                        <StatusBadge status={c.verdict} size="sm" />
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -160,6 +277,8 @@ export default function ExperimentsPage() {
             : "Auto-approved backtest experiments"
         }
       />
+
+      <EdgeStudyPanel />
 
       {isLoading && (
         <div className="glass-panel p-5 space-y-1">
@@ -196,11 +315,12 @@ export default function ExperimentsPage() {
       {data && (
         <div className="rounded-lg bg-[var(--caution-muted)]/20 border border-[var(--caution)]/20 px-4 py-3">
           <p className="text-[12px] text-[var(--caution)] italic">
-            Experiments are backtests only and never change the active strategy. To be VALIDATED a candidate
-            must beat the baseline out-of-sample ({data.policy.scenario} costs, ≥ {data.policy.min_oos_trades} trades,
-            PF ≥ {data.policy.min_profit_factor}, profitable on ≥ {data.policy.min_positive_symbols} symbols) and
-            then on the last {data.policy.holdout_days} days of untouched data. A validated rule becomes a strategy
-            rewrite proposal for the owner.
+            Protocol v{data.policy.protocol}: experiments are backtests only and never change the active strategy.
+            To be VALIDATED a candidate must beat the baseline on paired weekly R in the development period
+            ({data.policy.scenario} costs, ≥ {data.policy.min_dev_trades} trades, profitable on ≥{" "}
+            {data.policy.min_positive_symbols} symbols, alpha {data.policy.alpha} ÷ experiments tried) and then on
+            the untouched holdout from {data.policy.holdout_start.slice(0, 10)} (looks so far:{" "}
+            {data.policy.holdout_looks}). A validated rule becomes a strategy rewrite proposal for the owner.
           </p>
         </div>
       )}
