@@ -1,18 +1,23 @@
 """SQLAlchemy models — Phase 1 + Phase 2 + Phase 3 + Phase 4 + Phase 5."""
 
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     DateTime,
     Float,
+    ForeignKey,
+    Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.database import Base
@@ -687,6 +692,127 @@ class ForwardPaperStatus(Base):
     signals_generated: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     signals_expired: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+# ── Step 2: Trading Cost Engine ──────────────────────────
+# See docs/architecture/TRADING_COST_ENGINE.md. Money/price columns are NUMERIC.
+
+
+class FeeSchedule(Base):
+    """CONFIGURED fee rates. Versioned by effective_from/effective_to; never edited in place."""
+
+    __tablename__ = "fee_schedules"
+    __table_args__ = (
+        UniqueConstraint("symbol", "account_tier", "effective_from", name="uq_fee_schedule"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    symbol: Mapped[str | None] = mapped_column(String(20), nullable=True)  # NULL = all symbols
+    account_tier: Mapped[str] = mapped_column(String(20), nullable=False, default="REGULAR")
+    maker_rate: Mapped[Decimal] = mapped_column(Numeric(12, 8), nullable=False)
+    taker_rate: Mapped[Decimal] = mapped_column(Numeric(12, 8), nullable=False)
+    bnb_discount_rate: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False, default=0)
+    effective_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    effective_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    is_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class CostAssumptionSet(Base):
+    """Immutable, versioned cost scenario parameters (params_hash guards against edits)."""
+
+    __tablename__ = "cost_assumption_sets"
+    __table_args__ = (UniqueConstraint("name", "version", name="uq_cost_assumption_set"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(50), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    scenario: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    params: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    params_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class MarketSnapshot(Base):
+    """OBSERVED order book snapshot from Binance public data (top N levels)."""
+
+    __tablename__ = "market_snapshots"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    source: Mapped[str] = mapped_column(String(40), nullable=False)
+    best_bid: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    best_ask: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    bid_qty: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    ask_qty: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    mid: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    spread_bps: Mapped[Decimal] = mapped_column(Numeric(18, 8), nullable=False)
+    depth_limit: Mapped[int] = mapped_column(Integer, nullable=False)
+    bids: Mapped[list] = mapped_column(JSONB, nullable=False)  # [[price, qty], ...] strings
+    asks: Mapped[list] = mapped_column(JSONB, nullable=False)
+    last_update_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_market_snapshots_symbol_observed", "symbol", "observed_at"),
+    )
+
+
+class TradeCostRecord(Base):
+    """One priced order leg (written by backtests/paper trading from Step 3/4 on)."""
+
+    __tablename__ = "trade_cost_records"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    context: Mapped[str] = mapped_column(String(20), nullable=False, index=True)  # ESTIMATE/BACKTEST/PAPER
+    ref_type: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    ref_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    leg: Mapped[str | None] = mapped_column(String(10), nullable=True)  # ENTRY / EXIT
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    side: Mapped[str] = mapped_column(String(4), nullable=False)
+    order_type: Mapped[str] = mapped_column(String(10), nullable=False)
+    liquidity: Mapped[str] = mapped_column(String(10), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    filled_qty: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    unfilled_qty: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    mid: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    touch: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    vwap: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    simulated_price: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    notional: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    fee_rate: Mapped[Decimal] = mapped_column(Numeric(12, 8), nullable=False)
+    fee_asset: Mapped[str] = mapped_column(String(10), nullable=False)
+    fee_amount_asset: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    fee_quote: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    spread_quote: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    slippage_quote: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    impact_quote: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    total_cost_quote: Mapped[Decimal] = mapped_column(Numeric(28, 12), nullable=False)
+    provenance: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    warnings: Mapped[list] = mapped_column(JSONB, nullable=False)
+    snapshot_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("market_snapshots.id"), nullable=True
+    )
+    assumption_set_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("cost_assumption_sets.id"), nullable=False
+    )
+    fee_schedule_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("fee_schedules.id"), nullable=False
+    )
+    priced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

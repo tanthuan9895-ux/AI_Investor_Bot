@@ -203,6 +203,16 @@ class BinanceClient:
 
         return all_candles
 
+    async def fetch_depth(self, symbol: str, limit: int = 50) -> dict:
+        """Public order book snapshot (GET /api/v3/depth, no API key).
+
+        Returns {"lastUpdateId", "bids": [[price, qty], ...], "asks": [...]} with prices and
+        quantities kept as the exact decimal strings Binance sends.
+        """
+        if limit not in (5, 10, 20, 50, 100, 500, 1000, 5000):
+            raise ValueError(f"unsupported depth limit {limit}")
+        return await self._request("/api/v3/depth", {"symbol": symbol, "limit": limit})
+
     async def get_server_time(self) -> datetime:
         """Get Binance server time for clock sync verification."""
         data = await self._request("/api/v3/time", {})

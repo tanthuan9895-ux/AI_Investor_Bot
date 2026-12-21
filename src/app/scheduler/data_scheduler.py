@@ -13,6 +13,7 @@ Schedule:
 - Weekly learning: Sunday 02:00 Asia/Ho_Chi_Minh
 - Monthly learning: 1st of month 03:00 Asia/Ho_Chi_Minh
 - Outcome processing: every 30 minutes
+- Order book snapshots (cost engine): every 5 minutes
 """
 
 
@@ -156,6 +157,20 @@ async def run_signal_expiry():
         logger.error("Signal expiry failed", error=str(e))
 
 
+async def run_cost_snapshots():
+    """Capture public order book snapshots for the cost engine (read-only market data)."""
+    from app.costs.service import capture_all_snapshots
+    from app.database.database import SessionLocal
+    db = SessionLocal()
+    try:
+        result = await capture_all_snapshots(db, _get_collector().client)
+        logger.info("Cost snapshots captured", **{k: v.get("spread_bps", v.get("error")) for k, v in result.items()})
+    except Exception as e:
+        logger.error("Cost snapshot capture failed", error=str(e))
+    finally:
+        db.close()
+
+
 async def run_startup_history():
     """One-off at startup: backfill short histories, then (re)compute indicators."""
     from app.collector.indicator_engine import compute_all_indicators
@@ -184,6 +199,15 @@ def start_scheduler():
         trigger=IntervalTrigger(minutes=5),
         id="signal_expiry",
         name="Expire undecided signals",
+        replace_existing=True,
+    )
+
+    # Order book snapshots for the cost engine
+    scheduler.add_job(
+        run_cost_snapshots,
+        trigger=IntervalTrigger(minutes=5),
+        id="cost_snapshots",
+        name="Order book snapshots (cost engine)",
         replace_existing=True,
     )
 
@@ -280,7 +304,7 @@ def start_scheduler():
             "1h/5min", "4h/15min", "1d/1h",
             "scan/10min", "exits/5min", "outcomes/30min",
             "daily@01:00", "weekly@Sun02:00", "monthly@1st03:00",
-            "forward@01:30", "expiry/5min", "startup_history",
+            "forward@01:30", "expiry/5min", "startup_history", "snapshots/5min",
         ],
     )
 

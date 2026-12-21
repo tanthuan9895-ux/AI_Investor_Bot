@@ -37,21 +37,31 @@ from app.database.models import (  # noqa: E402
 TF_DELTA = {"1h": timedelta(hours=1), "4h": timedelta(hours=4), "1d": timedelta(days=1)}
 
 
+# Reference tables seeded by migrations: keep the seed rows, drop rows tests add.
+SEEDED_TABLES = ("fee_schedules", "cost_assumption_sets")
+_seed_max_id: dict[str, int] = {}
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _schema():
     """Fresh schema for the whole session, built by the real migrations."""
     with engine.begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
     init_db()
+    with engine.begin() as conn:
+        for t in SEEDED_TABLES:
+            _seed_max_id[t] = conn.execute(text(f"SELECT coalesce(max(id), 0) FROM {t}")).scalar()
     yield
 
 
 @pytest.fixture(autouse=True)
 def _clean_tables():
     yield
-    names = ", ".join(t.name for t in Base.metadata.sorted_tables)
+    names = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name not in SEEDED_TABLES)
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
+        for t in SEEDED_TABLES:
+            conn.execute(text(f"DELETE FROM {t} WHERE id > :m"), {"m": _seed_max_id[t]})
 
 
 @pytest.fixture

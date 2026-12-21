@@ -4,6 +4,7 @@ import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, text
 
 from app.config import settings
@@ -11,6 +12,7 @@ from app.database.database import Base, engine
 from app.database.init_db import _alembic_config
 
 SCRATCH_DB = "aibot_migration_scratch_test"
+HEAD = ScriptDirectory.from_config(_alembic_config()).get_current_head()
 
 
 @pytest.fixture
@@ -46,7 +48,10 @@ def test_roundtrip_downgrade_upgrade(scratch_engine):
     run(scratch_engine, command.downgrade, "base")
     run(scratch_engine, command.upgrade, "head")
     with scratch_engine.connect() as c:
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == HEAD
+        # 0003 seeds are recreated, not duplicated, by a round trip
+        assert c.execute(text("SELECT count(*) FROM cost_assumption_sets")).scalar() == 3
+        assert c.execute(text("SELECT count(*) FROM fee_schedules")).scalar() == 4
 
 
 def test_0002_backfills_signal_lifecycle_and_closed_flag(scratch_engine):
@@ -131,7 +136,7 @@ def test_legacy_create_all_database_is_stamped_and_upgraded(scratch_engine, monk
         init_mod.init_db()
 
     with scratch_engine.connect() as c:
-        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0002"
+        assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == HEAD
         cols = {r[0] for r in c.execute(text(
             "SELECT column_name FROM information_schema.columns WHERE table_name='ohlcv_candles'"))}
         assert "is_closed" in cols
