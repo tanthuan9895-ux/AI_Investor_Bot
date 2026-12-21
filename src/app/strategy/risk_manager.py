@@ -5,7 +5,7 @@ All calculations are deterministic.
 Rules:
 - Max 0.5% equity risk per trade
 - Max concurrent positions = StrategyConfig.max_concurrent_positions (default 4)
-- Aggregate open risk <= 2% of equity across all symbols
+- Aggregate open risk <= 2% of equity across all symbols (planned risk, not slipped)
 - Min 1:2 R:R ratio
 - Track aggregate open risk
 - No martingale, no averaging down
@@ -49,11 +49,27 @@ def get_open_positions(db: Session) -> list[PaperTrade]:
     return db.query(PaperTrade).filter_by(status="OPEN").all()
 
 
-def calculate_aggregate_risk(open_trades: list[PaperTrade]) -> float:
-    """Sum the risk (entry-to-stop distance * qty) of all open positions."""
+def calculate_aggregate_risk(open_trades: list[PaperTrade], db: Session) -> float:
+    """Sum the PLANNED risk of all open positions.
+
+    Planned risk is the risk budget the signal was sized for (Signal.risk_usdt,
+    i.e. planned entry-to-stop distance x quantity). Execution costs such as
+    slippage are tracked separately as costs, not as extra risk budget; otherwise
+    every fill would consume slightly more than its budget and the last slot
+    allowed by max_concurrent_positions could never be used.
+    """
+    if not open_trades:
+        return 0.0
+    planned = dict(
+        db.query(Signal.signal_uid, Signal.risk_usdt)
+        .filter(Signal.signal_uid.in_([t.signal_uid for t in open_trades]))
+        .all()
+    )
     total = 0.0
     for trade in open_trades:
-        risk = abs(trade.actual_entry - trade.stop_loss) * trade.quantity
+        risk = planned.get(trade.signal_uid)
+        if risk is None:  # signal row missing: fall back to planned entry distance
+            risk = abs(trade.planned_entry - trade.stop_loss) * trade.quantity
         total += risk
     return round(total, 2)
 
@@ -76,7 +92,7 @@ def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
 
         open_trades = get_open_positions(db)
         open_count = len(open_trades)
-        aggregate_risk = calculate_aggregate_risk(open_trades)
+        aggregate_risk = calculate_aggregate_risk(open_trades, db)
 
         max_risk_per_trade = equity * (config.risk_per_trade_pct / 100)
 
@@ -106,7 +122,7 @@ def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
 
         # Check 3: Aggregate risk (max 2% of equity across all positions)
         max_aggregate = equity * 0.02
-        if aggregate_risk + signal.risk_usdt > max_aggregate:
+        if aggregate_risk + signal.risk_usdt > max_aggregate + 1e-6:  # float tolerance only
             return RiskCheck(
                 approved=False,
                 reason=f"Aggregate risk would be {aggregate_risk + signal.risk_usdt:.2f} > max {max_aggregate:.2f}",
@@ -175,7 +191,7 @@ def update_portfolio_snapshot(db: Session, config: StrategyConfig):
 
     equity = config.paper_equity + realized_pnl + unrealized_pnl
     cash = equity - sum(t.notional_usdt for t in open_trades)
-    aggregate_risk = calculate_aggregate_risk(open_trades)
+    aggregate_risk = calculate_aggregate_risk(open_trades, db)
 
     # Get previous peak
     prev = get_current_portfolio(db)

@@ -90,13 +90,10 @@
 
 ## 3. Findings and decisions for the owner
 
-1. **With the default config, only 3 positions can be open, not 4.**
-   - Aggregate open risk is measured from the *slipped* entry: about 50.05 USDT per trade, against a cap of exactly 2% = 200 USDT. So the 4th trade is always rejected.
-   - Options:
-     - (a) measure aggregate risk from planned risk
-     - (b) add a small tolerance
-     - (c) accept 3
-   - The code is unchanged pending your decision. The test asserts the invariant (limits never exceeded under concurrency), not the quirk.
+1. **RESOLVED (owner chose option a): aggregate risk now uses planned risk.**
+   - Previously only 3 positions fit under the default config. Aggregate risk was measured from the *slipped* entry (about 50.05 USDT per trade) against a cap of exactly 200 USDT.
+   - It is now the sum of `Signal.risk_usdt` (the planned risk budget). Slippage is accounted for as a cost, not as risk budget.
+   - Test `test_concurrent_approvals_respect_portfolio_limits` asserts exactly 4 executed and 2 rejected.
 2. **LONG-only with the current market:** every proposal right now is SHORT, so no paper trades will open until an uptrend setup appears. This is expected behaviour, not a bug.
 3. **Data reset by migration 0002:** all rows in `indicators` are deleted, because they are derived data computed with the old method. They are recomputed at startup.
 4. **Signals created before 0002 were generated on forming candles.** On an existing database the stale-data validator check will report them as FAIL, which is accurate.

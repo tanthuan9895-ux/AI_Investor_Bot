@@ -91,14 +91,24 @@ def test_concurrent_approvals_respect_portfolio_limits(db):
         results = list(pool.map(lambda s: approve_signal(f"p-{s}"), symbols))
     executed = [r for r in results if r.get("status") == "APPROVED_AND_EXECUTED"]
     open_trades = db.query(PaperTrade).filter_by(status="OPEN").all()
-    aggregate = sum(abs(t.actual_entry - t.stop_loss) * t.quantity for t in open_trades)
-    # Invariants under concurrency: limits are never jointly exceeded
-    assert len(open_trades) == len(executed) <= 4
-    assert aggregate <= 10000 * 0.02 + 1e-9
-    # NOTE: with default config only 3 fit, because aggregate risk is measured from the
-    # slipped entry (50.05 USDT/trade) against a cap of exactly 4 x 50 USDT. Reported to
-    # the owner as a decision; this test asserts the invariant, not the quirk.
-    assert len(executed) >= 3
+    planned = sum(s.risk_usdt for s in db.query(Signal).filter_by(approval_status="APPROVED"))
+    # 4 x 50 USDT planned risk fills the 2% budget exactly; the 5th/6th are rejected
+    assert len(executed) == len(open_trades) == 4
+    assert planned <= 10000 * 0.02 + 1e-6
+    rejected = [r for r in results if r.get("status") == "REJECTED"]
+    assert len(rejected) == 2
+
+
+def test_aggregate_risk_uses_planned_not_slipped_risk(db):
+    from app.strategy.risk_manager import calculate_aggregate_risk
+
+    make_config(db)
+    make_signal(db, signal_uid="r1", symbol="BTCUSDT", risk_usdt=50.0)
+    approve_signal("r1")
+    trades = db.query(PaperTrade).all()
+    # slipped entry (100.05 vs stop 95) would give 50.5; planned budget is 50
+    assert trades[0].actual_entry > trades[0].planned_entry
+    assert calculate_aggregate_risk(trades, db) == 50.0
 
 
 def test_unique_constraint_blocks_second_trade_row(db):
