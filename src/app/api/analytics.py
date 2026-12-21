@@ -17,6 +17,7 @@ from app.analytics.monthly_analytics import (
     get_strategy_versions,
     get_trading_frequency,
 )
+from app.analytics.pnl_summary import pnl_summary
 from app.analytics.trade_metrics import overview
 from app.database.database import get_db
 
@@ -45,6 +46,18 @@ def dashboard_overview(
         raise HTTPException(400, "BAD_PERIOD: start must be on or before end")
     return overview(db, s, e, symbol=symbol.upper() if symbol else None,
                     strategy_version=strategy_version, timeframe=timeframe)
+
+
+@router.get("/pnl")
+def pnl(
+    period: Literal["day", "month", "year"] = Query(default="month"),
+    day: date | None = Query(default=None, description="Any UTC day inside the period (default today)"),
+    symbol: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    """Owner dashboard: trades, profit, loss, costs and net per period, per coin and in total."""
+    return pnl_summary(db, period, day or datetime.now(timezone.utc).date(),
+                       symbol.upper() if symbol else None)
 
 
 @router.get("/monthly")
