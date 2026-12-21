@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     binance_base_url: str = "https://api.binance.com"
     # USD-M futures PUBLIC market data only (depth, funding rates). No keys, no orders.
     binance_futures_base_url: str = "https://fapi.binance.com"
+    # Paper signals that pass every check are executed (simulated) without waiting for a
+    # click. Paper trading only. Set PAPER_AUTO_APPROVE=false to approve by hand.
+    paper_auto_approve: bool = True
 
     # --- Paper Trading ---
     paper_equity: float = 10000.0

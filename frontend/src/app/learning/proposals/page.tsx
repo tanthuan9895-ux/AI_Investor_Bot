@@ -19,7 +19,10 @@ import { useProposals } from "@/features/learning/hooks/use-learning";
 const STATUS_OPTIONS = [
   { value: "", label: "All Statuses" },
   { value: "PENDING", label: "Pending" },
+  { value: "AUTO_APPROVED", label: "Auto-approved" },
   { value: "TESTING", label: "Testing" },
+  { value: "VALIDATED", label: "Validated" },
+  { value: "INCONCLUSIVE", label: "Inconclusive" },
   { value: "APPROVED", label: "Approved" },
   { value: "REJECTED", label: "Rejected" },
   { value: "PROMOTED", label: "Promoted" },

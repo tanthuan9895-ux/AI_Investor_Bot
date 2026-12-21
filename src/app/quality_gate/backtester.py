@@ -36,6 +36,7 @@ from app.costs.backtest import (
 )
 from app.costs.service import backtest_scenarios, load_funding_series, record_leg
 from app.strategy.exit_rules import exit_hit
+from app.strategy.rules import stop_distance, volume_ok
 
 logger = structlog.get_logger()
 
@@ -391,12 +392,12 @@ def _simulate_bars(
         direction = "LONG" if trend.direction == "UP" else "SHORT"
         if direction == "SHORT" and not allow_short:
             continue
-        atr = ind_1h.atr_14 or latest_4h.atr_14 or 0
-        if atr <= 0:
+        if not volume_ok(config, ind_1h.volume_ratio):
             continue
-
-        # Trade plan (same rule as live calculate_trade_plan)
-        stop_dist = atr * 1.5
+        # Trade plan (shared rule: app.strategy.rules, same as live signal generation)
+        stop_dist = stop_distance(config, ind_1h.atr_14, latest_4h.atr_14)
+        if stop_dist is None:
+            continue
         entry = candle.close
         if direction == "LONG":
             sl = entry - stop_dist

@@ -341,8 +341,16 @@ def test_learning_run_stores_cost_findings_and_never_touches_strategy(db):
     props = db.query(StrategyProposal).all()
     titles = {p.title for p in props}
     assert "Experiment: reduce cost per unit of risk" in titles
+    cost_r = next(p for p in props if p.title == "Experiment: reduce cost per unit of risk")
+    assert cost_r.experiment_spec == {"overrides": {"stop_atr_multiplier": 2.5,
+                                                    "stop_atr_timeframe": "4h"}}
     for p in props:
-        assert p.status == "PENDING"
+        # runnable experiments are auto-approved for BACKTESTS only (owner decision);
+        # everything else waits for the owner. The strategy itself is never touched.
+        if p.experiment_spec is not None:
+            assert p.status == "AUTO_APPROVED" and p.reviewed_by == "auto:experiment-policy"
+        else:
+            assert p.status == "PENDING"
         for k in ("evidence", "symbols", "period_start", "period_end", "limitations",
                   "confidence", "validation_experiment"):
             assert getattr(p, k), (p.title, k)
@@ -406,4 +414,12 @@ def test_learning_code_never_writes_strategy_or_trading_mode(path):
     for pat in forbidden:
         hits = [ln for ln in src.splitlines() if re.search(pat, ln) and not ln.strip().startswith("#")]
         hits = [h for h in hits if "Thresholds are never lowered" not in h]
+        if path.name == "experiments.py" and pat == r"StrategyConfig\(":
+            # the one allowed exception (owner decision 2026-12-21): experiment candidates,
+            # created inactive with the candidate role (the DB also refuses an active one)
+            assert hits == ["    cand = StrategyConfig("], hits
+            call = src[src.index("cand = StrategyConfig("):]
+            call = call[:call.index(")\n")]
+            assert "role=ROLE_CANDIDATE, is_active=False" in call, call
+            continue
         assert not hits, (path.name, pat, hits)

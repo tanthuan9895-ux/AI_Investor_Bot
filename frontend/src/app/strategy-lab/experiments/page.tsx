@@ -9,32 +9,156 @@ import { formatRelativeTime } from "@/lib/formatters";
 import { FlaskConical } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api/client";
-import type { StrategyProposal } from "@/types";
 
-interface ProposalsResponse {
-  proposals: StrategyProposal[];
+interface Metrics {
+  trades: number;
+  net_pnl: number;
+  profit_factor: number | null;
+  win_rate_pct: number | null;
+  expectancy_r: number | null;
 }
 
-function fetchTestingProposals(): Promise<ProposalsResponse> {
-  return apiGet<ProposalsResponse>("/api/learning/proposals", {
-    status: "TESTING",
-    limit: "20",
-  });
+interface Criterion {
+  criterion: string;
+  value: unknown;
+  required: unknown;
+  pass: boolean;
+}
+
+export interface Experiment {
+  id: number;
+  proposal_id: number | null;
+  description: string;
+  baseline_version: number;
+  candidate_version: number | null;
+  status: string;
+  verdict: string | null;
+  reasons: Criterion[] | null;
+  dev_start: string | null;
+  holdout_start: string | null;
+  data_end: string | null;
+  dev_results: {
+    scenario: string;
+    baseline: { scenarios: Record<string, Metrics> };
+    candidate: { scenarios: Record<string, Metrics> };
+  } | null;
+  holdout_results: { scenarios: Record<string, Metrics> } | null;
+  experiments_tried: number | null;
+  rewrite_proposal_id: number | null;
+  error_message: string | null;
+  created_at: string | null;
+  completed_at: string | null;
+}
+
+interface ExperimentsResponse {
+  policy: {
+    scenario: string;
+    min_oos_trades: number;
+    min_profit_factor: number;
+    min_positive_symbols: number;
+    holdout_days: number;
+  };
+  experiments_tried: number;
+  experiments: Experiment[];
+}
+
+function fetchExperiments(): Promise<ExperimentsResponse> {
+  return apiGet<ExperimentsResponse>("/api/learning/experiments", { limit: "20" });
+}
+
+const fmt = (v: number | null | undefined, d = 2) =>
+  v === null || v === undefined ? "—" : v.toFixed(d);
+
+function MetricsRow({ label, m }: { label: string; m?: Metrics }) {
+  return (
+    <tr className="border-t border-[var(--border-subtle)]">
+      <td className="py-1 pr-4 text-[var(--text-muted)]">{label}</td>
+      <td className="py-1 pr-4 font-mono">{m?.trades ?? "—"}</td>
+      <td className="py-1 pr-4 font-mono">{fmt(m?.net_pnl)}</td>
+      <td className="py-1 pr-4 font-mono">{fmt(m?.profit_factor)}</td>
+      <td className="py-1 pr-4 font-mono">{fmt(m?.win_rate_pct, 1)}</td>
+      <td className="py-1 font-mono">{fmt(m?.expectancy_r, 3)}</td>
+    </tr>
+  );
+}
+
+function ExperimentCard({ e }: { e: Experiment }) {
+  const sc = e.dev_results?.scenario ?? "CONSERVATIVE";
+  return (
+    <div className="glass-panel p-5">
+      <div className="flex flex-wrap items-center gap-2 mb-2">
+        <FlaskConical className="size-3.5 text-[var(--accent-violet)]" />
+        <span className="text-[13px] font-medium text-[var(--text-primary)]">
+          #{e.id} · v{e.baseline_version} + {e.description}
+        </span>
+        <StatusBadge status={e.status} size="sm" />
+        {e.verdict && <StatusBadge status={e.verdict} size="sm" />}
+      </div>
+      <div className="text-[11px] text-[var(--text-muted)] space-x-3">
+        {e.candidate_version !== null && <span>candidate v{e.candidate_version} (backtest only, never active)</span>}
+        {e.dev_start && e.holdout_start && (
+          <span>dev {e.dev_start.slice(0, 10)} → {e.holdout_start.slice(0, 10)}, holdout → {e.data_end?.slice(0, 10)}</span>
+        )}
+        {e.created_at && <span>{formatRelativeTime(e.created_at)}</span>}
+      </div>
+
+      {e.dev_results && (
+        <table className="mt-3 w-full text-[11px] text-[var(--text-primary)]">
+          <thead>
+            <tr className="text-left text-[var(--text-muted)]">
+              <th className="font-normal pr-4">{sc}</th>
+              <th className="font-normal pr-4">Trades</th>
+              <th className="font-normal pr-4">Net USDT</th>
+              <th className="font-normal pr-4">PF</th>
+              <th className="font-normal pr-4">Win %</th>
+              <th className="font-normal">Exp. R</th>
+            </tr>
+          </thead>
+          <tbody>
+            <MetricsRow label="Baseline (walk-forward OOS)" m={e.dev_results.baseline?.scenarios?.[sc]} />
+            <MetricsRow label="Candidate (walk-forward OOS)" m={e.dev_results.candidate?.scenarios?.[sc]} />
+            {e.holdout_results && <MetricsRow label="Candidate (holdout)" m={e.holdout_results.scenarios?.[sc]} />}
+          </tbody>
+        </table>
+      )}
+
+      {e.reasons && e.reasons.length > 0 && (
+        <ul className="mt-3 space-y-0.5 text-[11px]">
+          {e.reasons.map((r, i) => (
+            <li key={i} className={r.pass ? "text-[var(--profit)]" : "text-[var(--loss)]"}>
+              {r.pass ? "✓" : "✗"} {r.criterion}: {String(r.value)} (required {String(r.required)})
+            </li>
+          ))}
+        </ul>
+      )}
+      {e.rewrite_proposal_id && (
+        <p className="mt-3 text-[12px] text-[var(--accent-blue)]">
+          Strategy rewrite proposal #{e.rewrite_proposal_id} is waiting for the owner&apos;s decision.
+        </p>
+      )}
+      {e.error_message && <p className="mt-3 text-[11px] text-[var(--loss)]">{e.error_message}</p>}
+    </div>
+  );
 }
 
 export default function ExperimentsPage() {
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["proposals", "testing"],
-    queryFn: fetchTestingProposals,
+    queryKey: ["learning", "experiments"],
+    queryFn: fetchExperiments,
+    refetchInterval: 60_000,
   });
 
-  const proposals = data?.proposals ?? [];
+  const experiments = data?.experiments ?? [];
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Experiments"
-        subtitle="Strategy proposals currently in testing status"
+        subtitle={
+          data
+            ? `Auto-approved backtest experiments · ${data.experiments_tried} tried so far`
+            : "Auto-approved backtest experiments"
+        }
       />
 
       {isLoading && (
@@ -51,71 +175,35 @@ export default function ExperimentsPage() {
         </div>
       )}
 
-      {!isLoading && !isError && proposals.length === 0 && (
+      {!isLoading && !isError && experiments.length === 0 && (
         <div className="glass-panel p-5">
           <EmptyState
             icon={FlaskConical}
-            title="No active experiments"
-            description="Proposals promoted to TESTING status will appear here."
+            title="No experiments yet"
+            description="Runnable learning proposals are auto-approved and backtested every Sunday 01:00 UTC."
           />
         </div>
       )}
 
-      {proposals.length > 0 && (
+      {experiments.length > 0 && (
         <div className="space-y-4">
-          {proposals.map((proposal) => (
-            <div key={proposal.id} className="glass-panel p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <FlaskConical className="size-3.5 text-[var(--accent-violet)]" />
-                <span className="text-[13px] font-medium text-[var(--text-primary)]">{proposal.title}</span>
-                <StatusBadge status={proposal.status} size="sm" />
-              </div>
-              <p className="text-[12px] text-[var(--text-secondary)]">{proposal.description}</p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-1 mt-3 text-[11px]">
-                <div className="flex justify-between h-6 items-center">
-                  <span className="text-[var(--text-muted)]">Change Type</span>
-                  <span className="font-mono font-medium text-[var(--text-primary)]">{proposal.change_type}</span>
-                </div>
-                <div className="flex justify-between h-6 items-center">
-                  <span className="text-[var(--text-muted)]">Sample</span>
-                  <span className="font-mono font-medium text-[var(--text-primary)]">{proposal.sample_size}</span>
-                </div>
-                <div className="flex justify-between h-6 items-center">
-                  <span className="text-[var(--text-muted)]">Created</span>
-                  <span className="font-mono font-medium text-[var(--text-primary)]">{formatRelativeTime(proposal.created_at)}</span>
-                </div>
-                {proposal.reviewed_by && (
-                  <div className="flex justify-between h-6 items-center">
-                    <span className="text-[var(--text-muted)]">Reviewed By</span>
-                    <span className="font-mono font-medium text-[var(--text-primary)]">{proposal.reviewed_by}</span>
-                  </div>
-                )}
-              </div>
-              <details className="mt-3">
-                <summary className="text-[11px] text-[var(--text-muted)] cursor-pointer hover:text-[var(--text-secondary)]">View rationale & change</summary>
-                <div className="mt-2 space-y-2 text-[12px]">
-                  <div>
-                    <span className="font-medium text-[var(--text-secondary)]">Rationale:</span>
-                    <p className="text-[var(--text-tertiary)] mt-0.5">{proposal.rationale}</p>
-                  </div>
-                  <div>
-                    <span className="font-medium text-[var(--text-secondary)]">Proposed Change:</span>
-                    <pre className="mt-1 rounded-lg bg-[var(--bg-deepest)] border border-[var(--border-subtle)] p-4 text-[var(--text-tertiary)] whitespace-pre-wrap font-mono text-[12px]">
-                      {proposal.proposed_change}
-                    </pre>
-                  </div>
-                </div>
-              </details>
-            </div>
+          {experiments.map((e) => (
+            <ExperimentCard key={e.id} e={e} />
           ))}
         </div>
       )}
 
-      <div className="rounded-lg bg-[var(--caution-muted)]/20 border border-[var(--caution)]/20 px-4 py-3">
-        <p className="text-[12px] text-[var(--caution)] italic">
-          Approving an experiment does NOT deploy any strategy change. All changes require Quality Gate validation and manual human review.
-        </p>
-      </div>
+      {data && (
+        <div className="rounded-lg bg-[var(--caution-muted)]/20 border border-[var(--caution)]/20 px-4 py-3">
+          <p className="text-[12px] text-[var(--caution)] italic">
+            Experiments are backtests only and never change the active strategy. To be VALIDATED a candidate
+            must beat the baseline out-of-sample ({data.policy.scenario} costs, ≥ {data.policy.min_oos_trades} trades,
+            PF ≥ {data.policy.min_profit_factor}, profitable on ≥ {data.policy.min_positive_symbols} symbols) and
+            then on the last {data.policy.holdout_days} days of untouched data. A validated rule becomes a strategy
+            rewrite proposal for the owner.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

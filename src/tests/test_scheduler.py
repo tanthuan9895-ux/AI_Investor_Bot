@@ -24,6 +24,7 @@ def test_last_scheduled_fire_for_each_cron_job():
     assert last("weekly_learning") == datetime(2026, 12, 19, 19, 0, tzinfo=UTC)   # Saturday
     # 1st of month 03:00 Asia/Ho_Chi_Minh = previous day 20:00 UTC
     assert last("monthly_learning") == datetime(2026, 11, 30, 20, 0, tzinfo=UTC)
+    assert last("experiments") == datetime(2026, 12, 20, 1, 0, tzinfo=UTC)        # Sunday
     # exactly at the fire time counts as due
     at = datetime(2026, 12, 21, 18, 0, tzinfo=UTC)
     assert last("daily_learning", at) == at
@@ -45,6 +46,7 @@ def test_missed_cron_jobs_from_last_runs():
         "weekly_learning": datetime(2026, 12, 19, 19, 0, 2, tzinfo=UTC),
         "monthly_learning": datetime(2026, 11, 30, 20, 0, 9, tzinfo=UTC),
         "forward_paper_snapshot": datetime(2026, 12, 20, 18, 30, 1, tzinfo=UTC),
+        "experiments": datetime(2026, 12, 20, 1, 0, 30, tzinfo=UTC),
     }
     assert S.missed_cron_jobs(NOW, ran_ok) == []
     down = {**ran_ok, "daily_learning": datetime(2026, 12, 19, 18, 0, 2, tzinfo=UTC),
@@ -66,7 +68,8 @@ def test_last_run_times_reads_run_records(db):
     assert runs["weekly_learning"] is None
     missed = S.missed_cron_jobs(NOW, runs)
     assert "daily_learning" not in missed
-    assert {"weekly_learning", "monthly_learning", "forward_paper_snapshot"} <= set(missed)
+    assert {"weekly_learning", "monthly_learning", "forward_paper_snapshot",
+            "experiments"} <= set(missed)
 
 
 def test_startup_catchup_runs_only_missed_jobs_in_order(monkeypatch):
@@ -77,7 +80,8 @@ def test_startup_catchup_runs_only_missed_jobs_in_order(monkeypatch):
         monkeypatch.setitem(S.__dict__, fn, fake)
     monkeypatch.setattr(S, "last_run_times", lambda: {
         "daily_learning": None, "weekly_learning": datetime.now(UTC),
-        "monthly_learning": datetime.now(UTC), "forward_paper_snapshot": None})
+        "monthly_learning": datetime.now(UTC), "forward_paper_snapshot": None,
+        "experiments": datetime.now(UTC)})
     asyncio.run(S.run_startup_catchup())
     assert calls == ["daily_learning", "forward_paper_snapshot"]
 

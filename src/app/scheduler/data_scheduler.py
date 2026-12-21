@@ -23,6 +23,8 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
+import asyncio
+
 import structlog
 
 from app.collector.collector_service import CollectorService, SYMBOLS
@@ -105,6 +107,15 @@ async def run_exit_check():
         logger.error("Exit check failed", error=str(e))
 
 
+async def run_auto_approval():
+    """Submit the newest pending paper signal per symbol to the normal approval checks."""
+    from app.strategy.auto_approval import auto_approve_pending
+    try:
+        await asyncio.to_thread(auto_approve_pending)
+    except Exception as e:
+        logger.error("Auto-approval failed", error=str(e))
+
+
 async def run_outcome_processing():
     """Process pending trade outcomes for learning."""
     from app.learning.outcome_collector import process_all_pending_outcomes
@@ -142,6 +153,27 @@ async def run_monthly_learning():
         logger.info("Monthly learning complete", **{k: v for k, v in result.items() if k != "report"})
     except Exception as e:
         logger.error("Monthly learning failed", error=str(e))
+
+
+async def run_experiments():
+    """Weekly: run auto-approved strategy experiments (backtests only, in a worker thread so
+    the API and the other jobs keep running). Never changes the active strategy."""
+    from app.database.database import SessionLocal
+    from app.database.models import SystemEvent
+    from app.learning.experiments import run_pending_experiments
+    try:
+        result = await asyncio.to_thread(run_pending_experiments)
+        verdicts = [r.get("verdict") or r.get("error") for r in result["results"]]
+        logger.info("Experiments run", ran=result["ran"], verdicts=verdicts)
+        db = SessionLocal()
+        try:  # the run itself is recorded, so a missed week is caught up at startup
+            db.add(SystemEvent(event_type="experiments_run", source="scheduler",
+                               message=f"ran {result['ran']}: {verdicts}"))
+            db.commit()
+        finally:
+            db.close()
+    except Exception as e:
+        logger.error("Experiments run failed", error=str(e))
 
 
 async def run_forward_paper_snapshot():
@@ -237,6 +269,7 @@ INTERVAL_JOBS = [
     ("collect_1d", "collect_1d", "Collect 1D candles", timedelta(hours=1), timedelta(seconds=90)),
     ("funding_sync", "run_funding_sync", "Sync USD-M funding rates", timedelta(minutes=15), timedelta(seconds=105)),
     ("exit_check", "run_exit_check", "Paper trade exit check", timedelta(minutes=5), timedelta(seconds=120)),
+    ("auto_approval", "run_auto_approval", "Auto-approve paper signals that pass all checks", timedelta(minutes=5), timedelta(seconds=165)),
     ("strategy_scan", "run_strategy_scan", "Strategy signal scan", timedelta(minutes=10), timedelta(seconds=150)),
     ("outcome_processing", "run_outcome_processing", "Process trade outcomes", timedelta(minutes=30), timedelta(seconds=180)),
 ]
@@ -254,6 +287,9 @@ CRON_JOBS = [
     # 01:30 Asia/Ho_Chi_Minh = 18:30 UTC, after daily learning
     ("forward_paper_snapshot", "run_forward_paper_snapshot", "Forward paper daily snapshot",
      CronTrigger(hour=18, minute=30, timezone="UTC"), timedelta(days=2)),
+    # Sunday 08:00 Asia/Ho_Chi_Minh = Sunday 01:00 UTC, after the weekly review
+    ("experiments", "run_experiments", "Auto-approved strategy experiments (backtests only)",
+     CronTrigger(day_of_week="sun", hour=1, minute=0, timezone="UTC"), timedelta(days=8)),
 ]
 
 CATCHUP_DELAY = timedelta(minutes=4)  # after the first collection/scan cycle
@@ -284,7 +320,7 @@ def last_run_times() -> dict[str, datetime | None]:
     """When each cron job last ran, from the records it writes."""
     from sqlalchemy import func
     from app.database.database import SessionLocal
-    from app.database.models import ForwardPaperStatus, LearningRun
+    from app.database.models import ForwardPaperStatus, LearningRun, SystemEvent
 
     db = SessionLocal()
     try:
@@ -296,6 +332,8 @@ def last_run_times() -> dict[str, datetime | None]:
             "weekly_learning": learning("WEEKLY"),
             "monthly_learning": learning("MONTHLY"),
             "forward_paper_snapshot": db.query(func.max(ForwardPaperStatus.snapshot_date)).scalar(),
+            "experiments": db.query(func.max(SystemEvent.created_at)).filter(
+                SystemEvent.event_type == "experiments_run").scalar(),
         }
     finally:
         db.close()

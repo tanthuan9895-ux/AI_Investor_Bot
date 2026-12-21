@@ -6,6 +6,7 @@ from decimal import Decimal
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     Float,
     ForeignKey,
@@ -30,6 +31,10 @@ from app.database.database import Base
 MARKET_SPOT = "SPOT"
 MARKET_PERP = "USDM_PERP"   # Binance USD-M perpetual futures (used to simulate SHORT trades)
 MARKETS = (MARKET_SPOT, MARKET_PERP)
+
+# Strategy version roles: versions the owner runs vs. experiment-only candidates.
+ROLE_OWNER = "LIVE"
+ROLE_CANDIDATE = "CANDIDATE"
 
 
 class SystemEvent(Base):
@@ -151,9 +156,17 @@ class DataFreshness(Base):
 
 
 class StrategyConfig(Base):
-    """Versioned strategy configuration. Every change creates a new row."""
+    """Versioned strategy configuration. Every change creates a new row.
+
+    role LIVE: versions the owner runs (at most the active one trades on paper).
+    role CANDIDATE: created by the experiment runner for backtests only. The database
+    refuses an active candidate: no code path can switch the bot to a candidate.
+    """
 
     __tablename__ = "strategy_configs"
+    __table_args__ = (
+        CheckConstraint("NOT (role = 'CANDIDATE' AND is_active)", name="ck_candidate_never_active"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, unique=True)
@@ -170,6 +183,17 @@ class StrategyConfig(Base):
     allow_short: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+
+    # Trade-plan rules (defaults = the original v1 rules)
+    stop_atr_multiplier: Mapped[float] = mapped_column(Float, nullable=False, default=1.5,
+                                                       server_default="1.5")
+    stop_atr_timeframe: Mapped[str] = mapped_column(String(4), nullable=False, default="1h",
+                                                    server_default="1h")
+    min_volume_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)  # 1h volume filter
+
+    role: Mapped[str] = mapped_column(String(12), nullable=False, default="LIVE",
+                                      server_default="LIVE")
+    parent_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     # Fee assumptions
     maker_fee_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.1)
@@ -561,10 +585,15 @@ class StrategyProposal(Base):
     limitations: Mapped[str | None] = mapped_column(Text, nullable=True)
     confidence: Mapped[str | None] = mapped_column(String(20), nullable=True)
     validation_experiment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Machine-runnable experiment: {"overrides": {param: value}} over whitelisted strategy
+    # parameters (app.learning.experiments.ALLOWED_OVERRIDES). Proposals with a spec are
+    # AUTO_APPROVED for backtest experiments only; adopting a strategy always needs the owner.
+    experiment_spec: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
     # Approval
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
-    # PENDING / APPROVED / REJECTED / TESTING / PROMOTED / DISCARDED
+    # PENDING / AUTO_APPROVED / TESTING / VALIDATED / DISCARDED / INCONCLUSIVE /
+    # APPROVED / REJECTED / PROMOTED
     reviewed_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
     review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -944,3 +973,41 @@ class FundingRate(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class StrategyExperiment(Base):
+    """Automatic backtest experiment: candidate version vs the active version.
+
+    Development period: rolling walk-forward OOS on every symbol. Only a candidate that
+    passes there is evaluated ONCE on the holdout (most recent days, never used before
+    in that experiment). Verdicts never change the active strategy: a VALIDATED experiment
+    only creates a STRATEGY_REWRITE proposal for the owner.
+    """
+
+    __tablename__ = "strategy_experiments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    proposal_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("strategy_proposals.id"), nullable=True, index=True)
+    spec: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    spec_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    baseline_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    candidate_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="QUEUED", index=True)
+    # QUEUED / RUNNING / COMPLETED / FAILED
+    verdict: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # VALIDATED / REJECTED / INCONCLUSIVE
+    reasons: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    dev_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    holdout_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    data_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    dev_results: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    holdout_results: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    experiments_tried: Mapped[int | None] = mapped_column(Integer, nullable=True)  # multiple testing
+    rewrite_proposal_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

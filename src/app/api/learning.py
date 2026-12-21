@@ -1,5 +1,7 @@
 """Learning Engine API endpoints — reports, insights, proposals, replay."""
 
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -8,9 +10,11 @@ from app.database.database import get_db
 from app.database.models import (
     LearningInsight,
     LearningRun,
+    StrategyExperiment,
     StrategyProposal,
     TradeOutcome,
 )
+from app.learning import experiments as X
 from app.learning.cost_analysis import run_cost_analysis
 from app.learning.decision_replay import list_replayable_signals, replay_signal
 from app.learning.learning_engine import (
@@ -222,6 +226,7 @@ def list_proposals(
                 "limitations": p.limitations,
                 "confidence": p.confidence,
                 "validation_experiment": p.validation_experiment,
+                "experiment_spec": p.experiment_spec,
                 "status": p.status,
                 "reviewed_by": p.reviewed_by,
                 "review_note": p.review_note,
@@ -249,6 +254,49 @@ def reject(proposal_id: int, body: ProposalReviewRequest):
     if "error" in result:
         raise HTTPException(400, result["error"])
     return result
+
+
+# ── Experiments (backtests only; never change the active strategy) ──
+
+_experiment_task: asyncio.Task | None = None
+
+
+@router.get("/experiments")
+def list_experiments(limit: int = Query(default=20, le=100), db: Session = Depends(get_db)):
+    rows = (db.query(StrategyExperiment).order_by(StrategyExperiment.id.desc())
+            .limit(limit).all())
+    return {
+        "policy": {
+            "auto_approval": "runnable experiment proposals are approved for backtesting only",
+            "adoption": "a VALIDATED experiment creates a STRATEGY_REWRITE proposal; the owner decides",
+            "scenario": X.SCENARIO, "min_oos_trades": X.MIN_OOS_TRADES,
+            "min_profit_factor": X.MIN_PROFIT_FACTOR, "min_positive_symbols": X.MIN_POSITIVE_SYMBOLS,
+            "holdout_days": X.HOLDOUT_DAYS, "holdout_min_trades": X.HOLDOUT_MIN_TRADES,
+            "max_experiments_per_run": X.MAX_EXPERIMENTS_PER_RUN,
+            "allowed_overrides": {k: list(v[1]) for k, v in X.ALLOWED_OVERRIDES.items()},
+        },
+        "experiments_tried": db.query(StrategyExperiment).filter(
+            StrategyExperiment.status.in_(("RUNNING", "COMPLETED"))).count(),
+        "experiments": [X.experiment_dict(e) for e in rows],
+    }
+
+
+@router.get("/experiments/{experiment_id}")
+def get_experiment(experiment_id: int, db: Session = Depends(get_db)):
+    e = db.get(StrategyExperiment, experiment_id)
+    if e is None:
+        raise HTTPException(404, "Experiment not found")
+    return X.experiment_dict(e)
+
+
+@router.post("/experiments/run")
+async def run_experiments_now():
+    """Start queued/auto-approved experiments in a worker thread (returns immediately)."""
+    global _experiment_task
+    if _experiment_task is not None and not _experiment_task.done():
+        raise HTTPException(409, "An experiment run is already in progress")
+    _experiment_task = asyncio.create_task(asyncio.to_thread(X.run_pending_experiments))
+    return {"status": "STARTED"}
 
 
 # ── Outcomes ─────────────────────────────────────────────

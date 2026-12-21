@@ -15,6 +15,8 @@ const STATUS_MAP: Record<string, { bg: string; text: string }> = {
   HEALTHY: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
   PASS: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
   APPROVED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
+  AUTO_APPROVED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
+  VALIDATED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
   FRESH: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
   ACTIVE: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
   COMPLETED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
@@ -26,6 +28,9 @@ const STATUS_MAP: Record<string, { bg: string; text: string }> = {
   PENDING: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
   WATCHLIST: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
   EXPIRED: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
+  SUPERSEDED: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
+  DISCARDED: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
+  QUEUED: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
   NOT_ACTIONABLE: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
   // Red -- error / fail / rejected
   ERROR: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
@@ -38,6 +43,7 @@ const STATUS_MAP: Record<string, { bg: string; text: string }> = {
   TRADE_PROPOSAL: { bg: "bg-[var(--accent-blue-muted)]", text: "text-[var(--accent-blue)]" },
   // AI / violet -- testing / learning
   TESTING: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
+  RUNNING: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
   LEARNING: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
   AI: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
   BETA: { bg: "bg-[var(--accent-cyan-muted)]", text: "text-[var(--accent-cyan)]" },

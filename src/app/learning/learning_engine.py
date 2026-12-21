@@ -11,10 +11,14 @@ Flow:
    sample size, period, symbols, limitations, confidence and a validation experiment
 6. Store learning run record
 
+Proposals with a machine-runnable experiment spec (app.learning.experiments) are
+AUTO_APPROVED for backtest experiments only (owner decision, 2026-12-21); all others stay
+PENDING for the owner.
+
 The engine CANNOT:
-- Modify the active strategy
+- Modify the active strategy (a validated experiment only produces a STRATEGY_REWRITE
+  proposal that the owner decides on)
 - Execute orders
-- Auto-approve proposals
 """
 
 from datetime import datetime, timezone
@@ -29,6 +33,7 @@ from app.database.models import (
     StrategyProposal,
     TradeOutcome,
 )
+from app.learning import experiments as X
 from app.learning.cost_analysis import run_cost_analysis
 from app.learning.outcome_collector import process_all_pending_outcomes
 from app.metrics import portfolio_max_drawdown_pct
@@ -223,9 +228,26 @@ PATTERN_VALIDATION = {
 
 
 def _open_duplicate(db: Session, title: str) -> bool:
-    return db.query(StrategyProposal).filter(
-        StrategyProposal.title == title,
-        StrategyProposal.status.in_(("PENDING", "TESTING"))).first() is not None
+    """An open proposal with this title, or a runnable one already tested on this baseline."""
+    if db.query(StrategyProposal).filter(
+            StrategyProposal.title == title,
+            StrategyProposal.status.in_(("PENDING", "AUTO_APPROVED", "TESTING"))).first():
+        return True
+    spec = X.spec_for_title(title)
+    baseline = X.active_baseline(db)
+    return bool(spec and baseline and X.already_tested(db, spec, baseline.version))
+
+
+def _auto_approve_if_runnable(proposal: StrategyProposal) -> None:
+    """Runnable experiments are approved for backtesting only (owner decision)."""
+    spec = X.spec_for_title(proposal.title)
+    if spec is None:
+        return
+    proposal.experiment_spec = spec
+    proposal.status = "AUTO_APPROVED"
+    proposal.reviewed_by = X.AUTO_REVIEWER
+    proposal.review_note = X.AUTO_NOTE
+    proposal.reviewed_at = datetime.now(timezone.utc)
 
 
 def _outcome_period(db: Session):
@@ -249,6 +271,7 @@ def _complete_and_add(db: Session, proposal: StrategyProposal, insight: Learning
                             "be pooled.")
     proposal.validation_experiment = PATTERN_VALIDATION.get(proposal.change_type,
                                                             PATTERN_VALIDATION["PARAMETER"])
+    _auto_approve_if_runnable(proposal)
     db.add(proposal)
     proposals.append(proposal)
 
@@ -294,6 +317,7 @@ def _cost_proposals(db: Session, run_id: int, cost: dict, insights: dict) -> lis
             limitations="\n".join(r["limitations"]), confidence=r["confidence"],
             validation_experiment=r["validation_experiment"], status="PENDING",
         )
+        _auto_approve_if_runnable(p)
         db.add(p)
         proposals.append(p)
     db.commit()
@@ -385,13 +409,15 @@ def approve_proposal(proposal_id: int, reviewed_by: str = "user", note: str | No
         if proposal.status != "PENDING":
             return {"error": f"Proposal already {proposal.status}"}
 
-        proposal.status = "TESTING"
+        # A STRATEGY_REWRITE approval records the owner's decision; creating and
+        # activating a new owner version is a separate, deliberate step.
+        proposal.status = "APPROVED" if proposal.change_type == "STRATEGY_REWRITE" else "TESTING"
         proposal.reviewed_by = reviewed_by
         proposal.review_note = note
         proposal.reviewed_at = datetime.now(timezone.utc)
         db.commit()
 
-        return {"status": "TESTING", "proposal_id": proposal_id}
+        return {"status": proposal.status, "proposal_id": proposal_id}
     finally:
         db.close()
 

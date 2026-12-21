@@ -28,12 +28,15 @@ from app.database.models import (
     StrategyConfig,
 )
 from app.learning.outcome_collector import capture_feature_snapshot
+from app.strategy.rules import stop_distance as rule_stop_distance
+from app.strategy.rules import volume_ok
 from app.strategy.signal_scorer import ScoreThresholds, ScoreWeights, score_signal
 from app.strategy.trend_detector import (
     confirm_entry_1h,
     detect_pullback_4h,
     detect_trend_1d,
 )
+
 
 logger = structlog.get_logger()
 
@@ -120,18 +123,22 @@ def _calculate_trade_plan(
     atr: float,
     config: StrategyConfig,
     portfolio_equity: float,
+    atr_4h: float | None = None,
 ) -> dict | None:
     """
     Calculate entry, stop-loss, take-profit, position size.
 
-    Uses ATR-based stops:
-    - Stop: 1.5 * ATR from entry
+    Uses ATR-based stops (app.strategy.rules, shared with backtests):
+    - Stop: config.stop_atr_multiplier x ATR(config.stop_atr_timeframe) from entry
+      (default 1.5 x ATR(1h))
     - Target: stop_distance * min_reward_risk_ratio from entry
     """
-    if atr <= 0 or price <= 0:
+    if price <= 0:
         return None
 
-    stop_distance = atr * 1.5
+    stop_distance = rule_stop_distance(config, atr, atr_4h)
+    if stop_distance is None:
+        return None
 
     if direction == "LONG":
         entry = price
@@ -229,12 +236,17 @@ def scan_for_signals(symbol: str) -> list[dict]:
         atr_1h = ind_1h["atr_14"]
         current_price = ind_1h["close"]
 
+        if not volume_ok(config, ind_1h.get("volume_ratio")):
+            return [{"symbol": symbol, "status": "NO_SIGNAL",
+                     "reason": f"1h volume ratio below {config.min_volume_ratio}"}]
+
         trade_plan = _calculate_trade_plan(
             direction=direction,
             price=current_price,
             atr=atr_1h,
             config=config,
             portfolio_equity=config.paper_equity,
+            atr_4h=ind_4h.get("atr_14"),
         )
 
         if not trade_plan:
