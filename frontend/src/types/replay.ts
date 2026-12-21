@@ -32,8 +32,8 @@ export interface ReplayScoreBreakdown {
 
 export interface ReplayTradePlan {
   entry_price: number;
-  stop_loss: number;
-  take_profit: number;
+  stop_loss: number | null;
+  take_profit: number | null;
   position_size_usdt: number;
   position_size_qty: number;
   planned_rr: number;

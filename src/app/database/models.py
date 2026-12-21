@@ -196,6 +196,12 @@ class StrategyConfig(Base):
     cooldown_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # time stop: close at market after N hours in the trade (None = off)
     max_hold_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # PULLBACK = trend + pullback engine (v1-v4); SMA_TREND = daily SMA trend, long-only spot,
+    # vol-targeted size, exit on a daily close below the SMA (app.strategy.sma_trend)
+    strategy_type: Mapped[str] = mapped_column(String(20), nullable=False, default="PULLBACK",
+                                               server_default="PULLBACK")
+    sma_length: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    vol_target_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     role: Mapped[str] = mapped_column(String(12), nullable=False, default="LIVE",
                                       server_default="LIVE")
@@ -249,8 +255,9 @@ class Signal(Base):
 
     # Trade plan
     entry_price: Mapped[float] = mapped_column(Float, nullable=False)
-    stop_loss: Mapped[float] = mapped_column(Float, nullable=False)
-    take_profit: Mapped[float] = mapped_column(Float, nullable=False)
+    # NULL for SMA_TREND (no stop/target: exits on the daily SMA signal)
+    stop_loss: Mapped[float | None] = mapped_column(Float, nullable=True)
+    take_profit: Mapped[float | None] = mapped_column(Float, nullable=True)
     position_size_usdt: Mapped[float] = mapped_column(Float, nullable=False)
     position_size_qty: Mapped[float] = mapped_column(Float, nullable=False)
     planned_rr: Mapped[float] = mapped_column(Float, nullable=False)
@@ -303,7 +310,7 @@ class PaperTrade(Base):
 
     # Status
     status: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
-    # OPEN / CLOSED_TP / CLOSED_SL / CLOSED_MANUAL / CLOSED_EXPIRED
+    # OPEN / CLOSED_TP / CLOSED_SL / CLOSED_MANUAL / CLOSED_EXPIRED / CLOSED_TIME / CLOSED_SIGNAL
 
     # Entry
     planned_entry: Mapped[float] = mapped_column(Float, nullable=False)
@@ -318,8 +325,9 @@ class PaperTrade(Base):
     notional_usdt: Mapped[float] = mapped_column(Float, nullable=False)
 
     # Stop-loss and take-profit
-    stop_loss: Mapped[float] = mapped_column(Float, nullable=False)
-    take_profit: Mapped[float] = mapped_column(Float, nullable=False)
+    # NULL for SMA_TREND (no stop/target: exits on the daily SMA signal)
+    stop_loss: Mapped[float | None] = mapped_column(Float, nullable=True)
+    take_profit: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     # Exit (filled when closed)
     exit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -464,8 +472,9 @@ class TradeOutcome(Base):
     # Entry/exit (actual for EXECUTED, hypothetical for WATCHLIST/REJECTED)
     entry_price: Mapped[float] = mapped_column(Float, nullable=False)
     exit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
-    stop_loss: Mapped[float] = mapped_column(Float, nullable=False)
-    take_profit: Mapped[float] = mapped_column(Float, nullable=False)
+    # NULL for SMA_TREND (no stop/target: exits on the daily SMA signal)
+    stop_loss: Mapped[float | None] = mapped_column(Float, nullable=True)
+    take_profit: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     # Outcome
     exit_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)

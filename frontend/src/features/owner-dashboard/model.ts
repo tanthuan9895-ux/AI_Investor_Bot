@@ -51,8 +51,8 @@ export interface OpenPositionRow {
   entry_time: string;
   entry: number;
   notional: number;
-  stop_loss: number;
-  take_profit: number;
+  stop_loss: number | null;
+  take_profit: number | null;
 }
 
 export interface PnlSummary {

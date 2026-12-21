@@ -139,22 +139,27 @@ function ChartSection({
         axisLabelVisible: true,
         title: actualEntry ? "Entry (actual)" : "Entry (planned)",
       });
-      candleSeries.createPriceLine({
-        price: tradePlan.stop_loss,
-        color: "#FF647C",
-        lineWidth: 1,
-        lineStyle: 2,
-        axisLabelVisible: true,
-        title: "Stop Loss",
-      });
-      candleSeries.createPriceLine({
-        price: tradePlan.take_profit,
-        color: "#35D49A",
-        lineWidth: 1,
-        lineStyle: 2,
-        axisLabelVisible: true,
-        title: "Take Profit",
-      });
+      // SMA_TREND plans have no stop/target levels
+      if (tradePlan.stop_loss != null) {
+        candleSeries.createPriceLine({
+          price: tradePlan.stop_loss,
+          color: "#FF647C",
+          lineWidth: 1,
+          lineStyle: 2,
+          axisLabelVisible: true,
+          title: "Stop Loss",
+        });
+      }
+      if (tradePlan.take_profit != null) {
+        candleSeries.createPriceLine({
+          price: tradePlan.take_profit,
+          color: "#35D49A",
+          lineWidth: 1,
+          lineStyle: 2,
+          axisLabelVisible: true,
+          title: "Take Profit",
+        });
+      }
     }
 
     chart.timeScale().fitContent();

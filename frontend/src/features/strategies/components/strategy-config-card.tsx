@@ -89,7 +89,12 @@ export function StrategyConfigCard() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-1">
             {[
               { label: "Paper Equity", value: formatCurrency(config.paper_equity, 0) },
-              { label: "Risk Per Trade", value: formatPercent(config.risk_per_trade_pct) },
+              config.strategy_type === "SMA_TREND"
+                ? {
+                    label: "Rule",
+                    value: `Daily close vs SMA${config.sma_length ?? 50}, size ${formatPercent(config.vol_target_pct ?? 10)} / vol`,
+                  }
+                : { label: "Risk Per Trade", value: formatPercent(config.risk_per_trade_pct) },
               {
                 label: "Max Position Size",
                 value: config.max_position_pct != null ? `${formatPercent(config.max_position_pct)} of equity` : "No cap",

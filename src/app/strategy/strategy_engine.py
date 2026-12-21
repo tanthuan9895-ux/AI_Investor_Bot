@@ -33,6 +33,7 @@ from app.strategy.rules import cap_quantity as rule_cap_quantity
 from app.strategy.rules import position_size as rule_position_size
 from app.strategy.rules import stop_distance as rule_stop_distance
 from app.strategy.rules import in_cooldown, volume_ok
+from app.strategy.sma_trend import is_sma_trend, scan_sma_trend
 from app.strategy.signal_scorer import ScoreThresholds, ScoreWeights, score_signal
 from app.strategy.trend_detector import (
     confirm_entry_1h,
@@ -195,6 +196,8 @@ def scan_for_signals(symbol: str) -> list[dict]:
         config = _get_active_strategy(db)
         if not config:
             return [{"symbol": symbol, "status": "BLOCKED", "reason": "no active strategy config"}]
+        if is_sma_trend(config):
+            return [scan_sma_trend(db, symbol, config)]
 
         # Load latest indicators for each timeframe
         ind_1d = _get_latest_indicators(db, symbol, "1d")

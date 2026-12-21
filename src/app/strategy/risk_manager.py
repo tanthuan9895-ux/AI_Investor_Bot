@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.database.database import SessionLocal
 from app.database.models import PaperTrade, PortfolioState, Signal, StrategyConfig
+from app.strategy.sma_trend import is_sma_trend
 
 logger = structlog.get_logger()
 
@@ -72,7 +73,8 @@ def calculate_aggregate_risk(open_trades: list[PaperTrade], db: Session) -> floa
     for trade in open_trades:
         risk = planned.get(trade.signal_uid)
         if risk is None:  # signal row missing: fall back to planned entry distance
-            risk = abs(trade.planned_entry - trade.stop_loss) * trade.quantity
+            risk = (abs(trade.planned_entry - trade.stop_loss) * trade.quantity
+                    if trade.stop_loss is not None else trade.notional_usdt)
         total += risk
     return round(total, 2)
 
@@ -111,8 +113,12 @@ def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
                 signal_risk_usdt=signal.risk_usdt,
             )
 
+        # SMA_TREND has no stop: risk is bounded by volatility sizing and the notional cap
+        # (applied when the signal is sized), so the stop-based checks 2, 3 and 4 do not apply.
+        stop_based = not is_sma_trend(config)
+
         # Check 2: Per-trade risk limit
-        if signal.risk_usdt > max_risk_per_trade * 1.05:  # 5% tolerance
+        if stop_based and signal.risk_usdt > max_risk_per_trade * 1.05:  # 5% tolerance
             return RiskCheck(
                 approved=False,
                 reason=f"Signal risk {signal.risk_usdt:.2f} > max {max_risk_per_trade:.2f}",
@@ -125,7 +131,7 @@ def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
 
         # Check 3: Aggregate risk (max 2% of equity across all positions)
         max_aggregate = equity * 0.02
-        if aggregate_risk + signal.risk_usdt > max_aggregate + 1e-6:  # float tolerance only
+        if stop_based and aggregate_risk + signal.risk_usdt > max_aggregate + 1e-6:  # float tolerance only
             return RiskCheck(
                 approved=False,
                 reason=f"Aggregate risk would be {aggregate_risk + signal.risk_usdt:.2f} > max {max_aggregate:.2f}",
@@ -151,7 +157,7 @@ def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
             )
 
         # Check 4: Minimum R:R
-        if signal.planned_rr < config.min_reward_risk_ratio:
+        if stop_based and signal.planned_rr < config.min_reward_risk_ratio:
             return RiskCheck(
                 approved=False,
                 reason=f"R:R {signal.planned_rr:.2f} < minimum {config.min_reward_risk_ratio:.2f}",

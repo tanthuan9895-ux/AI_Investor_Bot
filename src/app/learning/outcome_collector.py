@@ -144,8 +144,9 @@ def record_executed_outcome(trade: PaperTrade, signal: Signal, db: Session) -> T
     if existing:
         return existing
 
-    # Calculate R multiple
-    risk_per_unit = abs(signal.entry_price - signal.stop_loss)
+    # Calculate R multiple (no stop -> R is undefined)
+    risk_per_unit = (abs(signal.entry_price - signal.stop_loss)
+                     if signal.stop_loss is not None else 0.0)
     r_multiple = None
     if risk_per_unit > 0 and trade.net_pnl is not None:
         r_multiple = trade.net_pnl / (risk_per_unit * trade.quantity)
@@ -171,7 +172,7 @@ def record_executed_outcome(trade: PaperTrade, signal: Signal, db: Session) -> T
         r_multiple=round(r_multiple, 4) if r_multiple is not None else None,
         hold_duration_hours=trade.hold_duration_hours,
         market_regime=snapshot.market_regime if snapshot else None,
-        setup_type="TREND_PULLBACK",
+        setup_type="TREND_PULLBACK" if signal.stop_loss is not None else "SMA_TREND",
         score_total=signal.score_total,
         score_trend=signal.score_trend,
         score_pullback=signal.score_pullback,
@@ -217,7 +218,8 @@ def record_hypothetical_outcome(
     exit_reason = None
     exit_candle = None
 
-    for candle in candles:
+    has_levels = signal.stop_loss is not None and signal.take_profit is not None
+    for candle in candles if has_levels else []:
         sl_hit = False
         tp_hit = False
 
@@ -252,7 +254,7 @@ def record_hypothetical_outcome(
     else:
         gross_pnl = (signal.entry_price - exit_price) * signal.position_size_qty
 
-    risk_per_unit = abs(signal.entry_price - signal.stop_loss)
+    risk_per_unit = abs(signal.entry_price - signal.stop_loss) if has_levels else 0.0
     r_multiple = gross_pnl / (risk_per_unit * signal.position_size_qty) if risk_per_unit > 0 else None
 
     hold_hours = (exit_candle.open_time - signal.created_at).total_seconds() / 3600
@@ -278,7 +280,7 @@ def record_hypothetical_outcome(
         r_multiple=round(r_multiple, 4) if r_multiple is not None else None,
         hold_duration_hours=round(hold_hours, 2),
         market_regime=snapshot.market_regime if snapshot else None,
-        setup_type="TREND_PULLBACK",
+        setup_type="TREND_PULLBACK" if has_levels else "SMA_TREND",
         rejection_reason=signal.rejection_reason,
         score_total=signal.score_total,
         score_trend=signal.score_trend,

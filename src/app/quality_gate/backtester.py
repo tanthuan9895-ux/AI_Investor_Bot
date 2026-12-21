@@ -75,6 +75,9 @@ def run_backtest(
         config = db.query(StrategyConfig).filter_by(version=strategy_version).first()
         if not config:
             return {"error": f"Strategy version {strategy_version} not found"}
+        if getattr(config, "strategy_type", "PULLBACK") != "PULLBACK":
+            return {"error": f"Backtester replays the PULLBACK engine; v{strategy_version} is "
+                             f"{config.strategy_type} (see docs/reports for its research backtest)"}
 
         # Create backtest record
         bt = BacktestRun(

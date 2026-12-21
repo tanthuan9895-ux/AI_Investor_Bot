@@ -188,7 +188,10 @@ def describe(spec: dict) -> str:
 
 
 def active_baseline(db: Session) -> StrategyConfig | None:
-    return (db.query(StrategyConfig).filter_by(is_active=True, role=ROLE_OWNER)
+    """The active owner version, if it is a PULLBACK-engine strategy (experiments tune that
+    engine's parameters; an active SMA_TREND version has no experiment baseline)."""
+    return (db.query(StrategyConfig).filter_by(is_active=True, role=ROLE_OWNER,
+                                               strategy_type="PULLBACK")
             .order_by(StrategyConfig.version.desc()).first())
 
 

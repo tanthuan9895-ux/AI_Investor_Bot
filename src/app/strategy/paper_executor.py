@@ -66,13 +66,14 @@ from app.strategy.exit_rules import exit_hit, price_hit
 from app.strategy.marks import mark_price, settle_funding
 from app.strategy.risk_manager import available_cash, update_portfolio_snapshot
 from app.strategy.rules import time_exit_due
+from app.strategy.sma_trend import find_sma_exit, is_sma_trend
 
 logger = structlog.get_logger()
 
 PAPER_COST_SCENARIO = "NORMAL"
 IMPACT_LOOKBACK_BARS = 20
 EXIT_STATUS = {"SL": "CLOSED_SL", "SL_GAP": "CLOSED_SL", "TP": "CLOSED_TP", "TP_GAP": "CLOSED_TP",
-               "MANUAL": "CLOSED_MANUAL"}
+               "MANUAL": "CLOSED_MANUAL", "TIME": "CLOSED_TIME", "SIGNAL": "CLOSED_SIGNAL"}
 MID_AT_TRIGGER = "MID_AT_TRIGGER_PRICE"
 MARK_FROM_CANDLE = "MID_FROM_LAST_1H_CANDLE"
 PERP_SHAPE_ON_SPOT_MID = "PERP_BOOK_SHAPE_ON_SPOT_REFERENCE"
@@ -218,7 +219,8 @@ def execute_paper_entry(
 
         # Safeguard 3: the market already moved through the plan
         mid = float(book.mid)
-        hit = price_hit(signal.direction, signal.stop_loss, signal.take_profit, mid)
+        hit = (price_hit(signal.direction, signal.stop_loss, signal.take_profit, mid)
+               if signal.stop_loss is not None and signal.take_profit is not None else None)
         if hit:
             return reject("PRICE_BEYOND_LEVELS",
                           f"mid {mid} already at/beyond {'stop' if hit[1] == 'SL' else 'target'}")
@@ -275,7 +277,8 @@ def execute_paper_entry(
             entry_spread_cost=float(leg.spread_quote),
             entry_slippage_cost=float(leg.slippage_quote),
             entry_impact_cost=float(leg.impact_quote),
-            planned_risk_usdt=abs(signal.entry_price - signal.stop_loss) * qty,
+            planned_risk_usdt=(abs(signal.entry_price - signal.stop_loss) * qty
+                               if signal.stop_loss is not None else float(leg.notional)),
             cost_assumption_set_id=set_row.id,
             market=market,
             entry_basis_bps=_basis_bps(perp_snap, snap),
@@ -402,7 +405,8 @@ def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: s
     total_costs = fees + spread + slippage + impact
     funding_pnl = float(funding.amount) if funding is not None else 0.0
     net = gross - total_costs + funding_pnl
-    risk = trade.planned_risk_usdt or abs(trade.planned_entry - trade.stop_loss) * trade.quantity
+    risk = trade.planned_risk_usdt or (abs(trade.planned_entry - trade.stop_loss) * trade.quantity
+                                       if trade.stop_loss is not None else trade.notional_usdt)
 
     trade.status = EXIT_STATUS[reason]
     trade.exit_reason = reason
@@ -455,6 +459,10 @@ def find_exit(db: Session, trade: PaperTrade, now: datetime, config: StrategyCon
     every 1h bar opening at/after the entry (closed or still forming). The part of the
     entry bar before the entry is never used (it happened before the position existed).
     """
+    if is_sma_trend(config):
+        return find_sma_exit(db, trade, config, now)
+    if trade.stop_loss is None or trade.take_profit is None:
+        return None
     entry = _utc(trade.entry_time)
     first_bar = entry.replace(minute=0, second=0, microsecond=0)
     if first_bar < entry:

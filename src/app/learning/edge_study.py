@@ -165,6 +165,10 @@ def run_edge_study(version: int | None = None, start: datetime | None = None,
         if version is None:
             version = (db.query(StrategyConfig.version).filter_by(is_active=True)
                        .order_by(StrategyConfig.version.desc()).scalar())
+        kind = db.query(StrategyConfig.strategy_type).filter_by(version=version).scalar()
+        if kind != "PULLBACK":   # the stage study replays the pullback engine only
+            return {"skipped": True, "version": version,
+                    "reason": f"edge study covers PULLBACK strategies, v{version} is {kind}"}
         if start is None:
             start = data_periods(db)[0]
         end = min(end or HOLDOUT_START, HOLDOUT_START)       # never the holdout
