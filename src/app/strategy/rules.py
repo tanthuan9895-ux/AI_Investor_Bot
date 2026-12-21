@@ -25,3 +25,21 @@ def volume_ok(config, volume_ratio: float | None) -> bool:
     if minimum is None:
         return True
     return volume_ratio is not None and volume_ratio >= minimum
+
+
+def position_size(config, equity: float, risk_per_unit: float) -> tuple[float, float]:
+    """(quantity in base units, planned risk in quote) for one trade.
+
+    quantity = equity x risk_per_trade_pct / risk per unit, then capped so the notional
+    (quantity x entry) is at most max_position_pct of equity when that is set. Under the
+    cap the planned risk shrinks accordingly; the caller multiplies by the entry price.
+    """
+    risk = equity * (config.risk_per_trade_pct / 100)
+    return risk / risk_per_unit, risk
+
+
+def cap_quantity(config, equity: float, quantity: float, entry: float) -> float:
+    cap_pct = getattr(config, "max_position_pct", None)
+    if cap_pct is None or entry <= 0:
+        return quantity
+    return min(quantity, equity * cap_pct / 100 / entry)

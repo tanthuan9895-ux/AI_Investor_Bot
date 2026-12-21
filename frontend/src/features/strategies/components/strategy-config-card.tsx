@@ -90,6 +90,10 @@ export function StrategyConfigCard() {
             {[
               { label: "Paper Equity", value: formatCurrency(config.paper_equity, 0) },
               { label: "Risk Per Trade", value: formatPercent(config.risk_per_trade_pct) },
+              {
+                label: "Max Position Size",
+                value: config.max_position_pct != null ? `${formatPercent(config.max_position_pct)} of equity` : "No cap",
+              },
               { label: "Max Positions", value: formatNumber(config.max_concurrent_positions) },
               { label: "Min R:R", value: `${config.min_reward_risk_ratio.toFixed(1)}:1` },
             ].map((item) => (

@@ -190,6 +190,8 @@ class StrategyConfig(Base):
     stop_atr_timeframe: Mapped[str] = mapped_column(String(4), nullable=False, default="1h",
                                                     server_default="1h")
     min_volume_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)  # 1h volume filter
+    # notional cap per trade, % of equity (None = no cap); owner decision 2026-12-21: 25
+    max_position_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     role: Mapped[str] = mapped_column(String(12), nullable=False, default="LIVE",
                                       server_default="LIVE")

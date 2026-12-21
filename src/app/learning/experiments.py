@@ -85,7 +85,7 @@ COPIED = ("paper_equity", "risk_per_trade_pct", "max_concurrent_positions",
           "min_reward_risk_ratio", "allow_short", "maker_fee_pct", "taker_fee_pct",
           "slippage_pct", "reject_below", "watchlist_below", "strong_above", "weight_trend",
           "weight_pullback", "weight_momentum", "weight_volume", "weight_rr",
-          "stop_atr_multiplier", "stop_atr_timeframe", "min_volume_ratio")
+          "stop_atr_multiplier", "stop_atr_timeframe", "min_volume_ratio", "max_position_pct")
 
 
 class SpecError(ValueError):

@@ -28,6 +28,8 @@ from app.database.models import (
     StrategyConfig,
 )
 from app.learning.outcome_collector import capture_feature_snapshot
+from app.strategy.rules import cap_quantity as rule_cap_quantity
+from app.strategy.rules import position_size as rule_position_size
 from app.strategy.rules import stop_distance as rule_stop_distance
 from app.strategy.rules import volume_ok
 from app.strategy.signal_scorer import ScoreThresholds, ScoreWeights, score_signal
@@ -152,15 +154,14 @@ def _calculate_trade_plan(
     if stop_loss <= 0 or take_profit <= 0:
         return None
 
-    # Risk per trade
-    risk_usdt = portfolio_equity * (config.risk_per_trade_pct / 100)
-
-    # Position size from risk
+    # Position size from risk, capped at max_position_pct of equity (shared rule)
     risk_per_unit = abs(entry - stop_loss)
     if risk_per_unit <= 0:
         return None
 
-    quantity = risk_usdt / risk_per_unit
+    quantity, _ = rule_position_size(config, portfolio_equity, risk_per_unit)
+    quantity = rule_cap_quantity(config, portfolio_equity, quantity, entry)
+    risk_usdt = quantity * risk_per_unit
     notional = quantity * entry
 
     # Planned R:R

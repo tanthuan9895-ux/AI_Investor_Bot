@@ -237,7 +237,8 @@ def _price_paths(db, bt, symbol: str, config, paths, candles) -> tuple[dict, dic
     funding = (load_funding_series(db, symbol, min(p.entry_time for p in shorts),
                                    max(p.exit_time for p in shorts)) if shorts else None)
     kw = dict(initial_equity=config.paper_equity, risk_pct=config.risk_per_trade_pct,
-              symbol=symbol, stats=stats, funding=funding)
+              symbol=symbol, stats=stats, funding=funding,
+              max_position_pct=getattr(config, "max_position_pct", None))
     scenarios = backtest_scenarios(db, symbol)
     results = {NO_COSTS: apply_costs(paths, no_cost_scenario(), **kw)}
     for sc in scenarios:
@@ -254,6 +255,8 @@ def _price_paths(db, bt, symbol: str, config, paths, candles) -> tuple[dict, dic
         "primary_scenario": PRIMARY_SCENARIO,
         "initial_equity": float(config.paper_equity),
         "risk_per_trade_pct": float(config.risk_per_trade_pct),
+        "max_position_pct": (float(config.max_position_pct)
+                             if getattr(config, "max_position_pct", None) is not None else None),
         "allow_short": bool(getattr(config, "allow_short", False)),
         "intrabar_assumption": "SL_FIRST; gaps through a level fill at the bar open",
         "exit_order_type": "MARKET (taker) for SL, TP and end of data",

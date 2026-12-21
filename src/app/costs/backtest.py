@@ -131,12 +131,16 @@ def _d(x) -> Decimal:
 
 
 def apply_costs(paths, scenario: Scenario, *, initial_equity, risk_pct, symbol: str,
-                stats: CandleStats | None = None, funding: FundingSeries | None = None) -> dict:
+                stats: CandleStats | None = None, funding: FundingSeries | None = None,
+                max_position_pct=None) -> dict:
     """Size, price and account every path under one scenario (one position at a time).
 
     SHORT paths pay/receive funding from `funding`; without data covering the holding
     period the trade is flagged FUNDING_DATA_INCOMPLETE (funding counted as 0 for the
     missing part) and counted in metrics["funding_incomplete_trades"].
+
+    With max_position_pct the notional is capped at that share of equity (same rule as
+    app.strategy.rules.cap_quantity); planned risk is then the capped quantity's risk.
     """
     equity0 = _d(initial_equity)
     risk_frac = _d(risk_pct) / 100
@@ -157,6 +161,11 @@ def apply_costs(paths, scenario: Scenario, *, initial_equity, risk_pct, symbol: 
             continue
         planned_risk = equity * risk_frac
         qty = planned_risk / risk_per_unit
+        if max_position_pct is not None and p.entry_ref > 0:
+            cap_qty = equity * _d(max_position_pct) / 100 / p.entry_ref
+            if cap_qty < qty:
+                qty = cap_qty
+                planned_risk = qty * risk_per_unit
         s = 1 if p.direction == "LONG" else -1
         entry_side, exit_side = ("BUY", "SELL") if s == 1 else ("SELL", "BUY")
         a = scenario.assumptions

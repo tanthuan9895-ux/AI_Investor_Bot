@@ -52,6 +52,7 @@ export interface StrategyConfig {
   name: string;
   paper_equity: number;
   risk_per_trade_pct: number;
+  max_position_pct?: number | null;
   max_concurrent_positions: number;
   min_reward_risk_ratio: number;
   maker_fee_pct: number;

@@ -45,3 +45,24 @@ Owner decisions (2026-12-21):
   is not an edge yet.
 
 Tests: backend 289 passed; frontend tsc, lint and vitest (22) passed.
+
+## 3. Position cap 25% of equity (owner decision, 2026-12-21; migration 0010)
+
+- New column `strategy_configs.max_position_pct` (NULL = no cap). Strategy v4 = v2 + cap 25%,
+  active; v2 inactive. Risk per trade is still 0.5% of equity; when the stop is tight the
+  position is capped at 25% of equity, so that trade risks less than 0.5%.
+- Live trade plan and backtest sizing share the rule (`app/strategy/rules.py`,
+  `app/costs/backtest.apply_costs(max_position_pct=...)`). R is measured on the actual risk.
+- The 2 trades opened before the change (BTC, BNB SHORT on v2) keep their size.
+
+Backtest 2026-02-01 → 2026-12-20, net USDT (max drawdown %), same trades as v2:
+
+| Symbol | v2 NORMAL | v4 NO_COSTS | v4 NORMAL | v4 CONSERVATIVE |
+|---|---|---|---|---|
+| BTCUSDT | -2,624 | +665 (4.1) | -873 (14.3) | -1,459 (19.1) |
+| ETHUSDT | -1,853 | +233 (5.9) | -1,055 (12.9) | -1,558 (16.6) |
+| SOLUSDT | -2,283 | +349 (6.8) | -1,191 (18.3) | -1,789 (23.2) |
+| BNBUSDT | -2,777 | +659 (4.2) | -971 (13.0) | -1,596 (18.3) |
+
+The cap reduces losses and drawdown (22–34% → 13–18%) because positions are smaller; it does
+not create an edge. Costs still exceed the gross profit.

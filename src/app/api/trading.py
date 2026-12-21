@@ -510,6 +510,7 @@ def get_strategy_config(db: Session = Depends(get_db)):
         "name": config.name,
         "paper_equity": config.paper_equity,
         "risk_per_trade_pct": config.risk_per_trade_pct,
+        "max_position_pct": config.max_position_pct,
         "max_concurrent_positions": config.max_concurrent_positions,
         "min_reward_risk_ratio": config.min_reward_risk_ratio,
         "maker_fee_pct": config.maker_fee_pct,
