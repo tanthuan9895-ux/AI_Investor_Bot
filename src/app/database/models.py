@@ -504,6 +504,11 @@ class LearningInsight(Base):
 
     metric_value: Mapped[float | None] = mapped_column(Float, nullable=True)
     metric_name: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    # Step 5: structured evidence for cost (and other) findings
+    details: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    limitations: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -532,6 +537,14 @@ class StrategyProposal(Base):
     # Evidence
     supporting_insights: Mapped[str | None] = mapped_column(Text, nullable=True)
     sample_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Step 5: every recommendation carries its evidence and how to validate it
+    evidence: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    symbols: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    period_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    limitations: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    validation_experiment: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Approval
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")

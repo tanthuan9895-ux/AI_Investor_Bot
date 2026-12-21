@@ -11,6 +11,7 @@ from app.database.models import (
     StrategyProposal,
     TradeOutcome,
 )
+from app.learning.cost_analysis import run_cost_analysis
 from app.learning.decision_replay import list_replayable_signals, replay_signal
 from app.learning.learning_engine import (
     approve_proposal,
@@ -24,12 +25,28 @@ from app.learning.performance_analyzer import analyze_performance, compare_popul
 router = APIRouter(prefix="/api/learning", tags=["learning"])
 
 
+def _iso(d):
+    return d.isoformat() if d else None
+
+
 # ── Schemas ──────────────────────────────────────────────
 
 
 class ProposalReviewRequest(BaseModel):
     reviewed_by: str = "user"
     note: str | None = None
+
+
+# ── Cost analysis (Step 5, read-only) ────────────────────
+
+
+@router.get("/cost-analysis")
+def get_cost_analysis(
+    snapshot_days: int = Query(30, ge=1, le=365),
+    db: Session = Depends(get_db),
+):
+    """Six cost findings + candidate experiments, computed on demand. Changes nothing."""
+    return run_cost_analysis(db, snapshot_days=snapshot_days)
 
 
 # ── Learning Runs ────────────────────────────────────────
@@ -161,6 +178,10 @@ def list_insights(
                 "confidence": i.confidence,
                 "metric_name": i.metric_name,
                 "metric_value": i.metric_value,
+                "details": i.details,
+                "period_start": _iso(i.period_start),
+                "period_end": _iso(i.period_end),
+                "limitations": i.limitations,
                 "created_at": i.created_at.isoformat(),
             }
             for i in insights
@@ -194,6 +215,13 @@ def list_proposals(
                 "change_type": p.change_type,
                 "proposed_change": p.proposed_change,
                 "sample_size": p.sample_size,
+                "evidence": p.evidence,
+                "symbols": p.symbols,
+                "period_start": _iso(p.period_start),
+                "period_end": _iso(p.period_end),
+                "limitations": p.limitations,
+                "confidence": p.confidence,
+                "validation_experiment": p.validation_experiment,
                 "status": p.status,
                 "reviewed_by": p.reviewed_by,
                 "review_note": p.review_note,

@@ -5,8 +5,11 @@ Flow:
 1. Process pending outcomes
 2. Run performance analysis
 3. Detect patterns
-4. Generate strategy proposals (if evidence warrants)
-5. Store learning run record
+4. Cost analysis (Step 5): costs by symbol, slippage conditions, volume, order size,
+   conservative profitability, gross consumed by costs
+5. Generate strategy experiment proposals (if evidence warrants) — each with evidence,
+   sample size, period, symbols, limitations, confidence and a validation experiment
+6. Store learning run record
 
 The engine CANNOT:
 - Modify the active strategy
@@ -26,7 +29,9 @@ from app.database.models import (
     StrategyProposal,
     TradeOutcome,
 )
+from app.learning.cost_analysis import run_cost_analysis
 from app.learning.outcome_collector import process_all_pending_outcomes
+from app.metrics import portfolio_max_drawdown_pct
 from app.learning.pattern_detector import detect_patterns
 from app.learning.performance_analyzer import analyze_performance, compare_populations
 
@@ -82,20 +87,26 @@ def _run_learning(run_type: str) -> dict:
             run.profit_factor = overall["profit_factor"]
             run.expectancy_r = overall["expectancy_r"]
             run.net_pnl = overall["total_net_pnl"]
-            run.max_drawdown_pct = 0  # TODO: calc from portfolio history
+            run.max_drawdown_pct = portfolio_max_drawdown_pct(db)
 
             # Step 3: Pattern detection
             pattern_results = detect_patterns(run.id, "EXECUTED")
             run.insights_generated = len(pattern_results)
 
-            # Step 4: Generate proposals if evidence warrants
+            # Step 4: Cost analysis (read-only)
+            cost = run_cost_analysis(db)
+            cost_insights = _store_cost_findings(db, run.id, cost)
+            run.insights_generated += len(cost_insights)
+
+            # Step 5: Generate proposals if evidence warrants (never applied automatically)
             proposals = []
             if overall["total_trades"] >= MIN_TRADES_FOR_PROPOSAL:
                 proposals = _generate_proposals(db, run.id, perf)
+            proposals += _cost_proposals(db, run.id, cost, cost_insights)
             run.proposals_generated = len(proposals)
 
-            # Step 5: Build report summary
-            report = _build_report(run_type, overall, perf, pattern_results, proposals)
+            # Step 6: Build report summary
+            report = _build_report(run_type, overall, perf, pattern_results, proposals, cost)
             run.report_summary = report
 
             run.status = "COMPLETED"
@@ -115,8 +126,9 @@ def _run_learning(run_type: str) -> dict:
                 "run_type": run_type,
                 "status": "COMPLETED",
                 "metrics": overall,
-                "insights": len(pattern_results),
+                "insights": run.insights_generated,
                 "proposals": len(proposals),
+                "cost_analysis": cost,
                 "report": report,
             }
 
@@ -161,8 +173,7 @@ def _generate_proposals(db: Session, run_id: int, perf: dict) -> list[StrategyPr
                 supporting_insights=str(insight.id),
                 sample_size=insight.sample_size,
             )
-            db.add(proposal)
-            proposals.append(proposal)
+            _complete_and_add(db, proposal, insight, proposals)
 
         if insight.category == "ENTRY_QUALITY" and insight.metric_value and insight.metric_value > 0.2:
             proposal = StrategyProposal(
@@ -178,8 +189,7 @@ def _generate_proposals(db: Session, run_id: int, perf: dict) -> list[StrategyPr
                 supporting_insights=str(insight.id),
                 sample_size=insight.sample_size,
             )
-            db.add(proposal)
-            proposals.append(proposal)
+            _complete_and_add(db, proposal, insight, proposals)
 
         if insight.category == "REGIME" and insight.metric_value and insight.metric_value < -0.2:
             proposal = StrategyProposal(
@@ -195,9 +205,98 @@ def _generate_proposals(db: Session, run_id: int, perf: dict) -> list[StrategyPr
                 supporting_insights=str(insight.id),
                 sample_size=insight.sample_size,
             )
-            db.add(proposal)
-            proposals.append(proposal)
+            _complete_and_add(db, proposal, insight, proposals)
 
+    return proposals
+
+
+PATTERN_VALIDATION = {
+    "FILTER": "Implement the filter in a NEW candidate strategy version; backtest + rolling "
+              "walk-forward on all 4 symbols under NORMAL and CONSERVATIVE costs; accept only if "
+              "pooled OOS expectancy after costs improves with >= 100 OOS trades.",
+    "THRESHOLD": "Candidate version with the new threshold; compare walk-forward OOS expectancy "
+                 "after CONSERVATIVE costs against the active version (>= 100 OOS trades). "
+                 "Thresholds are never lowered automatically.",
+    "PARAMETER": "Candidate version with the parameter change; walk-forward OOS comparison after "
+                 "CONSERVATIVE costs, then >= 30 days of shadow paper trading before any review.",
+}
+
+
+def _open_duplicate(db: Session, title: str) -> bool:
+    return db.query(StrategyProposal).filter(
+        StrategyProposal.title == title,
+        StrategyProposal.status.in_(("PENDING", "TESTING"))).first() is not None
+
+
+def _outcome_period(db: Session):
+    from sqlalchemy import func
+    return db.query(func.min(TradeOutcome.created_at), func.max(TradeOutcome.created_at)).one()
+
+
+def _complete_and_add(db: Session, proposal: StrategyProposal, insight: LearningInsight,
+                      proposals: list) -> None:
+    """Pattern-based proposals get the same mandatory fields as cost proposals."""
+    if _open_duplicate(db, proposal.title):
+        return
+    start, end = _outcome_period(db)
+    proposal.evidence = {"insight_id": insight.id, "metric_name": insight.metric_name,
+                         "metric_value": insight.metric_value, "evidence": insight.evidence}
+    proposal.symbols = insight.symbol or "ALL"
+    proposal.period_start, proposal.period_end = start, end
+    proposal.confidence = insight.confidence
+    proposal.limitations = ("Paper-trade sample; confidence reflects sample size, not a "
+                            "significance test. Mixed market regimes and strategy versions may "
+                            "be pooled.")
+    proposal.validation_experiment = PATTERN_VALIDATION.get(proposal.change_type,
+                                                            PATTERN_VALIDATION["PARAMETER"])
+    db.add(proposal)
+    proposals.append(proposal)
+
+
+def _parse_dt(v):
+    return datetime.fromisoformat(v) if v else None
+
+
+def _store_cost_findings(db: Session, run_id: int, cost: dict) -> dict:
+    """Persist each cost finding as a LearningInsight (category COST). Returns key -> insight."""
+    out = {}
+    for f in cost["findings"]:
+        ins = LearningInsight(
+            run_id=run_id, category="COST", title=f["title"],
+            description=f["answer"],
+            evidence=f"status={f['status']}; sources={f['data_provenance']}",
+            symbol=f["symbols"][0] if len(f["symbols"]) == 1 else None,
+            sample_size=f["sample_size"], confidence=f["confidence"],
+            metric_name=f["key"].lower(), details=f,
+            period_start=_parse_dt(f["period"]["start"]), period_end=_parse_dt(f["period"]["end"]),
+            limitations="\n".join(f["limitations"]) or None,
+        )
+        db.add(ins)
+        out[f["key"]] = ins
+    db.commit()
+    return out
+
+
+def _cost_proposals(db: Session, run_id: int, cost: dict, insights: dict) -> list[StrategyProposal]:
+    proposals = []
+    for r in cost["recommendations"]:
+        if r["sample_size"] < MIN_TRADES_FOR_PROPOSAL or _open_duplicate(db, r["title"]):
+            continue
+        ins = insights.get(r["finding_key"])
+        p = StrategyProposal(
+            run_id=run_id, title=r["title"], description=r["description"],
+            rationale=r["evidence"]["answer"], change_type=r["change_type"],
+            proposed_change=r["proposed_change"],
+            supporting_insights=str(ins.id) if ins is not None else None,
+            sample_size=r["sample_size"], evidence=r["evidence"],
+            symbols=",".join(r["symbols"]) or "ALL",
+            period_start=_parse_dt(r["period"]["start"]), period_end=_parse_dt(r["period"]["end"]),
+            limitations="\n".join(r["limitations"]), confidence=r["confidence"],
+            validation_experiment=r["validation_experiment"], status="PENDING",
+        )
+        db.add(p)
+        proposals.append(p)
+    db.commit()
     return proposals
 
 
@@ -207,6 +306,7 @@ def _build_report(
     perf: dict,
     patterns: list,
     proposals: list,
+    cost: dict | None = None,
 ) -> str:
     """Build a human-readable learning report."""
     lines = [
@@ -246,6 +346,14 @@ def _build_report(
         lines.append(f"PATTERNS DETECTED: {len(patterns)}")
         for p in patterns[:5]:
             lines.append(f"  - {p.get('title', 'Unknown')}")
+        lines.append("")
+
+    # Cost analysis
+    if cost:
+        lines.append("COST ANALYSIS (read-only)")
+        for f in cost["findings"]:
+            lines.append(f"  [{f['confidence']}] {f['title']} (n={f['sample_size']}, {f['status']})")
+            lines.append(f"      {f['answer']}")
         lines.append("")
 
     # Proposals

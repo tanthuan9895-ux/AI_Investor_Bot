@@ -53,7 +53,7 @@ def _calc_metrics(outcomes: list[TradeOutcome]) -> dict:
             "total_trades": 0, "win_count": 0, "loss_count": 0,
             "win_rate": 0, "profit_factor": None, "expectancy_r": 0,
             "avg_win": 0, "avg_loss": 0, "total_net_pnl": 0,
-            "total_fees": 0, "avg_hold_hours": 0,
+            "total_fees": 0, "avg_hold_hours": 0, "max_consecutive_losses": 0,
         }
 
     wins = [o for o in outcomes if (o.net_pnl or 0) > 0]
