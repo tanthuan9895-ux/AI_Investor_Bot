@@ -358,3 +358,74 @@ def test_cash_rechecked_at_actual_fill_price(db):
     res = approve_signal("cash")
     assert res["order_code"] == "INSUFFICIENT_CASH"
     assert db.query(PaperTrade).count() == 0
+
+
+# ── SHORT (strategy v2, allow_short=true) ────────────────
+
+
+def open_short(db, **market):
+    make_config(db, allow_short=True)
+    make_market(db, **market)
+    make_signal(db, signal_uid="sh", direction="SHORT", stop_loss=105.0, take_profit=90.0)
+    res = approve_signal("sh")
+    assert res["status"] == "APPROVED_AND_EXECUTED", res
+    db.expire_all()
+    return db.query(PaperTrade).one()
+
+
+def test_short_entry_sells_into_bids(db):
+    t = open_short(db)
+    # bids 99.95 x5, 99.94 x5 -> 10 units sold: VWAP 99.945; mid 100
+    assert t.direction == "SHORT" and t.quantity == 10
+    assert t.actual_entry == pytest.approx(99.945)
+    assert t.entry_spread_cost == pytest.approx(0.5)        # (100 - 99.95) x 10
+    assert t.entry_slippage_cost == pytest.approx(0.05)     # (99.95 - 99.945) x 10
+    assert t.planned_risk_usdt == pytest.approx(50.0)       # (105 - 100) x 10
+    o = db.query(PaperOrder).filter_by(order_uid=t.entry_order_uid).one()
+    assert (o.side, o.status) == ("SELL", "FILLED")
+    c = TestClient(app)
+    make_market(db, mid=99.0, candles=False)
+    [p] = c.get("/api/trading/positions?state=open").json()["positions"]
+    assert p["unrealized_pnl"] == pytest.approx((t.actual_entry - 99.0) * 10 - t.entry_fee)
+
+
+def test_short_take_profit_below_entry_is_a_gain(db):
+    t = open_short(db)
+    bar = next_hour(t.entry_time)
+    add_bar(db, bar, 99.5, 100.0, 89.0, 89.5)
+    now = bar + timedelta(minutes=30)
+    make_market(db, mid=89.5, candles=False, now=now)
+    [res] = PE.check_open_trades_against_candles(now=now)
+    db.expire_all()
+    t = db.query(PaperTrade).one()
+    assert (t.status, t.exit_reason) == ("CLOSED_TP", "TP")
+    assert t.exit_mid == pytest.approx(90.0)
+    assert db.query(PaperOrder).filter_by(purpose="EXIT").one().side == "BUY"
+    assert t.exit_price > t.exit_mid                          # buying back pays the ask
+    assert t.gross_pnl == pytest.approx(100.0)               # (100 - 90) x 10 at mid
+    assert t.net_pnl == pytest.approx(t.gross_pnl - t.total_costs)
+    # identity: net = (entry fill - exit fill) x qty - fees
+    assert t.net_pnl == pytest.approx((t.actual_entry - t.exit_price) * 10 - t.total_fees)
+    assert 0 < t.net_pnl < t.gross_pnl
+
+
+def test_short_stop_above_entry_is_a_loss(db):
+    t = open_short(db)
+    bar = next_hour(t.entry_time)
+    add_bar(db, bar, 100.5, 106.0, 100.0, 105.5)
+    now = bar + timedelta(hours=2)
+    PE.check_open_trades_against_candles(now=now)
+    db.expire_all()
+    t = db.query(PaperTrade).one()
+    assert t.status == "CLOSED_SL" and t.exit_mid == pytest.approx(105.0)
+    assert t.gross_pnl == pytest.approx(-50.0)
+    assert t.net_pnl < t.gross_pnl < 0
+
+
+def test_short_still_refused_when_config_disallows_it(db):
+    make_config(db)                                           # allow_short=False
+    make_market(db)
+    make_signal(db, signal_uid="ns", direction="SHORT", stop_loss=105.0, take_profit=90.0)
+    res = approve_signal("ns")
+    assert res["code"] == "NOT_ACTIONABLE"
+    assert db.query(PaperTrade).count() == 0
