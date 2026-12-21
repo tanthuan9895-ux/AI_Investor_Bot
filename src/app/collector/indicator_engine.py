@@ -119,20 +119,29 @@ def compute_indicator_frame(df: pd.DataFrame) -> pd.DataFrame:
     return out.replace([np.inf, -np.inf], np.nan)
 
 
-def compute_indicators(symbol: str, timeframe: str) -> dict:
+# Incremental updates use the most recent bars only. The seed's influence decays as
+# (1 - alpha)^n: for EMA200 (alpha 2/201) over 3000 bars that is ~1e-13, far below the
+# stored 8-decimal precision, so the values equal a full-history computation.
+INCREMENTAL_LOOKBACK = 3000
+
+
+def compute_indicators(symbol: str, timeframe: str, lookback: int | None = None) -> dict:
     """
     Compute all indicators for a symbol/timeframe and store in the database.
-    Returns summary of what was computed.
+    With `lookback`, only the latest `lookback` closed candles are used (incremental
+    update; complete rows outside the window are untouched). Returns a summary.
     """
     db = SessionLocal()
     try:
         # Load CLOSED candles ordered by time
-        candles = (
+        q = (
             db.query(OHLCVCandle)
             .filter_by(symbol=symbol, timeframe=timeframe, is_closed=True)
-            .order_by(OHLCVCandle.open_time.asc())
-            .all()
         )
+        if lookback:
+            candles = q.order_by(OHLCVCandle.open_time.desc()).limit(lookback).all()[::-1]
+        else:
+            candles = q.order_by(OHLCVCandle.open_time.asc()).all()
 
         if len(candles) < 200:
             logger.warning(
@@ -160,9 +169,13 @@ def compute_indicators(symbol: str, timeframe: str) -> dict:
             r[0]
             for r in db.query(Indicator.open_time)
             .filter_by(symbol=symbol, timeframe=timeframe)
+            .filter(Indicator.open_time >= candles[0].open_time)
             .filter(*[getattr(Indicator, col).isnot(None) for col in INDICATOR_COLUMNS])
             .all()
         }
+        if lookback:
+            # warm-up rows of the window are not real NULLs: never write them
+            ind = ind.dropna(subset=INDICATOR_COLUMNS)
 
         def to_float(val, decimals=8):
             """Convert numpy float to Python float for PostgreSQL compatibility."""

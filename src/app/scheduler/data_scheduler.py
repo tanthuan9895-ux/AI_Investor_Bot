@@ -28,7 +28,7 @@ import asyncio
 import structlog
 
 from app.collector.collector_service import CollectorService, SYMBOLS
-from app.collector.indicator_engine import compute_indicators
+from app.collector.indicator_engine import INCREMENTAL_LOOKBACK, compute_indicators
 
 logger = structlog.get_logger()
 
@@ -53,7 +53,9 @@ async def _collect_and_compute(symbol: str, timeframe: str):
         logger.info("Scheduled collection done", **result)
 
         if result.get("stored", 0) > 0 or result.get("fetched", 0) > 0:
-            ind_result = compute_indicators(symbol, timeframe)
+            # incremental and off the event loop (6 years of history per series)
+            ind_result = await asyncio.to_thread(
+                compute_indicators, symbol, timeframe, INCREMENTAL_LOOKBACK)
             logger.info("Scheduled indicator update done", **ind_result)
 
     except Exception as e:
