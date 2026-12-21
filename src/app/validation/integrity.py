@@ -24,6 +24,8 @@ from app.collector.collector_service import SYMBOLS, TIMEFRAMES
 from app.database.database import SessionLocal
 from app.database.models import (
     BacktestRun,
+    MARKET_SPOT,
+    MARKETS,
     MarketSnapshot,
     OHLCVCandle,
     PaperOrder,
@@ -120,11 +122,12 @@ def check_against_binance(db: Session, per_series: int, seed: int = 7) -> list[d
 
 def check_snapshot_cadence(db: Session) -> list[dict]:
     out = []
-    for sym in SYMBOLS:
+    for market, sym in [(m, s) for m in MARKETS for s in SYMBOLS]:
+        label = sym if market == MARKET_SPOT else f"{sym} {market}"
         times = [_utc(t) for (t,) in db.query(MarketSnapshot.observed_at)
-                 .filter_by(symbol=sym).order_by(MarketSnapshot.observed_at)]
+                 .filter_by(symbol=sym, market=market).order_by(MarketSnapshot.observed_at)]
         if len(times) < 2:
-            out.append(result("scheduler", f"order book snapshots {sym}", "INCONCLUSIVE",
+            out.append(result("scheduler", f"order book snapshots {label}", "INCONCLUSIVE",
                               snapshots=len(times)))
             continue
         span = times[-1] - times[0]
@@ -132,7 +135,7 @@ def check_snapshot_cadence(db: Session) -> list[dict]:
         late = [(a.isoformat(), (b - a).total_seconds()) for a, b in zip(times, times[1:])
                 if b - a > SNAPSHOT_INTERVAL * 2]
         coverage = len(times) / expected
-        out.append(result("scheduler", f"order book snapshots {sym}",
+        out.append(result("scheduler", f"order book snapshots {label}",
                           "PASS" if coverage >= 0.95 and not late else "FAIL",
                           snapshots=len(times), expected=expected, coverage=round(coverage, 4),
                           span_hours=round(span.total_seconds() / 3600, 2),
@@ -180,7 +183,8 @@ def check_backtests(db: Session) -> list[dict]:
         for t in rep.get("trades", []):
             trades_checked += 1
             costs = sum(float(t[k]) for k in ("fees", "spread", "slippage", "impact"))
-            if abs(float(t["gross_pnl"]) - costs - float(t["net_pnl"])) > TRADE_LOG_TOL:
+            funding = float(t.get("funding") or 0)   # perp SHORT trades only
+            if abs(float(t["gross_pnl"]) - costs + funding - float(t["net_pnl"])) > TRADE_LOG_TOL:
                 bad.append({"run": run.id, "entry_time": t["entry_time"]})
         sc = rep.get("scenarios", {})
         counts = {k: _metrics(v)["total_trades"] for k, v in sc.items()}
@@ -188,9 +192,12 @@ def check_backtests(db: Session) -> list[dict]:
             scen_bad.append({"run": run.id, "trade_counts": counts})
         for k, m in ((k, _metrics(v)) for k, v in sc.items()):
             if m.get("gross_pnl") is not None and m.get("total_cost") is not None and \
-                    abs(m["gross_pnl"] - m["total_cost"] - m["net_pnl"]) > 1e-4:
-                scen_bad.append({"run": run.id, "scenario": k, "identity": "net != gross - costs"})
-    out.append(result("backtesting", "per-trade net = gross - costs", "PASS" if not bad else "FAIL",
+                    abs(m["gross_pnl"] - m["total_cost"] + (m.get("funding_pnl") or 0)
+                        - m["net_pnl"]) > 1e-4:
+                scen_bad.append({"run": run.id, "scenario": k,
+                                 "identity": "net != gross - costs + funding"})
+    out.append(result("backtesting", "per-trade net = gross - costs + funding",
+                      "PASS" if not bad else "FAIL",
                       runs=len(runs), trades_checked=trades_checked, violations=len(bad),
                       examples=bad[:3]))
     out.append(result("backtesting", "scenario consistency (same paths, identity)",
@@ -238,8 +245,10 @@ def check_paper(db: Session) -> list[dict]:
             if t.exit_time is None or t.net_pnl is None or t.gross_pnl is None:
                 issues.append({"trade": t.trade_uid, "issue": "closed without exit/PnL"})
                 continue
-            if abs(t.gross_pnl - trade_costs(t) - t.net_pnl) > 1e-4:
-                issues.append({"trade": t.trade_uid, "issue": "net != gross - costs"})
+            if abs(t.gross_pnl - trade_costs(t) + (t.funding_pnl or 0) - t.net_pnl) > 1e-4:
+                issues.append({"trade": t.trade_uid, "issue": "net != gross - costs + funding"})
+            if (t.market == "USDM_PERP") != (t.direction == "SHORT"):
+                issues.append({"trade": t.trade_uid, "issue": "market does not match direction"})
             if t.total_costs is not None:
                 parts = sum(x or 0 for x in (t.total_fees, t.entry_spread_cost, t.exit_spread_cost,
                                              t.entry_slippage_cost, t.exit_slippage_cost,

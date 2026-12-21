@@ -9,6 +9,12 @@ Historical order books are not available, so each leg is priced with book=None: 
 reference price stands in for the mid (ASSUMED), spread and slippage come from the
 scenario's fallback bps (ASSUMED), impact from the square-root model on 1h candles that had
 closed before the fill (ESTIMATED), fees from the fee schedule in force at the fill time.
+
+SHORT paths are simulated as 1x USD-M perpetual positions: perp fee schedule, plus funding
+from the stored public funding history (app.costs.funding). Funding is a carry cash flow,
+not a trading cost: it is never scaled by cost stresses and is applied identically in every
+scenario (NO_COSTS included), so the with/without-cost comparison still isolates costs.
+Per trade: net = gross - (fees + spread + slippage + impact) + funding.
 """
 
 import bisect
@@ -20,6 +26,7 @@ from decimal import Decimal
 from typing import Callable
 
 from app.costs import engine as E
+from app.costs.funding import FundingSeries, settle
 
 ZERO = Decimal(0)
 NO_COSTS = "NO_COSTS"
@@ -42,15 +49,21 @@ class TradePath:
 class Scenario:
     name: str
     assumptions: E.Assumptions
-    fee_terms_at: Callable[[datetime], E.FeeTerms]
+    fee_terms_at: Callable[[datetime], E.FeeTerms]               # SPOT (LONG trades)
     refs: dict = field(default_factory=dict)   # assumption_set_id, params_hash, ...
+    perp_fee_terms_at: Callable[[datetime], E.FeeTerms] | None = None   # USDM_PERP (SHORT)
+
+    def fees_for(self, direction: str):
+        if direction == "SHORT" and self.perp_fee_terms_at is not None:
+            return self.perp_fee_terms_at
+        return self.fee_terms_at
 
 
 def no_cost_scenario() -> Scenario:
     zero_fees = E.FeeTerms(ZERO, ZERO, ZERO, confirmed=True)
     a = E.Assumptions(scenario=NO_COSTS, spread_multiplier=ZERO, slippage_multiplier=ZERO,
                       impact_k=ZERO, fallback_half_spread_bps=ZERO, fallback_slippage_bps=ZERO)
-    return Scenario(NO_COSTS, a, lambda t: zero_fees)
+    return Scenario(NO_COSTS, a, lambda t: zero_fees, perp_fee_terms_at=lambda t: zero_fees)
 
 
 def stressed(base: Scenario, *, name: str, fee_multiplier=None, slippage_bps=None,
@@ -70,10 +83,12 @@ def stressed(base: Scenario, *, name: str, fee_multiplier=None, slippage_bps=Non
         a = replace(a, fallback_slippage_bps=Decimal(str(slippage_bps)))
     if extra_slippage_bps is not None:
         a = replace(a, fallback_slippage_bps=a.fallback_slippage_bps + Decimal(str(extra_slippage_bps)))
-    fee_at = base.fee_terms_at
+    fee_at, perp_at = base.fee_terms_at, base.perp_fee_terms_at
     if fee_multiplier is not None:
-        fee_at = _scaled_fees(base.fee_terms_at, Decimal(str(fee_multiplier)))
-    return Scenario(name, replace(a, scenario=name), fee_at, dict(base.refs))
+        m = Decimal(str(fee_multiplier))
+        fee_at = _scaled_fees(base.fee_terms_at, m)
+        perp_at = _scaled_fees(perp_at, m) if perp_at is not None else None
+    return Scenario(name, replace(a, scenario=name), fee_at, dict(base.refs), perp_at)
 
 
 def _scaled_fees(fee_terms_at, m: Decimal):
@@ -105,14 +120,24 @@ class CandleStats:
         return E.MarketStats(self.timeframe, Decimal(repr(statistics.stdev(rets))),
                              Decimal(repr(avg)) if avg > 0 else None, len(rets))
 
+    def close_at(self, t: datetime) -> Decimal | None:
+        """Close of the last bar closed at/before t (funding mark-price fallback)."""
+        i = bisect.bisect_right(self.close_times, t) - 1
+        return Decimal(repr(self.closes[i])) if i >= 0 else None
+
 
 def _d(x) -> Decimal:
     return x if isinstance(x, Decimal) else Decimal(repr(float(x)))
 
 
 def apply_costs(paths, scenario: Scenario, *, initial_equity, risk_pct, symbol: str,
-                stats: CandleStats | None = None) -> dict:
-    """Size, price and account every path under one scenario (one position at a time)."""
+                stats: CandleStats | None = None, funding: FundingSeries | None = None) -> dict:
+    """Size, price and account every path under one scenario (one position at a time).
+
+    SHORT paths pay/receive funding from `funding`; without data covering the holding
+    period the trade is flagged FUNDING_DATA_INCOMPLETE (funding counted as 0 for the
+    missing part) and counted in metrics["funding_incomplete_trades"].
+    """
     equity0 = _d(initial_equity)
     risk_frac = _d(risk_pct) / 100
     equity = equity0
@@ -135,23 +160,32 @@ def apply_costs(paths, scenario: Scenario, *, initial_equity, risk_pct, symbol: 
         s = 1 if p.direction == "LONG" else -1
         entry_side, exit_side = ("BUY", "SELL") if s == 1 else ("SELL", "BUY")
         a = scenario.assumptions
+        fees_at = scenario.fees_for(p.direction)
         entry = E.price_leg(symbol=symbol, side=entry_side, quantity=qty,
-                            fees=scenario.fee_terms_at(p.entry_time), assumptions=a,
+                            fees=fees_at(p.entry_time), assumptions=a,
                             reference_mid=p.entry_ref,
                             stats=stats.at(p.entry_time) if stats else None)
         # MTM while held: sunk entry costs + move of the reference price
         for _t, close in p.marks:
             mark(equity - entry.total_cost_quote + s * (_d(close) - p.entry_ref) * entry.filled_qty)
         exit_ = E.price_leg(symbol=symbol, side=exit_side, quantity=entry.filled_qty,
-                            fees=scenario.fee_terms_at(p.exit_time), assumptions=a,
+                            fees=fees_at(p.exit_time), assumptions=a,
                             reference_mid=p.exit_ref,
                             stats=stats.at(p.exit_time) if stats else None)
         rt = E.round_trip(entry, exit_)
-        equity += rt.net_pnl
+        fund = None
+        if p.direction == "SHORT":
+            fund = settle(funding, direction="SHORT", quantity=entry.filled_qty,
+                          entry_time=p.entry_time, exit_time=p.exit_time,
+                          mark_fallback=stats.close_at if stats else None)
+        funding_pnl = fund.amount if fund else ZERO
+        net = rt.net_pnl + funding_pnl
+        equity += net
         mark(equity)
         trades.append({
             "index": i, "path": p, "entry_leg": entry, "exit_leg": exit_, "rt": rt,
-            "planned_risk": planned_risk, "r_multiple": rt.net_pnl / planned_risk,
+            "funding": fund, "funding_pnl": funding_pnl, "net_pnl": net,
+            "planned_risk": planned_risk, "r_multiple": net / planned_risk,
             "equity_after": equity,
         })
 
@@ -166,9 +200,11 @@ def summarize(trades, equity0: Decimal, final_equity: Decimal, max_dd: Decimal) 
     gross, fees, spread = tot("gross_pnl"), tot("fees"), tot("spread")
     slippage, impact = tot("slippage"), tot("impact")
     total_cost = fees + spread + slippage + impact
+    funding = sum((t.get("funding_pnl", ZERO) for t in trades), ZERO)
     net = final_equity - equity0
-    wins = [r.net_pnl for r in rts if r.net_pnl > 0]
-    losses = [r.net_pnl for r in rts if r.net_pnl <= 0]
+    nets = [t.get("net_pnl", t["rt"].net_pnl) for t in trades]
+    wins = [x for x in nets if x > 0]
+    losses = [x for x in nets if x <= 0]
     gp, gl = sum(wins, ZERO), -sum(losses, ZERO)
     entry_notional = sum((r.entry_notional for r in rts), ZERO)
     f = lambda x, k=6: None if x is None else round(float(x), k)  # noqa: E731
@@ -183,6 +219,12 @@ def summarize(trades, equity0: Decimal, final_equity: Decimal, max_dd: Decimal) 
         "slippage_cost": f(slippage),
         "market_impact_estimate": f(impact),
         "total_cost": f(total_cost),
+        "funding_pnl": f(funding),
+        "short_trades": sum(1 for t in trades if t["path"].direction == "SHORT"),
+        "funding_events": sum(t["funding"].events for t in trades if t.get("funding")),
+        "funding_assumed_marks": sum(t["funding"].assumed_marks for t in trades if t.get("funding")),
+        "funding_incomplete_trades": sum(1 for t in trades
+                                         if t.get("funding") and not t["funding"].complete),
         "net_pnl": f(net),
         "net_return_pct": f(net / equity0 * 100),
         "profit_factor": f(pf, 4),
@@ -211,7 +253,11 @@ def trade_log(result: dict) -> list[dict]:
             "quantity": E.fmt(rt.quantity),
             "gross_pnl": E.fmt(rt.gross_pnl, 6), "fees": E.fmt(rt.fees, 6),
             "spread": E.fmt(rt.spread, 6), "slippage": E.fmt(rt.slippage, 6),
-            "impact": E.fmt(rt.impact, 6), "net_pnl": E.fmt(rt.net_pnl, 6),
+            "impact": E.fmt(rt.impact, 6),
+            "funding": E.fmt(t.get("funding_pnl", ZERO), 6),
+            "net_pnl": E.fmt(t.get("net_pnl", rt.net_pnl), 6),
+            "market": "USDM_PERP" if p.direction == "SHORT" else "SPOT",
+            "warnings": (list(t["funding"].warnings) if t.get("funding") else []),
             "r_multiple": E.fmt(t["r_multiple"], 4),
         })
     return out
@@ -280,4 +326,5 @@ def break_even(paths, base: Scenario, *, tol: float = 1e-4, max_scale: float = 1
         "cost_scale": lam,
         "break_even_round_trip_cost_bps": m["avg_round_trip_cost_bps"],
         "taker_fee_rate_at_break_even": float(base.fee_terms_at(paths[0].entry_time).taker_rate) * lam,
+        "taker_fee_rate_note": "spot taker rate x lambda; SHORT legs use the perp rate x lambda",
     }

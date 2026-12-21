@@ -179,6 +179,30 @@ def make_market(db, symbol="BTCUSDT", mid=100.0, *, age_seconds=30, levels=20, l
     return snap
 
 
+def make_perp_book(db, symbol="BTCUSDT", mid=100.08, *, age_seconds=30, levels=20, level_qty=5.0,
+                   half_spread=0.02, tick=0.01, now=None):
+    """A USD-M perpetual order book snapshot (default: 8 bps above a 100 spot mid, tighter)."""
+    from app.costs.service import snapshot_from_depth
+
+    now = now or datetime.now(timezone.utc)
+    bids = [[f"{mid - half_spread - i * tick:.8f}", str(level_qty)] for i in range(levels)]
+    asks = [[f"{mid + half_spread + i * tick:.8f}", str(level_qty)] for i in range(levels)]
+    snap = snapshot_from_depth(symbol, {"lastUpdateId": 1, "bids": bids, "asks": asks},
+                               now - timedelta(seconds=age_seconds), "USDM_PERP")
+    db.add(snap)
+    db.commit()
+    return snap
+
+
+def add_funding(db, symbol, when, rate, mark=None):
+    from decimal import Decimal
+
+    from app.database.models import FundingRate
+    db.add(FundingRate(symbol=symbol, funding_time=when, funding_rate=Decimal(str(rate)),
+                       mark_price=None if mark is None else Decimal(str(mark)), source="test"))
+    db.commit()
+
+
 @pytest.fixture(autouse=True)
 def _no_network_on_approval(monkeypatch):
     """The approve endpoint refreshes the public order book first; never in tests."""

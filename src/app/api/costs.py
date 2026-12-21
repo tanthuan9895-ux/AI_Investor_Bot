@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.collector.binance_client import BinanceClient
 from app.costs import service as S
 from app.database.database import get_db
-from app.database.models import CostAssumptionSet, FeeSchedule, MarketSnapshot
+from app.database.models import MARKETS, MARKET_SPOT, CostAssumptionSet, FeeSchedule, MarketSnapshot
 
 router = APIRouter(prefix="/api/costs", tags=["costs"])
 
@@ -55,7 +55,7 @@ class RoundTripRequest(_Base):
 
 
 def _fee_dict(r: FeeSchedule) -> dict:
-    return {"id": r.id, "symbol": r.symbol, "account_tier": r.account_tier,
+    return {"id": r.id, "market": r.market, "symbol": r.symbol, "account_tier": r.account_tier,
             "maker_rate": str(r.maker_rate), "taker_rate": str(r.taker_rate),
             "bnb_discount_rate": str(r.bnb_discount_rate),
             "effective_from": r.effective_from.isoformat(),
@@ -64,7 +64,7 @@ def _fee_dict(r: FeeSchedule) -> dict:
 
 
 def _snap_dict(s: MarketSnapshot, levels: bool = False) -> dict:
-    d = {"id": s.id, "symbol": s.symbol, "observed_at": s.observed_at.isoformat(),
+    d = {"id": s.id, "market": s.market, "symbol": s.symbol, "observed_at": s.observed_at.isoformat(),
          "source": s.source, "best_bid": str(s.best_bid), "best_ask": str(s.best_ask),
          "bid_qty": str(s.bid_qty), "ask_qty": str(s.ask_qty), "mid": str(s.mid),
          "spread_bps": str(round(s.spread_bps, 6)), "depth_limit": s.depth_limit,
@@ -76,7 +76,8 @@ def _snap_dict(s: MarketSnapshot, levels: bool = False) -> dict:
 
 @router.get("/fee-schedules")
 def list_fee_schedules(db: Session = Depends(get_db)):
-    rows = db.query(FeeSchedule).order_by(FeeSchedule.symbol, FeeSchedule.effective_from).all()
+    rows = db.query(FeeSchedule).order_by(FeeSchedule.market, FeeSchedule.symbol,
+                                          FeeSchedule.effective_from).all()
     return {"fee_schedules": [_fee_dict(r) for r in rows]}
 
 
@@ -99,14 +100,17 @@ def list_assumption_sets(db: Session = Depends(get_db)):
 
 @router.get("/snapshots/{symbol}")
 def get_snapshots(symbol: str, limit: int = Query(20, ge=1, le=500),
-                  levels: bool = False, db: Session = Depends(get_db)):
+                  levels: bool = False, market: str = Query(MARKET_SPOT),
+                  db: Session = Depends(get_db)):
     try:
         symbol = S._check_symbol(symbol)
+        if market not in MARKETS:
+            raise S.CostConfigError("BAD_MARKET", f"market must be one of {MARKETS}")
     except S.CostConfigError as e:
         _raise(e)
-    rows = (db.query(MarketSnapshot).filter_by(symbol=symbol)
+    rows = (db.query(MarketSnapshot).filter_by(symbol=symbol, market=market)
             .order_by(MarketSnapshot.observed_at.desc()).limit(limit).all())
-    return {"symbol": symbol, "snapshots": [_snap_dict(r, levels) for r in rows]}
+    return {"symbol": symbol, "market": market, "snapshots": [_snap_dict(r, levels) for r in rows]}
 
 
 @router.get("/snapshots/{symbol}/stats")

@@ -27,6 +27,11 @@ from app.database.database import Base
 # ── Phase 1: System tables ───────────────────────────────
 
 
+MARKET_SPOT = "SPOT"
+MARKET_PERP = "USDM_PERP"   # Binance USD-M perpetual futures (used to simulate SHORT trades)
+MARKETS = (MARKET_SPOT, MARKET_PERP)
+
+
 class SystemEvent(Base):
     """Audit log for system-level events (startup, backup, errors)."""
 
@@ -317,6 +322,17 @@ class PaperTrade(Base):
     cost_assumption_set_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("cost_assumption_sets.id"), nullable=True
     )
+
+    # Market the position is simulated on: SPOT (LONG) or USDM_PERP (SHORT, 1x, no leverage).
+    # Perp trades: gross PnL is measured on spot reference prices (signals, stops and targets
+    # are spot levels), the perp book gives spread/slippage shape, perp fees apply, and
+    # funding_pnl (+ received / - paid) is added: net = gross - total_costs + funding_pnl.
+    market: Mapped[str] = mapped_column(String(12), nullable=False, default=MARKET_SPOT,
+                                        server_default=MARKET_SPOT)
+    funding_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    funding_events: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    entry_basis_bps: Mapped[float | None] = mapped_column(Float, nullable=True)  # perp mid vs spot mid
+    exit_basis_bps: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     # Duration
     hold_duration_hours: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -744,10 +760,12 @@ class FeeSchedule(Base):
 
     __tablename__ = "fee_schedules"
     __table_args__ = (
-        UniqueConstraint("symbol", "account_tier", "effective_from", name="uq_fee_schedule"),
+        UniqueConstraint("market", "symbol", "account_tier", "effective_from", name="uq_fee_schedule"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    market: Mapped[str] = mapped_column(String(12), nullable=False, default=MARKET_SPOT,
+                                        server_default=MARKET_SPOT)
     symbol: Mapped[str | None] = mapped_column(String(20), nullable=True)  # NULL = all symbols
     account_tier: Mapped[str] = mapped_column(String(20), nullable=False, default="REGULAR")
     maker_rate: Mapped[Decimal] = mapped_column(Numeric(12, 8), nullable=False)
@@ -787,6 +805,8 @@ class MarketSnapshot(Base):
     __tablename__ = "market_snapshots"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    market: Mapped[str] = mapped_column(String(12), nullable=False, default=MARKET_SPOT,
+                                        server_default=MARKET_SPOT)
     symbol: Mapped[str] = mapped_column(String(20), nullable=False)
     observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     source: Mapped[str] = mapped_column(String(40), nullable=False)
@@ -805,7 +825,7 @@ class MarketSnapshot(Base):
     )
 
     __table_args__ = (
-        Index("ix_market_snapshots_symbol_observed", "symbol", "observed_at"),
+        Index("ix_market_snapshots_market_symbol_observed", "market", "symbol", "observed_at"),
     )
 
 
@@ -875,6 +895,8 @@ class PaperOrder(Base):
     purpose: Mapped[str] = mapped_column(String(10), nullable=False)  # ENTRY / EXIT
     exit_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
     symbol: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    market: Mapped[str] = mapped_column(String(12), nullable=False, default=MARKET_SPOT,
+                                        server_default=MARKET_SPOT)
     side: Mapped[str] = mapped_column(String(4), nullable=False)
     order_type: Mapped[str] = mapped_column(String(10), nullable=False)  # MARKET / LIMIT
     time_in_force: Mapped[str] = mapped_column(String(5), nullable=False, default="IOC")
@@ -898,6 +920,27 @@ class PaperOrder(Base):
         BigInteger, ForeignKey("trade_cost_records.id"), nullable=True
     )
     warnings: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class FundingRate(Base):
+    """OBSERVED funding rate of a Binance USD-M perpetual (public /fapi/v1/fundingRate).
+
+    At funding_time, a position of signed size q pays q * rate * mark_price (longs pay
+    shorts when rate > 0). mark_price is empty in Binance's oldest records.
+    """
+
+    __tablename__ = "funding_rates"
+    __table_args__ = (UniqueConstraint("symbol", "funding_time", name="uq_funding_rate"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    symbol: Mapped[str] = mapped_column(String(20), nullable=False)
+    funding_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    funding_rate: Mapped[Decimal] = mapped_column(Numeric(18, 10), nullable=False)
+    mark_price: Mapped[Decimal | None] = mapped_column(Numeric(28, 12), nullable=True)
+    source: Mapped[str] = mapped_column(String(40), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

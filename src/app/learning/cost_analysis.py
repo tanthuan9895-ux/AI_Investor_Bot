@@ -32,7 +32,7 @@ from sqlalchemy.orm import Session
 from app.collector.collector_service import SYMBOLS
 from app.costs import engine as E
 from app.costs.backtest import CandleStats
-from app.database.models import BacktestRun, MarketSnapshot, OHLCVCandle, PaperTrade
+from app.database.models import MARKET_SPOT, BacktestRun, MarketSnapshot, OHLCVCandle, PaperTrade
 
 REFERENCE_SIZES_USDT = (1_000, 5_000, 10_000, 25_000, 50_000, 100_000)
 EXCESSIVE_SLIPPAGE_BPS = 5.0   # half the taker fee (10 bps): beyond this, size itself is a cost driver
@@ -199,7 +199,8 @@ def slippage_bps_for_size(snap: MarketSnapshot, notional: float, side: str = "BU
 
 
 def load_snapshot_observations(db: Session, since: datetime | None = None) -> list[dict]:
-    q = db.query(MarketSnapshot).order_by(MarketSnapshot.observed_at)
+    q = (db.query(MarketSnapshot).filter(MarketSnapshot.market == MARKET_SPOT)
+         .order_by(MarketSnapshot.observed_at))
     if since:
         q = q.filter(MarketSnapshot.observed_at >= since)
     snaps = q.all()

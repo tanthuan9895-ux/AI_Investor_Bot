@@ -13,9 +13,16 @@ from sqlalchemy.orm import Session
 from app.collector.binance_client import BinanceClient
 from app.costs.service import capture_snapshot
 from app.database.database import SessionLocal, get_db
-from app.database.models import PaperOrder, PaperTrade, PortfolioState, Signal, StrategyConfig
+from app.database.models import (
+    MARKET_PERP,
+    PaperOrder,
+    PaperTrade,
+    PortfolioState,
+    Signal,
+    StrategyConfig,
+)
 from app.metrics import portfolio_max_drawdown_pct
-from app.strategy.marks import mark_price, unrealized_pnl
+from app.strategy.marks import accrued_funding, mark_price, unrealized_pnl
 from app.strategy.approval_service import (
     approve_signal,
     get_pending_signals,
@@ -126,6 +133,8 @@ async def _refresh_order_book(signal_uid: str) -> None:
         sig = db.query(Signal).filter_by(signal_uid=signal_uid).first()
         if sig is not None and sig.approval_status == "PENDING":
             await capture_snapshot(db, client, sig.symbol)
+            if sig.direction == "SHORT":   # SHORT fills on the USD-M perp book shape
+                await capture_snapshot(db, client, sig.symbol, MARKET_PERP)
     except Exception as e:
         logger.warning("Order book refresh before approval failed", error=str(e))
     finally:
@@ -233,6 +242,11 @@ def _trade_costs(t: PaperTrade) -> dict:
         "gross_pnl": t.gross_pnl,
         "total_fees": t.total_fees,
         "total_costs": t.total_costs,
+        "market": t.market,
+        "funding_pnl": t.funding_pnl,
+        "funding_events": t.funding_events,
+        "entry_basis_bps": t.entry_basis_bps,
+        "exit_basis_bps": t.exit_basis_bps,
         "costs": {
             "entry": {"fee": t.entry_fee, "spread": t.entry_spread_cost,
                       "slippage": t.entry_slippage_cost, "impact": t.entry_impact_cost},
@@ -248,7 +262,8 @@ def _order_dict(o: PaperOrder) -> dict:
     f = lambda x: None if x is None else float(x)  # noqa: E731
     return {
         "order_uid": o.order_uid, "signal_uid": o.signal_uid, "trade_uid": o.trade_uid,
-        "purpose": o.purpose, "exit_reason": o.exit_reason, "symbol": o.symbol, "side": o.side,
+        "purpose": o.purpose, "exit_reason": o.exit_reason, "symbol": o.symbol,
+        "market": o.market, "side": o.side,
         "order_type": o.order_type, "time_in_force": o.time_in_force,
         "limit_price": f(o.limit_price), "requested_qty": f(o.requested_qty),
         "filled_qty": f(o.filled_qty), "avg_fill_price": f(o.avg_fill_price),
@@ -289,7 +304,8 @@ def list_positions(state: Literal["open", "closed"] = "open",
 
     Mark convention: newest order book mid if <= 10 min old, else the newest 1h candle
     close (mark_source says which); unrealized = (mark - entry fill) x qty x side - entry fee
-    (exit costs not deducted). No mark -> unrealized_pnl is null, not 0.
+    + funding accrued so far (perp SHORT positions; exit costs not deducted). No mark ->
+    unrealized_pnl is null, not 0.
     """
     now = datetime.now(timezone.utc)
     if state == "open":
@@ -297,6 +313,8 @@ def list_positions(state: Literal["open", "closed"] = "open",
         out = []
         for t in rows:
             m = mark_price(db, t.symbol, now)
+            u = unrealized_pnl(t, m)
+            fund = accrued_funding(db, t, now)
             out.append({
                 "trade_uid": t.trade_uid, "symbol": t.symbol, "direction": t.direction,
                 "quantity": t.quantity, "entry_price": t.actual_entry, "entry_mid": t.entry_mid,
@@ -305,8 +323,10 @@ def list_positions(state: Literal["open", "closed"] = "open",
                 "entry_time": t.entry_time.isoformat(),
                 "mark_price": m.price if m else None, "mark_source": m.source if m else None,
                 "mark_as_of": m.as_of.isoformat() if m else None,
-                "unrealized_pnl": unrealized_pnl(t, m),
+                "unrealized_pnl": None if u is None else u + fund,
                 "unrealized_excludes_exit_costs": True,
+                "market": t.market, "accrued_funding": fund,
+                "entry_basis_bps": t.entry_basis_bps,
             })
         return {"state": "open", "count": len(out), "positions": out}
     rows = (db.query(PaperTrade).filter(PaperTrade.status.like("CLOSED_%"))
@@ -352,10 +372,29 @@ def pipeline_summary(db: Session = Depends(get_db)):
     }
 
 
+async def _sync_funding_for(trade_uid: str) -> None:
+    """Perp trades settle funding up to the close: fetch new public funding rates first."""
+    from app.costs.service import sync_funding_rates
+    db = SessionLocal()
+    client = None
+    try:
+        t = db.query(PaperTrade).filter_by(trade_uid=trade_uid, status="OPEN").first()
+        if t is not None and t.market == MARKET_PERP:
+            client = BinanceClient()
+            await sync_funding_rates(db, client, t.symbol)
+    except Exception as e:  # never block a close; settlement flags missing funding data
+        logger.error("Funding sync before manual close failed", trade_uid=trade_uid, error=str(e))
+    finally:
+        db.close()
+        if client is not None:
+            await client.close()
+
+
 @router.post("/trades/{trade_uid}/close")
-def manual_close(trade_uid: str, reason: str = "MANUAL"):
+async def manual_close(trade_uid: str, reason: str = "MANUAL"):
     """Manually close an open paper trade."""
-    result = close_trade_manually(trade_uid, reason=reason)
+    await _sync_funding_for(trade_uid)
+    result = await run_in_threadpool(close_trade_manually, trade_uid, reason=reason)
     if not result:
         raise HTTPException(404, "Trade not found or already closed")
     return result

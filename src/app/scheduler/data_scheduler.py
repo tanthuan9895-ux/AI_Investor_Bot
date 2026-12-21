@@ -90,9 +90,14 @@ async def run_strategy_scan():
 
 
 async def run_exit_check():
-    """Check open paper trades against latest candles for SL/TP hits."""
+    """Check open paper trades against latest candles for SL/TP hits.
+
+    With open perp (SHORT) positions, funding rates are synced first, so a trade closed
+    right after a funding event settles that event.
+    """
     from app.strategy.paper_executor import check_open_trades_against_candles
     try:
+        await _sync_funding_if_perp_open()
         results = check_open_trades_against_candles()
         if results:
             logger.info("Exit check closed trades", count=len(results))
@@ -175,6 +180,34 @@ async def run_cost_snapshots():
         db.close()
 
 
+async def _sync_funding_if_perp_open():
+    from app.database.database import SessionLocal
+    from app.database.models import MARKET_PERP, PaperTrade
+    db = SessionLocal()
+    try:
+        if db.query(PaperTrade.id).filter_by(status="OPEN", market=MARKET_PERP).first():
+            from app.costs.service import sync_all_funding_rates
+            await sync_all_funding_rates(db, _get_collector().client)
+    except Exception as e:  # never block exits on funding data; settlement flags gaps
+        logger.error("Funding sync before exit check failed", error=str(e))
+    finally:
+        db.close()
+
+
+async def run_funding_sync():
+    """Store new public USD-M funding rates (first run backfills history; read-only data)."""
+    from app.costs.service import sync_all_funding_rates
+    from app.database.database import SessionLocal
+    db = SessionLocal()
+    try:
+        result = await sync_all_funding_rates(db, _get_collector().client)
+        logger.info("Funding rates synced", **{k: v.get("inserted", v.get("error")) for k, v in result.items()})
+    except Exception as e:
+        logger.error("Funding sync failed", error=str(e))
+    finally:
+        db.close()
+
+
 async def run_startup_history():
     """One-off at startup: backfill short histories, then (re)compute indicators."""
     from app.collector.indicator_engine import compute_all_indicators
@@ -202,6 +235,7 @@ INTERVAL_JOBS = [
     ("collect_1h", "collect_1h", "Collect 1H candles", timedelta(minutes=5), timedelta(seconds=30)),
     ("collect_4h", "collect_4h", "Collect 4H candles", timedelta(minutes=15), timedelta(seconds=60)),
     ("collect_1d", "collect_1d", "Collect 1D candles", timedelta(hours=1), timedelta(seconds=90)),
+    ("funding_sync", "run_funding_sync", "Sync USD-M funding rates", timedelta(minutes=15), timedelta(seconds=105)),
     ("exit_check", "run_exit_check", "Paper trade exit check", timedelta(minutes=5), timedelta(seconds=120)),
     ("strategy_scan", "run_strategy_scan", "Strategy signal scan", timedelta(minutes=10), timedelta(seconds=150)),
     ("outcome_processing", "run_outcome_processing", "Process trade outcomes", timedelta(minutes=30), timedelta(seconds=180)),

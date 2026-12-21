@@ -1,6 +1,9 @@
 """Trading Cost Engine — DB/network side: resolves fee schedules, assumption sets, observed
-snapshots and candle statistics, then calls the pure engine. Not wired into backtests or
-paper trading yet (Steps 3/4).
+snapshots, funding rates and candle statistics, then calls the pure engine.
+
+Markets: SPOT (default) and USDM_PERP (USD-M perpetual, used to simulate SHORT trades).
+Fee schedules and order book snapshots are stored per market; funding rates only exist
+for the perp market. All data comes from Binance PUBLIC endpoints (no keys, no orders).
 """
 
 import math
@@ -15,10 +18,15 @@ from sqlalchemy.orm import Session
 from app.collector.binance_client import BinanceClient
 from app.collector.collector_service import SYMBOLS, TIMEFRAMES
 from app.costs import engine as E
+from app.costs.funding import FundingEvent, FundingSeries
 from app.costs.params import params_hash, to_assumptions
 from app.database.models import (
+    MARKET_PERP,
+    MARKET_SPOT,
+    MARKETS,
     CostAssumptionSet,
     FeeSchedule,
+    FundingRate,
     MarketSnapshot,
     OHLCVCandle,
     TradeCostRecord,
@@ -28,6 +36,10 @@ logger = structlog.get_logger()
 
 SNAPSHOT_DEPTH = 50
 SNAPSHOT_SOURCE = "binance_spot_public_depth"
+SNAPSHOT_SOURCES = {MARKET_SPOT: SNAPSHOT_SOURCE, MARKET_PERP: "binance_usdm_public_depth"}
+FUNDING_SOURCE = "binance_usdm_public_funding"
+# Funding history is backfilled from this many days before the oldest stored 1h candle.
+FUNDING_BACKFILL_MARGIN = timedelta(days=30)
 TF_DELTA = {"1h": timedelta(hours=1), "4h": timedelta(hours=4), "1d": timedelta(days=1)}
 CONTEXTS = ("ESTIMATE", "BACKTEST", "PAPER")
 
@@ -60,13 +72,14 @@ def _check_symbol(symbol: str, timeframe: str | None = None) -> str:
 
 
 def resolve_fee_schedule(db: Session, symbol: str, at: datetime | None = None,
-                         account_tier: str = "REGULAR") -> FeeSchedule:
+                         account_tier: str = "REGULAR", market: str = MARKET_SPOT) -> FeeSchedule:
     """Schedule in force at `at`: symbol-specific first, then the all-symbols default."""
     at = _utc(at)
     for sym_filter in (FeeSchedule.symbol == symbol, FeeSchedule.symbol.is_(None)):
         row = (
             db.query(FeeSchedule)
-            .filter(sym_filter, FeeSchedule.account_tier == account_tier,
+            .filter(sym_filter, FeeSchedule.market == market,
+                    FeeSchedule.account_tier == account_tier,
                     FeeSchedule.effective_from <= at,
                     or_(FeeSchedule.effective_to.is_(None), FeeSchedule.effective_to > at))
             .order_by(FeeSchedule.effective_from.desc())
@@ -75,7 +88,7 @@ def resolve_fee_schedule(db: Session, symbol: str, at: datetime | None = None,
         if row:
             return row
     raise CostConfigError("NO_FEE_SCHEDULE",
-                          f"no {account_tier} fee schedule for {symbol} at {at.isoformat()}")
+                          f"no {market} {account_tier} fee schedule for {symbol} at {at.isoformat()}")
 
 
 def fee_terms(row: FeeSchedule) -> E.FeeTerms:
@@ -109,12 +122,13 @@ def resolve_assumption_set(db: Session, scenario: str = "NORMAL",
 # ── Observed market data ─────────────────────────────────
 
 
-def snapshot_from_depth(symbol: str, depth: dict, observed_at: datetime) -> MarketSnapshot:
+def snapshot_from_depth(symbol: str, depth: dict, observed_at: datetime,
+                        market: str = MARKET_SPOT) -> MarketSnapshot:
     book = E.OrderBook.from_levels(depth["bids"], depth["asks"])
     bids = [[str(p), str(q)] for p, q in book.bids]
     asks = [[str(p), str(q)] for p, q in book.asks]
     return MarketSnapshot(
-        symbol=symbol, observed_at=observed_at, source=SNAPSHOT_SOURCE,
+        market=market, symbol=symbol, observed_at=observed_at, source=SNAPSHOT_SOURCES[market],
         best_bid=book.best_bid, best_ask=book.best_ask,
         bid_qty=book.bids[0][1], ask_qty=book.asks[0][1], mid=book.mid,
         spread_bps=book.spread_bps, depth_limit=len(depth["bids"]),
@@ -122,33 +136,43 @@ def snapshot_from_depth(symbol: str, depth: dict, observed_at: datetime) -> Mark
     )
 
 
-async def capture_snapshot(db: Session, client: BinanceClient, symbol: str) -> MarketSnapshot:
+async def capture_snapshot(db: Session, client: BinanceClient, symbol: str,
+                           market: str = MARKET_SPOT) -> MarketSnapshot:
     symbol = _check_symbol(symbol)
-    depth = await client.fetch_depth(symbol, SNAPSHOT_DEPTH)
-    snap = snapshot_from_depth(symbol, depth, datetime.now(timezone.utc))
+    if market == MARKET_PERP:
+        depth = await client.fetch_futures_depth(symbol, SNAPSHOT_DEPTH)
+    else:
+        depth = await client.fetch_depth(symbol, SNAPSHOT_DEPTH)
+    snap = snapshot_from_depth(symbol, depth, datetime.now(timezone.utc), market)
     db.add(snap)
     db.commit()
     db.refresh(snap)
     return snap
 
 
-async def capture_all_snapshots(db: Session, client: BinanceClient) -> dict:
+async def capture_all_snapshots(db: Session, client: BinanceClient,
+                                markets: tuple = MARKETS) -> dict:
+    """Spot and perp books for every symbol. Keys: SYMBOL (spot) and SYMBOL:USDM_PERP."""
     result = {}
-    for symbol in SYMBOLS:
-        try:
-            snap = await capture_snapshot(db, client, symbol)
-            result[symbol] = {"id": snap.id, "spread_bps": str(round(snap.spread_bps, 4))}
-        except Exception as e:  # one symbol failing must not stop the others
-            db.rollback()
-            logger.error("Snapshot capture failed", symbol=symbol, error=str(e))
-            result[symbol] = {"error": str(e)}
+    for market in markets:
+        for symbol in SYMBOLS:
+            key = symbol if market == MARKET_SPOT else f"{symbol}:{market}"
+            try:
+                snap = await capture_snapshot(db, client, symbol, market)
+                result[key] = {"id": snap.id, "spread_bps": str(round(snap.spread_bps, 4))}
+            except Exception as e:  # one symbol failing must not stop the others
+                db.rollback()
+                logger.error("Snapshot capture failed", symbol=symbol, market=market, error=str(e))
+                result[key] = {"error": str(e)}
     return result
 
 
-def latest_snapshot(db: Session, symbol: str, at: datetime | None = None) -> MarketSnapshot | None:
-    """Newest snapshot observed at or before `at` (never a future one)."""
+def latest_snapshot(db: Session, symbol: str, at: datetime | None = None,
+                    market: str = MARKET_SPOT) -> MarketSnapshot | None:
+    """Newest snapshot of `market` observed at or before `at` (never a future one)."""
     return (db.query(MarketSnapshot)
-            .filter(MarketSnapshot.symbol == symbol, MarketSnapshot.observed_at <= _utc(at))
+            .filter(MarketSnapshot.market == market, MarketSnapshot.symbol == symbol,
+                    MarketSnapshot.observed_at <= _utc(at))
             .order_by(MarketSnapshot.observed_at.desc()).first())
 
 
@@ -183,16 +207,17 @@ def market_stats(db: Session, symbol: str, timeframe: str, at: datetime | None =
     )
 
 
-def spread_stats(db: Session, symbol: str, hours: int = 24, now: datetime | None = None) -> dict:
+def spread_stats(db: Session, symbol: str, hours: int = 24, now: datetime | None = None,
+                 market: str = MARKET_SPOT) -> dict:
     symbol = _check_symbol(symbol)
     now = _utc(now)
     rows = (db.query(MarketSnapshot.spread_bps, MarketSnapshot.best_bid, MarketSnapshot.bid_qty,
                      MarketSnapshot.best_ask, MarketSnapshot.ask_qty)
-            .filter(MarketSnapshot.symbol == symbol,
+            .filter(MarketSnapshot.market == market, MarketSnapshot.symbol == symbol,
                     MarketSnapshot.observed_at > now - timedelta(hours=hours),
                     MarketSnapshot.observed_at <= now)
             .all())
-    base = {"symbol": symbol, "window_hours": hours, "samples": len(rows), "provenance": E.OBSERVED}
+    base = {"symbol": symbol, "market": market, "window_hours": hours, "samples": len(rows), "provenance": E.OBSERVED}
     if not rows:
         return base
     spreads = sorted(Decimal(r.spread_bps) for r in rows)
@@ -325,13 +350,14 @@ def round_trip(db: Session, *, symbol: str, direction: str = "LONG", quantity=No
     return {"entry": entry.to_dict(), "exit": exit_.to_dict(), "summary": rt.to_dict()}
 
 
-def fee_terms_resolver(db: Session, symbol: str, account_tier: str = "REGULAR"):
+def fee_terms_resolver(db: Session, symbol: str, account_tier: str = "REGULAR",
+                       market: str = MARKET_SPOT):
     """In-memory equivalent of resolve_fee_schedule for many lookups (backtests).
 
     Returns t -> FeeTerms; raises CostConfigError for a time with no schedule in force.
     """
     rows = (db.query(FeeSchedule)
-            .filter(FeeSchedule.account_tier == account_tier,
+            .filter(FeeSchedule.market == market, FeeSchedule.account_tier == account_tier,
                     or_(FeeSchedule.symbol == symbol, FeeSchedule.symbol.is_(None)))
             .order_by(FeeSchedule.effective_from.desc()).all())
     specific = [r for r in rows if r.symbol == symbol]
@@ -347,7 +373,7 @@ def fee_terms_resolver(db: Session, symbol: str, account_tier: str = "REGULAR"):
                         cache[r.id] = fee_terms(r)
                     return cache[r.id]
         raise CostConfigError("NO_FEE_SCHEDULE",
-                              f"no {account_tier} fee schedule for {symbol} at {t.isoformat()}")
+                              f"no {market} {account_tier} fee schedule for {symbol} at {t.isoformat()}")
 
     return at
 
@@ -364,7 +390,84 @@ def backtest_scenarios(db: Session, symbol: str, names=("OPTIMISTIC", "NORMAL", 
             name=name,
             assumptions=to_assumptions(row.scenario, row.params, row.id),
             fee_terms_at=fee_terms_resolver(db, symbol, tier),
+            perp_fee_terms_at=fee_terms_resolver(db, symbol, tier, MARKET_PERP),
             refs={"assumption_set_id": row.id, "version": row.version,
                   "params_hash": row.params_hash, "params": row.params, "account_tier": tier},
         ))
     return out
+
+
+# ── Funding rates (USD-M perpetual, public) ──────────────
+
+
+def _funding_start(db: Session, symbol: str) -> datetime:
+    """Resume after the newest stored event, else backfill from before the oldest 1h candle."""
+    last = (db.query(FundingRate.funding_time).filter_by(symbol=symbol)
+            .order_by(FundingRate.funding_time.desc()).first())
+    if last:
+        return _utc(last[0]) + timedelta(milliseconds=1)
+    oldest = (db.query(OHLCVCandle.open_time)
+              .filter_by(symbol=symbol, timeframe="1h").order_by(OHLCVCandle.open_time).first())
+    base = _utc(oldest[0]) if oldest else datetime.now(timezone.utc) - timedelta(days=400)
+    return base - FUNDING_BACKFILL_MARGIN
+
+
+async def sync_funding_rates(db: Session, client: BinanceClient, symbol: str,
+                             max_pages: int = 50) -> int:
+    """Store funding events newer than what is stored (idempotent). Returns rows inserted."""
+    symbol = _check_symbol(symbol)
+    start = _funding_start(db, symbol)
+    inserted = 0
+    for _ in range(max_pages):
+        rows = await client.fetch_funding_rates(symbol, int(start.timestamp() * 1000))
+        if not rows:
+            break
+        existing = {(_utc(t)) for (t,) in db.query(FundingRate.funding_time)
+                    .filter(FundingRate.symbol == symbol,
+                            FundingRate.funding_time >= rows[0]["funding_time"],
+                            FundingRate.funding_time <= rows[-1]["funding_time"])}
+        for r in rows:
+            if r["funding_time"] in existing:
+                continue
+            db.add(FundingRate(symbol=symbol, funding_time=r["funding_time"],
+                               funding_rate=Decimal(r["funding_rate"]),
+                               mark_price=Decimal(r["mark_price"]) if r["mark_price"] else None,
+                               source=FUNDING_SOURCE))
+            inserted += 1
+        db.commit()
+        if len(rows) < 1000:
+            break
+        start = rows[-1]["funding_time"] + timedelta(milliseconds=1)
+    return inserted
+
+
+async def sync_all_funding_rates(db: Session, client: BinanceClient) -> dict:
+    result = {}
+    for symbol in SYMBOLS:
+        try:
+            result[symbol] = {"inserted": await sync_funding_rates(db, client, symbol)}
+        except Exception as e:  # one symbol failing must not stop the others
+            db.rollback()
+            logger.error("Funding sync failed", symbol=symbol, error=str(e))
+            result[symbol] = {"error": str(e)}
+    return result
+
+
+def load_funding_series(db: Session, symbol: str, start: datetime | None = None,
+                        end: datetime | None = None) -> FundingSeries:
+    q = db.query(FundingRate).filter(FundingRate.symbol == symbol)
+    if start is not None:
+        q = q.filter(FundingRate.funding_time > _utc(start))
+    if end is not None:
+        q = q.filter(FundingRate.funding_time <= _utc(end))
+    return FundingSeries([FundingEvent(_utc(r.funding_time), Decimal(r.funding_rate),
+                                       Decimal(r.mark_price) if r.mark_price is not None else None)
+                          for r in q.order_by(FundingRate.funding_time).all()])
+
+
+def spot_close_fallback(db: Session, symbol: str):
+    """t -> close of the last 1h spot candle closed at/before t (funding mark fallback)."""
+    def at(t: datetime) -> Decimal | None:
+        c = _closed_candles(db, symbol, "1h", _utc(t), 1)
+        return Decimal(repr(c[0].close)) if c else None
+    return at

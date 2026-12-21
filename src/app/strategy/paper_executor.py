@@ -18,7 +18,14 @@ Execution model (docs/architecture/TRADING_COST_ENGINE.md §9):
   stop first when ambiguous). The exit is priced with the observed book shape recentred
   on the trigger price; without a fresh book (or with too little depth) the fallback
   assumptions are used and flagged — closing is never blocked by missing data.
-- PnL: gross at mid/reference prices; net = gross - fees - spread - slippage - impact.
+- PnL: gross at mid/reference prices; net = gross - fees - spread - slippage - impact
+  (+ funding for perp positions).
+- Markets: LONG trades are simulated on SPOT. SHORT trades are simulated as 1x USD-M
+  perpetual positions (USDM_PERP): perp fee schedule, the perp order book's shape
+  recentred on the spot reference price (signals, stops and targets are spot levels, so
+  gross PnL stays on spot prices; the perp/spot basis at entry and exit is recorded, not
+  traded), and funding from stored public funding rates, settled for every event with
+  entry < funding_time <= exit. Entries are refused without a fresh perp book as well.
 """
 
 import uuid
@@ -44,6 +51,8 @@ from app.costs.service import (
 )
 from app.database.database import SessionLocal
 from app.database.models import (
+    MARKET_PERP,
+    MARKET_SPOT,
     DataFreshness,
     MarketSnapshot,
     OHLCVCandle,
@@ -54,7 +63,7 @@ from app.database.models import (
     SystemEvent,
 )
 from app.strategy.exit_rules import exit_hit, price_hit
-from app.strategy.marks import mark_price
+from app.strategy.marks import mark_price, settle_funding
 from app.strategy.risk_manager import available_cash, update_portfolio_snapshot
 
 logger = structlog.get_logger()
@@ -65,6 +74,7 @@ EXIT_STATUS = {"SL": "CLOSED_SL", "SL_GAP": "CLOSED_SL", "TP": "CLOSED_TP", "TP_
                "MANUAL": "CLOSED_MANUAL"}
 MID_AT_TRIGGER = "MID_AT_TRIGGER_PRICE"
 MARK_FROM_CANDLE = "MID_FROM_LAST_1H_CANDLE"
+PERP_SHAPE_ON_SPOT_MID = "PERP_BOOK_SHAPE_ON_SPOT_REFERENCE"
 
 
 @dataclass
@@ -83,11 +93,23 @@ def _utc(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def _cost_setup(db: Session, symbol: str):
+def market_for(direction: str) -> str:
+    """LONG -> SPOT; SHORT -> USD-M perpetual (Spot cannot short)."""
+    return MARKET_PERP if direction == "SHORT" else MARKET_SPOT
+
+
+def _cost_setup(db: Session, symbol: str, market: str = MARKET_SPOT):
     row = resolve_assumption_set(db, PAPER_COST_SCENARIO)
     assumptions = to_assumptions(row.scenario, row.params, row.id)
-    fees_at = fee_terms_resolver(db, symbol, row.params.get("account_tier", "REGULAR"))
+    fees_at = fee_terms_resolver(db, symbol, row.params.get("account_tier", "REGULAR"), market)
     return row, assumptions, fees_at
+
+
+def _basis_bps(perp: MarketSnapshot | None, spot: MarketSnapshot | None) -> float | None:
+    if perp is None or spot is None:
+        return None
+    return round(float((perp.mid - spot.mid) / spot.mid * 10000), 4)
+
 
 
 def _candles_fresh(db: Session, symbol: str, now: datetime) -> dict:
@@ -135,9 +157,10 @@ def execute_paper_entry(
             return ExecutionResult(trade=existing)
 
         side = "BUY" if signal.direction == "LONG" else "SELL"
+        market = market_for(signal.direction)
         order = PaperOrder(
             order_uid=_uid("ord"), signal_uid=signal.signal_uid, purpose="ENTRY",
-            symbol=signal.symbol, side=side, order_type=order_type, time_in_force="IOC",
+            symbol=signal.symbol, market=market, side=side, order_type=order_type, time_in_force="IOC",
             limit_price=Decimal(repr(float(limit_price))) if limit_price else None,
             requested_qty=Decimal(repr(float(signal.position_size_qty))), filled_qty=Decimal(0),
             warnings=[],
@@ -147,7 +170,7 @@ def execute_paper_entry(
             order.status, order.reject_code, order.reject_reason = "REJECTED", code, reason
             db.add(order)
             db.add(SystemEvent(event_type="paper_order_rejected", source="paper_executor",
-                               message=f"{signal.symbol} {side} {order_type}: {code} - {reason}"))
+                               message=f"{signal.symbol} {market} {side} {order_type}: {code} - {reason}"))
             db.commit()
             db.refresh(order)
             logger.warning("Simulated entry order rejected", signal_uid=signal.signal_uid,
@@ -155,7 +178,7 @@ def execute_paper_entry(
             return ExecutionResult(order=order, code=code, reason=reason)
 
         try:
-            set_row, assumptions, fees_at = _cost_setup(db, signal.symbol)
+            set_row, assumptions, fees_at = _cost_setup(db, signal.symbol, market)
             fees = fees_at(now)
         except CostConfigError as e:
             return reject(e.code, str(e))
@@ -178,6 +201,19 @@ def execute_paper_entry(
         order.market_data_source = "ORDER_BOOK_SNAPSHOT"
         book = book_from_snapshot(snap)
         order.reference_price = book.mid
+        perp_snap = None
+        if market == MARKET_PERP:
+            # Safeguard 2b: the perp book (shape of the simulated fill) must be fresh too
+            perp_snap = latest_snapshot(db, signal.symbol, now, MARKET_PERP)
+            perp_age = _snapshot_age(perp_snap, now)
+            if perp_snap is None:
+                return reject("NO_PERP_ORDER_BOOK", "no USD-M perpetual order book snapshot recorded")
+            if perp_age > assumptions.max_snapshot_age_seconds:
+                return reject("STALE_PERP_ORDER_BOOK",
+                              f"newest perp snapshot is {int(perp_age)}s old "
+                              f"(max {assumptions.max_snapshot_age_seconds}s)")
+            order.snapshot_id, order.snapshot_age_seconds = perp_snap.id, perp_age
+            book = book_from_snapshot(perp_snap).recentred(book.mid)
 
         # Safeguard 3: the market already moved through the plan
         mid = float(book.mid)
@@ -190,6 +226,8 @@ def execute_paper_entry(
         leg = E.price_leg(symbol=signal.symbol, side=side, quantity=order.requested_qty,
                           fees=fees, assumptions=assumptions, book=book, order_type=order_type,
                           limit_price=order.limit_price, stats=stats, now=now)
+        if market == MARKET_PERP:
+            leg.warnings.append(PERP_SHAPE_ON_SPOT_MID)
         order.warnings = list(leg.warnings)
         if order_type == "LIMIT" and leg.liquidity == "MAKER":
             return reject("LIMIT_NOT_MARKETABLE",
@@ -238,12 +276,14 @@ def execute_paper_entry(
             entry_impact_cost=float(leg.impact_quote),
             planned_risk_usdt=abs(signal.entry_price - signal.stop_loss) * qty,
             cost_assumption_set_id=set_row.id,
+            market=market,
+            entry_basis_bps=_basis_bps(perp_snap, snap),
         )
         order.trade_uid = trade.trade_uid
         db.add(trade)
         db.add(SystemEvent(
             event_type="paper_entry", source="paper_executor",
-            message=(f"{signal.direction} {signal.symbol} {order.status} {qty} of "
+            message=(f"{signal.direction} {signal.symbol} {market} {order.status} {qty} of "
                      f"{signal.position_size_qty} @ {float(leg.simulated_price):.4f} "
                      f"(mid {mid}, planned {signal.entry_price}, costs {float(leg.total_cost_quote):.4f})"),
         ))
@@ -271,25 +311,40 @@ def execute_paper_entry(
 
 def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: str,
            exit_time: datetime, now: datetime, use_book_mid: bool = False) -> dict:
-    """Price and book the exit of `trade` (row must be locked by the caller)."""
-    set_row, assumptions, fees_at = _cost_setup(db, trade.symbol)
+    """Price and book the exit of `trade` (row must be locked by the caller).
+
+    Reference price: the trigger level, or for a manual close the fresh spot mid. Book
+    shape: the spot book (SPOT trades) or the perp book (USDM_PERP trades), recentred on
+    the reference when it is not the book's own mid.
+    """
+    market = trade.market or MARKET_SPOT
+    set_row, assumptions, fees_at = _cost_setup(db, trade.symbol, market)
     side = "SELL" if trade.direction == "LONG" else "BUY"
     qty = Decimal(repr(trade.quantity))
-    snap = latest_snapshot(db, trade.symbol, now)
+    max_age = assumptions.max_snapshot_age_seconds
+    spot_snap = latest_snapshot(db, trade.symbol, now)
+    spot_age = _snapshot_age(spot_snap, now)
+    spot_fresh = spot_snap is not None and spot_age <= max_age
+    snap = spot_snap if market == MARKET_SPOT else latest_snapshot(db, trade.symbol, now, market)
     age = _snapshot_age(snap, now)
-    fresh = snap is not None and age <= assumptions.max_snapshot_age_seconds
+    fresh = snap is not None and age <= max_age
     extra: list[str] = []
     stats = market_stats(db, trade.symbol, "1h", exit_time, IMPACT_LOOKBACK_BARS)
     common = dict(symbol=trade.symbol, side=side, quantity=qty, fees=fees_at(exit_time),
                   assumptions=assumptions, stats=stats)
 
     observed_mid = False
-    if fresh:
+    if use_book_mid and spot_fresh:
+        reference = float(spot_snap.mid)
+        observed_mid = True
+    if fresh and reference is not None:
         book = book_from_snapshot(snap)
-        if use_book_mid:
-            reference = float(book.mid)
-            observed_mid = True
-        else:
+        if market == MARKET_PERP:
+            book = book.recentred(Decimal(repr(reference)))
+            extra.append(PERP_SHAPE_ON_SPOT_MID)
+            if not observed_mid:
+                extra.append(MID_AT_TRIGGER)
+        elif not observed_mid:
             book = book.recentred(Decimal(repr(reference)))
             extra.append(MID_AT_TRIGGER)
         leg = E.price_leg(book=book, now=now, **common)
@@ -300,7 +355,7 @@ def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: s
             source = "FALLBACK_INSUFFICIENT_DEPTH"
             observed_mid = False
     else:
-        if reference is None:  # manual close without a fresh book: last 1h candle close
+        if reference is None:  # manual close without a fresh spot book: last 1h candle close
             m = mark_price(db, trade.symbol, now)
             if m is None:
                 raise CostConfigError("NO_MARKET_DATA", f"no price for {trade.symbol}")
@@ -315,9 +370,16 @@ def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: s
         if w not in leg.warnings:
             leg.warnings.append(w)
 
+    funding = None
+    if market == MARKET_PERP:
+        funding = settle_funding(db, trade, exit_time)
+        for w in funding.warnings:
+            if w not in leg.warnings:
+                leg.warnings.append(w)
+
     order = PaperOrder(
         order_uid=_uid("ord"), signal_uid=trade.signal_uid, trade_uid=trade.trade_uid,
-        purpose="EXIT", exit_reason=reason, symbol=trade.symbol, side=side,
+        purpose="EXIT", exit_reason=reason, symbol=trade.symbol, market=market, side=side,
         order_type="MARKET", time_in_force="IOC", requested_qty=qty, filled_qty=leg.filled_qty,
         avg_fill_price=leg.simulated_price, reference_price=leg.mid, status="FILLED",
         market_data_source=source, snapshot_id=snap.id if (snap and fresh) else None,
@@ -337,7 +399,8 @@ def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: s
     impact = (trade.entry_impact_cost or 0) + float(leg.impact_quote)
     fees = (trade.entry_fee or 0) + float(leg.fee_quote)
     total_costs = fees + spread + slippage + impact
-    net = gross - total_costs
+    funding_pnl = float(funding.amount) if funding is not None else 0.0
+    net = gross - total_costs + funding_pnl
     risk = trade.planned_risk_usdt or abs(trade.planned_entry - trade.stop_loss) * trade.quantity
 
     trade.status = EXIT_STATUS[reason]
@@ -354,6 +417,10 @@ def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: s
     trade.gross_pnl = round(gross, 8)
     trade.total_fees = round(fees, 8)
     trade.total_costs = round(total_costs, 8)
+    if funding is not None:
+        trade.funding_pnl = round(funding_pnl, 8)
+        trade.funding_events = funding.events
+        trade.exit_basis_bps = _basis_bps(snap if fresh else None, spot_snap if spot_fresh else None)
     trade.net_pnl = round(net, 8)
     trade.net_pnl_pct = round(net / trade.notional_usdt * 100, 6) if trade.notional_usdt else None
     trade.realized_rr = round(net / risk, 6) if risk else None
@@ -361,14 +428,17 @@ def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: s
     db.add(SystemEvent(
         event_type="paper_exit", source="paper_executor",
         message=(f"{reason} {trade.symbol} @ {trade.exit_price:.4f} (ref {float(leg.mid):.4f}, "
-                 f"{source}) | gross {gross:.4f} costs {total_costs:.4f} net {net:.4f} USDT"),
+                 f"{source}) | gross {gross:.4f} costs {total_costs:.4f} "
+                 + (f"funding {funding_pnl:+.4f} " if funding is not None else "")
+                 + f"net {net:.4f} USDT"),
     ))
     db.commit()
     logger.info("Paper trade closed", trade_uid=trade.trade_uid, reason=reason, net_pnl=net,
                 source=source)
     return {"trade_uid": trade.trade_uid, "symbol": trade.symbol, "exit_reason": reason,
             "exit_price": trade.exit_price, "gross_pnl": trade.gross_pnl,
-            "total_costs": trade.total_costs, "net_pnl": trade.net_pnl,
+            "total_costs": trade.total_costs, "funding_pnl": trade.funding_pnl,
+            "net_pnl": trade.net_pnl, "market": market,
             "realized_rr": trade.realized_rr, "market_data_source": source,
             "warnings": list(leg.warnings)}
 
@@ -385,7 +455,8 @@ def find_exit(db: Session, trade: PaperTrade, now: datetime):
     if first_bar < entry:
         first_bar += timedelta(hours=1)
     snaps = (db.query(MarketSnapshot.observed_at, MarketSnapshot.mid)
-             .filter(MarketSnapshot.symbol == trade.symbol, MarketSnapshot.observed_at > entry,
+             .filter(MarketSnapshot.market == MARKET_SPOT,   # stops/targets are spot levels
+                     MarketSnapshot.symbol == trade.symbol, MarketSnapshot.observed_at > entry,
                      MarketSnapshot.observed_at < min(first_bar, now))
              .order_by(MarketSnapshot.observed_at).all())
     for observed_at, mid in snaps:

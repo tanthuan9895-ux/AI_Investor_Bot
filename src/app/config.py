@@ -26,6 +26,8 @@ class Settings(BaseSettings):
 
     # --- Binance (public data only — no trading credentials) ---
     binance_base_url: str = "https://api.binance.com"
+    # USD-M futures PUBLIC market data only (depth, funding rates). No keys, no orders.
+    binance_futures_base_url: str = "https://fapi.binance.com"
 
     # --- Paper Trading ---
     paper_equity: float = 10000.0

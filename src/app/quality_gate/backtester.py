@@ -34,7 +34,7 @@ from app.costs.backtest import (
     sensitivity,
     trade_log,
 )
-from app.costs.service import backtest_scenarios, record_leg
+from app.costs.service import backtest_scenarios, load_funding_series, record_leg
 from app.strategy.exit_rules import exit_hit
 
 logger = structlog.get_logger()
@@ -232,8 +232,11 @@ def run_backtest(
 def _price_paths(db, bt, symbol: str, config, paths, candles) -> tuple[dict, dict]:
     """Price `paths` under NO_COSTS + every cost scenario; persist BACKTEST cost records."""
     stats = CandleStats(candles, "1h", IMPACT_LOOKBACK_BARS)
+    shorts = [p for p in paths if p.direction == "SHORT"]
+    funding = (load_funding_series(db, symbol, min(p.entry_time for p in shorts),
+                                   max(p.exit_time for p in shorts)) if shorts else None)
     kw = dict(initial_equity=config.paper_equity, risk_pct=config.risk_per_trade_pct,
-              symbol=symbol, stats=stats)
+              symbol=symbol, stats=stats, funding=funding)
     scenarios = backtest_scenarios(db, symbol)
     results = {NO_COSTS: apply_costs(paths, no_cost_scenario(), **kw)}
     for sc in scenarios:
@@ -253,10 +256,16 @@ def _price_paths(db, bt, symbol: str, config, paths, candles) -> tuple[dict, dic
         "allow_short": bool(getattr(config, "allow_short", False)),
         "intrabar_assumption": "SL_FIRST; gaps through a level fill at the bar open",
         "exit_order_type": "MARKET (taker) for SL, TP and end of data",
+        "short_model": ("SHORT = 1x USD-M perpetual: perp fee schedule; funding from stored "
+                        "public funding history, settled when entry < funding_time <= exit, "
+                        "mark price from the event (or last 1h spot close if missing, ASSUMED); "
+                        "prices are spot references (perp basis not modelled); "
+                        "net = gross - costs + funding"),
+        "funding_events_loaded": len(funding) if funding is not None else 0,
         "scenarios": {
             name: {"metrics": r["metrics"],
                    "assumptions": next((sc.refs for sc in scenarios if sc.name == name), None),
-                   "trade_net_pnl": [round(float(t["rt"].net_pnl), 6) for t in r["trades"]],
+                   "trade_net_pnl": [round(float(t["net_pnl"]), 6) for t in r["trades"]],
                    "trade_r": [round(float(t["r_multiple"]), 6) for t in r["trades"]]}
             for name, r in results.items()
         },
@@ -550,7 +559,8 @@ def run_walk_forward(
 
 
 _SUM_KEYS = ("total_trades", "win_count", "loss_count", "gross_pnl", "fees", "spread_cost",
-             "slippage_cost", "market_impact_estimate", "total_cost", "net_pnl")
+             "slippage_cost", "market_impact_estimate", "total_cost", "funding_pnl",
+             "short_trades", "funding_incomplete_trades", "net_pnl")
 
 
 def _pool_oos(test_results: list[dict]) -> dict:
@@ -559,7 +569,7 @@ def _pool_oos(test_results: list[dict]) -> dict:
     names = test_results[0]["cost_report"]["scenarios"].keys()
     for name in names:
         ms = [r["cost_report"]["scenarios"][name]["metrics"] for r in test_results]
-        agg = {k: round(sum(m[k] or 0 for m in ms), 6) for k in _SUM_KEYS}
+        agg = {k: round(sum(m.get(k) or 0 for m in ms), 6) for k in _SUM_KEYS}
         agg["max_window_drawdown_pct"] = max((m["max_drawdown_pct"] or 0) for m in ms)
         agg["win_rate_pct"] = (round(agg["win_count"] / agg["total_trades"] * 100, 2)
                                if agg["total_trades"] else None)

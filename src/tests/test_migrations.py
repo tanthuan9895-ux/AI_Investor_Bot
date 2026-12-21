@@ -51,7 +51,7 @@ def test_roundtrip_downgrade_upgrade(scratch_engine):
         assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == HEAD
         # 0003 seeds are recreated, not duplicated, by a round trip
         assert c.execute(text("SELECT count(*) FROM cost_assumption_sets")).scalar() == 3
-        assert c.execute(text("SELECT count(*) FROM fee_schedules")).scalar() == 4
+        assert c.execute(text("SELECT count(*) FROM fee_schedules")).scalar() == 8   # spot + perp
 
 
 def test_0002_backfills_signal_lifecycle_and_closed_flag(scratch_engine):

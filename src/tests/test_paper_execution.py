@@ -9,6 +9,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 
 from app.database.models import (
+    FeeSchedule,
+    MarketSnapshot,
     OHLCVCandle,
     PaperOrder,
     PaperTrade,
@@ -20,7 +22,14 @@ from app.database.models import (
 from app.main import app
 from app.strategy import paper_executor as PE
 from app.strategy.approval_service import approve_signal
-from tests.conftest import make_candles, make_config, make_market, make_signal
+from tests.conftest import (
+    add_funding,
+    make_candles,
+    make_config,
+    make_market,
+    make_perp_book,
+    make_signal,
+)
 
 
 def sig(db, uid):
@@ -360,12 +369,19 @@ def test_cash_rechecked_at_actual_fill_price(db):
     assert db.query(PaperTrade).count() == 0
 
 
-# ── SHORT (strategy v2, allow_short=true) ────────────────
+# ── SHORT = 1x USD-M perpetual (strategy v2, allow_short=true) ──
+# Spot book: mid 100, bids 99.95/99.94...; perp book: mid 100.08 (+8 bps basis), bids
+# 100.06/100.05... The perp shape is recentred on the spot reference: ratio R = 100/100.08.
+
+R = 100 / 100.08
+PERP_TAKER = 0.0005
 
 
-def open_short(db, **market):
+def open_short(db, perp=True, **market):
     make_config(db, allow_short=True)
     make_market(db, **market)
+    if perp:
+        make_perp_book(db)
     make_signal(db, signal_uid="sh", direction="SHORT", stop_loss=105.0, take_profit=90.0)
     res = approve_signal("sh")
     assert res["status"] == "APPROVED_AND_EXECUTED", res
@@ -373,45 +389,76 @@ def open_short(db, **market):
     return db.query(PaperTrade).one()
 
 
-def test_short_entry_sells_into_bids(db):
+def test_short_entry_uses_perp_book_shape_and_perp_fees(db):
     t = open_short(db)
-    # bids 99.95 x5, 99.94 x5 -> 10 units sold: VWAP 99.945; mid 100
-    assert t.direction == "SHORT" and t.quantity == 10
-    assert t.actual_entry == pytest.approx(99.945)
-    assert t.entry_spread_cost == pytest.approx(0.5)        # (100 - 99.95) x 10
-    assert t.entry_slippage_cost == pytest.approx(0.05)     # (99.95 - 99.945) x 10
-    assert t.planned_risk_usdt == pytest.approx(50.0)       # (105 - 100) x 10
+    b1, b2 = 100.06 * R, 100.05 * R
+    vwap = (b1 + b2) / 2
+    assert (t.direction, t.market, t.quantity) == ("SHORT", "USDM_PERP", 10)
+    assert t.entry_mid == pytest.approx(100.0)              # spot reference, not the perp mid
+    assert t.actual_entry == pytest.approx(vwap)
+    assert t.entry_spread_cost == pytest.approx((100 - b1) * 10)
+    assert t.entry_slippage_cost == pytest.approx((b1 - vwap) * 10)
+    assert t.entry_fee == pytest.approx(vwap * 10 * PERP_TAKER)   # perp taker, not spot 0.1 %
+    assert t.entry_basis_bps == pytest.approx(8.0)
+    assert t.planned_risk_usdt == pytest.approx(50.0)
     o = db.query(PaperOrder).filter_by(order_uid=t.entry_order_uid).one()
-    assert (o.side, o.status) == ("SELL", "FILLED")
-    c = TestClient(app)
-    make_market(db, mid=99.0, candles=False)
-    [p] = c.get("/api/trading/positions?state=open").json()["positions"]
-    assert p["unrealized_pnl"] == pytest.approx((t.actual_entry - 99.0) * 10 - t.entry_fee)
+    assert (o.side, o.status, o.market) == ("SELL", "FILLED", "USDM_PERP")
+    assert "PERP_BOOK_SHAPE_ON_SPOT_REFERENCE" in o.warnings
+    perp_snap = db.query(MarketSnapshot).filter_by(market="USDM_PERP").one()
+    assert o.snapshot_id == perp_snap.id
+    rec = db.get(TradeCostRecord, o.cost_record_id)
+    assert float(rec.fee_rate) == pytest.approx(PERP_TAKER)
+    assert db.get(FeeSchedule, rec.fee_schedule_id).market == "USDM_PERP"
 
 
-def test_short_take_profit_below_entry_is_a_gain(db):
+@pytest.mark.parametrize("perp_age,code", [(None, "NO_PERP_ORDER_BOOK"),
+                                           (900, "STALE_PERP_ORDER_BOOK")])
+def test_short_refused_without_fresh_perp_book(db, perp_age, code):
+    make_config(db, allow_short=True)
+    make_market(db)
+    if perp_age is not None:
+        make_perp_book(db, age_seconds=perp_age)
+    make_signal(db, signal_uid="np", direction="SHORT", stop_loss=105.0, take_profit=90.0)
+    res = approve_signal("np")
+    assert res["status"] == "ORDER_REJECTED" and res["order_code"] == code
+    assert db.query(PaperTrade).count() == 0
+
+
+def test_short_take_profit_settles_funding_received(db):
     t = open_short(db)
-    bar = next_hour(t.entry_time)
+    entry = t.entry_time
+    bar = next_hour(entry)
+    add_funding(db, "BTCUSDT", entry - timedelta(hours=1), 0.01, 100)     # before entry: ignored
+    add_funding(db, "BTCUSDT", entry + (bar - entry) / 2, 0.0001, 95)     # held: counts
+    add_funding(db, "BTCUSDT", bar + timedelta(minutes=1), 0.01, 90)      # after exit: ignored
     add_bar(db, bar, 99.5, 100.0, 89.0, 89.5)
     now = bar + timedelta(minutes=30)
     make_market(db, mid=89.5, candles=False, now=now)
+    make_perp_book(db, mid=89.6, now=now)
     [res] = PE.check_open_trades_against_candles(now=now)
     db.expire_all()
     t = db.query(PaperTrade).one()
-    assert (t.status, t.exit_reason) == ("CLOSED_TP", "TP")
+    assert (t.status, t.exit_reason, res["market"]) == ("CLOSED_TP", "TP", "USDM_PERP")
     assert t.exit_mid == pytest.approx(90.0)
-    assert db.query(PaperOrder).filter_by(purpose="EXIT").one().side == "BUY"
+    o = db.query(PaperOrder).filter_by(purpose="EXIT").one()
+    assert (o.side, o.market) == ("BUY", "USDM_PERP")
     assert t.exit_price > t.exit_mid                          # buying back pays the ask
-    assert t.gross_pnl == pytest.approx(100.0)               # (100 - 90) x 10 at mid
-    assert t.net_pnl == pytest.approx(t.gross_pnl - t.total_costs)
-    # identity: net = (entry fill - exit fill) x qty - fees
-    assert t.net_pnl == pytest.approx((t.actual_entry - t.exit_price) * 10 - t.total_fees)
-    assert 0 < t.net_pnl < t.gross_pnl
+    assert t.exit_fee == pytest.approx(t.exit_price * 10 * PERP_TAKER)
+    assert t.funding_events == 1
+    assert t.funding_pnl == pytest.approx(0.0001 * 10 * 95)   # short receives positive funding
+    assert t.gross_pnl == pytest.approx(100.0)               # (100 - 90) x 10 at reference
+    assert t.net_pnl == pytest.approx(t.gross_pnl - t.total_costs + t.funding_pnl)
+    # identity: net = (entry fill - exit fill) x qty - fees + funding
+    assert t.net_pnl == pytest.approx((t.actual_entry - t.exit_price) * 10 - t.total_fees
+                                      + t.funding_pnl)
+    assert t.exit_basis_bps == pytest.approx((89.6 - 89.5) / 89.5 * 1e4, abs=1e-3)
+    assert "FUNDING_DATA_INCOMPLETE" not in o.warnings
 
 
-def test_short_stop_above_entry_is_a_loss(db):
+def test_short_stop_pays_negative_funding(db):
     t = open_short(db)
     bar = next_hour(t.entry_time)
+    add_funding(db, "BTCUSDT", t.entry_time + (bar - t.entry_time) / 2, -0.0002, None)  # no mark
     add_bar(db, bar, 100.5, 106.0, 100.0, 105.5)
     now = bar + timedelta(hours=2)
     PE.check_open_trades_against_candles(now=now)
@@ -419,12 +466,52 @@ def test_short_stop_above_entry_is_a_loss(db):
     t = db.query(PaperTrade).one()
     assert t.status == "CLOSED_SL" and t.exit_mid == pytest.approx(105.0)
     assert t.gross_pnl == pytest.approx(-50.0)
+    # mark missing -> last closed 1h spot close (100) is used and flagged
+    assert t.funding_pnl == pytest.approx(-0.0002 * 10 * 100)
+    o = db.query(PaperOrder).filter_by(purpose="EXIT").one()
+    assert "FUNDING_MARK_FROM_SPOT_CANDLE" in o.warnings
+    assert t.net_pnl == pytest.approx(t.gross_pnl - t.total_costs + t.funding_pnl)
     assert t.net_pnl < t.gross_pnl < 0
+
+
+def test_short_without_funding_data_is_flagged_not_hidden(db):
+    t = open_short(db)
+    make_market(db, mid=101.0, candles=False)
+    make_perp_book(db, mid=101.08)
+    res = PE.close_trade_manually(t.trade_uid)
+    db.expire_all()
+    t = db.query(PaperTrade).one()
+    assert t.status == "CLOSED_MANUAL" and t.funding_pnl == 0 and t.funding_events == 0
+    assert "FUNDING_DATA_INCOMPLETE" in res["warnings"]
+    assert t.exit_mid == pytest.approx(101.0)                  # observed spot mid
+
+
+def test_short_unrealized_includes_accrued_funding(db):
+    t = open_short(db)
+    add_funding(db, "BTCUSDT", t.entry_time + timedelta(microseconds=1), 0.0003, 100)  # already past
+    make_market(db, mid=99.0, candles=False)
+    c = TestClient(app)
+    [p] = c.get("/api/trading/positions?state=open").json()["positions"]
+    fund = 0.0003 * 10 * 100
+    assert p["market"] == "USDM_PERP" and p["accrued_funding"] == pytest.approx(fund)
+    assert p["unrealized_pnl"] == pytest.approx((t.actual_entry - 99.0) * 10 - t.entry_fee + fund)
+
+
+def test_long_stays_on_spot_without_funding(db):
+    t = open_trade(db)
+    assert t.market == "SPOT" and t.entry_basis_bps is None
+    add_funding(db, "BTCUSDT", t.entry_time + timedelta(seconds=1), 0.01, 100)
+    make_market(db, mid=102.0, candles=False)
+    PE.close_trade_manually(t.trade_uid)
+    db.expire_all()
+    t = db.query(PaperTrade).one()
+    assert t.funding_pnl is None and t.net_pnl == pytest.approx(t.gross_pnl - t.total_costs)
 
 
 def test_short_still_refused_when_config_disallows_it(db):
     make_config(db)                                           # allow_short=False
     make_market(db)
+    make_perp_book(db)
     make_signal(db, signal_uid="ns", direction="SHORT", stop_loss=105.0, take_profit=90.0)
     res = approve_signal("ns")
     assert res["code"] == "NOT_ACTIONABLE"

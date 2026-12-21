@@ -84,7 +84,7 @@ def test_backtest_identity_tolerates_rounding_but_not_errors(db):
                 {"NORMAL": {"metrics": {"total_trades": 1}}, "CONSERVATIVE": {"metrics": {"total_trades": 2}}}))
     db.commit()
     res = I.check_backtests(db)
-    assert by_check(res, "per-trade net = gross - costs")["evidence"]["violations"] == 1
+    assert by_check(res, "per-trade net = gross - costs + funding")["evidence"]["violations"] == 1
     assert by_check(res, "scenario consistency (same paths, identity)")["status"] == "FAIL"
 
 
@@ -127,7 +127,7 @@ def test_paper_consistency(db):
     r = I.check_paper(db)[0]
     assert r["status"] == "FAIL"
     issues = {i["issue"] for i in r["evidence"]["issues"]}
-    assert {"net != gross - costs", "open trade has exit data"} <= issues
+    assert {"net != gross - costs + funding", "open trade has exit data"} <= issues
 
 
 def test_monthly_sums_match_all_time(db):

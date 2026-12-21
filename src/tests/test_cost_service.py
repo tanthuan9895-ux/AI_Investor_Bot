@@ -43,6 +43,10 @@ class FakeClient:
         self.calls.append((symbol, limit))
         return self.depth
 
+    async def fetch_futures_depth(self, symbol, limit=50):
+        self.calls.append((f"{symbol}:PERP", limit))
+        return self.depth
+
     async def close(self):
         pass
 
@@ -60,9 +64,21 @@ def test_seeded_assumption_sets_match_code_and_hash(db):
 
 
 def test_seeded_fee_schedules_are_per_pair_and_unconfirmed(db):
-    rows = db.query(FeeSchedule).all()
-    assert sorted(r.symbol for r in rows) == ["BNBUSDT", "BTCUSDT", "ETHUSDT", "SOLUSDT"]
-    assert all(r.is_confirmed is False and r.taker_rate == D("0.001") for r in rows)
+    pairs = ["BNBUSDT", "BTCUSDT", "ETHUSDT", "SOLUSDT"]
+    spot = db.query(FeeSchedule).filter_by(market="SPOT").all()
+    assert sorted(r.symbol for r in spot) == pairs
+    assert all(r.is_confirmed is False and r.taker_rate == D("0.001") for r in spot)
+    perp = db.query(FeeSchedule).filter_by(market="USDM_PERP").all()
+    assert sorted(r.symbol for r in perp) == pairs
+    assert all(not r.is_confirmed and r.maker_rate == D("0.0002") and r.taker_rate == D("0.0005")
+               and r.bnb_discount_rate == D("0.10") for r in perp)
+    assert db.query(FeeSchedule).count() == 8
+
+
+def test_fee_schedule_resolution_is_per_market(db):
+    assert S.resolve_fee_schedule(db, "BTCUSDT", NOW).taker_rate == D("0.001")
+    assert S.resolve_fee_schedule(db, "BTCUSDT", NOW, market="USDM_PERP").taker_rate == D("0.0005")
+    assert S.fee_terms_resolver(db, "ETHUSDT", market="USDM_PERP")(NOW).maker_rate == D("0.0002")
 
 
 def test_fee_schedule_effective_dates_and_default_fallback(db):
@@ -137,7 +153,21 @@ def test_capture_all_isolates_failures(db):
 
     result = asyncio.run(S.capture_all_snapshots(db, Flaky()))
     assert "error" in result["SOLUSDT"]
-    assert db.query(MarketSnapshot).count() == 3
+    assert "error" not in result["SOLUSDT:USDM_PERP"]       # the other market still captured
+    assert db.query(MarketSnapshot).filter_by(market="SPOT").count() == 3
+    assert db.query(MarketSnapshot).filter_by(market="USDM_PERP").count() == 4
+    perp = db.query(MarketSnapshot).filter_by(market="USDM_PERP").first()
+    assert perp.source == "binance_usdm_public_depth"
+
+
+def test_latest_snapshot_is_per_market(db):
+    spot = add_snapshot(db, observed_at=NOW - timedelta(minutes=5))
+    perp = S.snapshot_from_depth("BTCUSDT", DEPTH, NOW - timedelta(minutes=1), "USDM_PERP")
+    db.add(perp)
+    db.commit()
+    assert S.latest_snapshot(db, "BTCUSDT", NOW).id == spot.id          # spot by default
+    assert S.latest_snapshot(db, "BTCUSDT", NOW, "USDM_PERP").id == perp.id
+    assert S.spread_stats(db, "BTCUSDT", now=NOW)["samples"] == 1
 
 
 def test_latest_snapshot_never_uses_future_data(db):
@@ -254,7 +284,8 @@ def test_round_trip_service_identity_and_labels(db):
 def test_api_lists_config(db):
     c = api()
     fees = c.get("/api/costs/fee-schedules").json()["fee_schedules"]
-    assert len(fees) == 4 and all(f["provenance"] == "CONFIGURED" for f in fees)
+    assert len(fees) == 8 and all(f["provenance"] == "CONFIGURED" for f in fees)
+    assert sorted({f["market"] for f in fees}) == ["SPOT", "USDM_PERP"]
     sets = c.get("/api/costs/assumption-sets").json()["assumption_sets"]
     assert {s["scenario"] for s in sets} == {"OPTIMISTIC", "NORMAL", "CONSERVATIVE"}
     assert all(s["hash_valid"] for s in sets)
@@ -297,9 +328,14 @@ def test_api_snapshots_capture_and_stats(db, monkeypatch):
     monkeypatch.setattr("app.api.costs.BinanceClient", FakeClient)
     c = api()
     r = c.post("/api/costs/snapshots/capture")
-    assert r.status_code == 200 and set(r.json()["captured"]) == {"BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"}
+    pairs = {"BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"}
+    assert r.status_code == 200 and set(r.json()["captured"]) == pairs | {f"{p}:USDM_PERP" for p in pairs}
     snaps = c.get("/api/costs/snapshots/ETHUSDT?levels=true").json()["snapshots"]
     assert len(snaps) == 1 and snaps[0]["provenance"] == "OBSERVED" and len(snaps[0]["asks"]) == 3
+    assert snaps[0]["market"] == "SPOT"
+    perp = c.get("/api/costs/snapshots/ETHUSDT?market=USDM_PERP").json()["snapshots"]
+    assert len(perp) == 1 and perp[0]["market"] == "USDM_PERP"
+    assert c.get("/api/costs/snapshots/ETHUSDT?market=COIN_M").status_code == 400
     assert c.get("/api/costs/snapshots/ETHUSDT/stats").json()["samples"] == 1
     r = c.get("/api/costs/snapshots/XRPUSDT")
     assert r.status_code == 400 and r.json()["detail"].startswith("BAD_SYMBOL:")

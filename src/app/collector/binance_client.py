@@ -49,24 +49,30 @@ class BinanceClient:
 
     def __init__(self):
         self.base_url = settings.binance_base_url
+        self.futures_base_url = settings.binance_futures_base_url
         self._client: httpx.AsyncClient | None = None
+        self._futures_client: httpx.AsyncClient | None = None
 
-    async def _get_client(self) -> httpx.AsyncClient:
-        if self._client is None or self._client.is_closed:
-            self._client = httpx.AsyncClient(
-                base_url=self.base_url,
+    async def _get_client(self, futures: bool = False) -> httpx.AsyncClient:
+        attr = "_futures_client" if futures else "_client"
+        client = getattr(self, attr)
+        if client is None or client.is_closed:
+            client = httpx.AsyncClient(
+                base_url=self.futures_base_url if futures else self.base_url,
                 timeout=httpx.Timeout(30.0),
                 headers={"Accept": "application/json"},
             )
-        return self._client
+            setattr(self, attr, client)
+        return client
 
     async def close(self):
-        if self._client and not self._client.is_closed:
-            await self._client.aclose()
+        for client in (self._client, self._futures_client):
+            if client and not client.is_closed:
+                await client.aclose()
 
-    async def _request(self, path: str, params: dict) -> list:
-        """Make a GET request with rate-limit and error handling."""
-        client = await self._get_client()
+    async def _request(self, path: str, params: dict, futures: bool = False) -> list:
+        """Make a GET request with rate-limit and error handling (public endpoints only)."""
+        client = await self._get_client(futures)
 
         for attempt in range(3):
             try:
@@ -212,6 +218,29 @@ class BinanceClient:
         if limit not in (5, 10, 20, 50, 100, 500, 1000, 5000):
             raise ValueError(f"unsupported depth limit {limit}")
         return await self._request("/api/v3/depth", {"symbol": symbol, "limit": limit})
+
+    async def fetch_futures_depth(self, symbol: str, limit: int = 50) -> dict:
+        """Public USD-M perpetual order book (GET /fapi/v1/depth, no API key)."""
+        if limit not in (5, 10, 20, 50, 100, 500, 1000):
+            raise ValueError(f"unsupported futures depth limit {limit}")
+        return await self._request("/fapi/v1/depth", {"symbol": symbol, "limit": limit}, futures=True)
+
+    async def fetch_funding_rates(self, symbol: str, start_time: int | None = None,
+                                  limit: int = 1000) -> list[dict]:
+        """Public funding rate history (GET /fapi/v1/fundingRate, no API key), oldest first.
+
+        Returns [{"funding_time", "funding_rate" (str), "mark_price" (str or None)}].
+        """
+        params = {"symbol": symbol, "limit": min(limit, 1000)}
+        if start_time is not None:
+            params["startTime"] = start_time
+        raw = await self._request("/fapi/v1/fundingRate", params, futures=True)
+        await asyncio.sleep(REQUEST_DELAY)
+        return [{
+            "funding_time": datetime.fromtimestamp(r["fundingTime"] / 1000, tz=timezone.utc),
+            "funding_rate": r["fundingRate"],
+            "mark_price": r.get("markPrice") or None,
+        } for r in raw]
 
     async def get_server_time(self) -> datetime:
         """Get Binance server time for clock sync verification."""

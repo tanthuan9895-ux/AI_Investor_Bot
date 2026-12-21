@@ -204,7 +204,7 @@ def update_portfolio_snapshot(db: Session, config: StrategyConfig, now: datetime
     its unrealized PnL is unknown: the snapshot uses 0 for it and records the symbols in
     the log, so the API can report the mark as unavailable.
     """
-    from app.strategy.marks import mark_price, unrealized_pnl
+    from app.strategy.marks import accrued_funding, mark_price, unrealized_pnl
 
     now = now or datetime.now(timezone.utc)
     open_trades = get_open_positions(db)
@@ -225,7 +225,7 @@ def update_portfolio_snapshot(db: Session, config: StrategyConfig, now: datetime
         if u is None:
             unmarked.append(t.symbol)
         else:
-            unrealized += u
+            unrealized += u + accrued_funding(db, t, now)
     if unmarked:
         logger.warning("Open positions without a mark price", symbols=unmarked)
 
