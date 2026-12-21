@@ -4,7 +4,8 @@ All calculations are deterministic.
 
 Rules:
 - Max 0.5% equity risk per trade
-- Max 2 concurrent positions
+- Max concurrent positions = StrategyConfig.max_concurrent_positions (default 4)
+- Aggregate open risk <= 2% of equity across all symbols
 - Min 1:2 R:R ratio
 - Track aggregate open risk
 - No martingale, no averaging down

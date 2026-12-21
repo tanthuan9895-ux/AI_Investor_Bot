@@ -75,6 +75,11 @@ class OHLCVCandle(Base):
     volume: Mapped[float] = mapped_column(Float, nullable=False)
     quote_volume: Mapped[float] = mapped_column(Float, nullable=False)
     trades_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    # False while the candle is still forming (close_time in the future at collection time).
+    # Analytics, indicators, signals and backtests must only use closed candles.
+    is_closed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false", index=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -121,6 +126,8 @@ class DataFreshness(Base):
     symbol: Mapped[str] = mapped_column(String(20), nullable=False)
     timeframe: Mapped[str] = mapped_column(String(5), nullable=False)
     latest_open_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # open_time of the newest *closed* candle — freshness for signal generation is based on this
+    latest_closed_open_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     candle_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_collected_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -147,6 +154,11 @@ class StrategyConfig(Base):
     risk_per_trade_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.5)
     max_concurrent_positions: Mapped[int] = mapped_column(Integer, nullable=False, default=4)
     min_reward_risk_ratio: Mapped[float] = mapped_column(Float, nullable=False, default=2.0)
+    # Spot markets cannot short without margin. SHORT signals are still scored and stored
+    # for analysis, but are NOT_ACTIONABLE unless this is explicitly enabled.
+    allow_short: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     # Fee assumptions
     maker_fee_pct: Mapped[float] = mapped_column(Float, nullable=False, default=0.1)
@@ -211,7 +223,12 @@ class Signal(Base):
     # Approval
     approval_status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="PENDING"
-    )  # PENDING / APPROVED / REJECTED
+    )
+    # PENDING        — actionable proposal awaiting a human decision
+    # APPROVED       — approved and executed as a paper trade
+    # REJECTED       — rejected by the user or by the risk check
+    # EXPIRED        — not decided before expires_at
+    # NOT_ACTIONABLE — never approvable (REJECT/WATCHLIST score, or SHORT on Spot)
     approved_by: Mapped[str | None] = mapped_column(String(50), nullable=True)
     approval_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -231,6 +248,10 @@ class PaperTrade(Base):
     """Paper-traded position — simulated execution with fees and slippage."""
 
     __tablename__ = "paper_trades"
+    __table_args__ = (
+        # One paper trade per signal — database-level guard against duplicate execution
+        UniqueConstraint("signal_uid", name="uq_paper_trade_signal_uid"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     trade_uid: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)

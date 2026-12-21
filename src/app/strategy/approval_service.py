@@ -6,7 +6,7 @@ No signal can be executed without going through this gate.
 from datetime import datetime, timezone
 
 import structlog
-from sqlalchemy.orm import Session
+from sqlalchemy import text
 
 from app.database.database import SessionLocal
 from app.database.models import Signal, StrategyConfig, SystemEvent
@@ -24,7 +24,8 @@ def get_pending_signals() -> list[dict]:
             db.query(Signal)
             .filter(
                 Signal.approval_status == "PENDING",
-                Signal.status.in_(["TRADE_PROPOSAL", "STRONG_PROPOSAL"]),
+                Signal.status.in_(ACTIONABLE_STATUSES),
+                (Signal.expires_at.is_(None)) | (Signal.expires_at > datetime.now(timezone.utc)),
             )
             .order_by(Signal.created_at.desc())
             .all()
@@ -43,6 +44,8 @@ def get_pending_signals() -> list[dict]:
                 "planned_rr": s.planned_rr,
                 "risk_usdt": s.risk_usdt,
                 "position_size_usdt": s.position_size_usdt,
+                "position_size_qty": s.position_size_qty,
+                "approval_status": s.approval_status,
                 "trend_1d": s.trend_1d,
                 "setup_description": s.setup_description,
                 "created_at": s.created_at.isoformat(),
@@ -54,26 +57,50 @@ def get_pending_signals() -> list[dict]:
         db.close()
 
 
+# Serializes every approval so risk checks (max positions, aggregate risk) see the
+# effect of the previous approval. Arbitrary app-wide constant for pg_advisory_xact_lock.
+APPROVAL_LOCK_KEY = 0x41495F415050  # "AI_APP"
+
+ACTIONABLE_STATUSES = ("TRADE_PROPOSAL", "STRONG_PROPOSAL")
+
+
 def approve_signal(signal_uid: str, approved_by: str = "user", note: str | None = None) -> dict:
     """
     Approve a signal for paper execution.
-    Runs risk checks, then executes the paper entry if approved.
+
+    Guarantees:
+    - Only PENDING, unexpired TRADE_PROPOSAL / STRONG_PROPOSAL signals can be approved.
+    - Approvals are serialized (advisory lock + row lock), so concurrent requests cannot
+      execute the same signal twice or jointly exceed portfolio risk limits.
+      paper_trades.signal_uid is UNIQUE as a database-level backstop.
+    - The signal is marked APPROVED only after the paper trade exists. If execution
+      fails, the signal stays PENDING and can be retried.
     """
     db = SessionLocal()
     try:
-        signal = db.query(Signal).filter_by(signal_uid=signal_uid).first()
+        db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": APPROVAL_LOCK_KEY})
+        signal = (
+            db.query(Signal)
+            .filter_by(signal_uid=signal_uid)
+            .with_for_update()
+            .first()
+        )
         if not signal:
-            return {"error": "Signal not found", "signal_uid": signal_uid}
+            return {"error": "Signal not found", "signal_uid": signal_uid, "code": "NOT_FOUND"}
 
         if signal.approval_status != "PENDING":
-            return {"error": f"Signal already {signal.approval_status}", "signal_uid": signal_uid}
+            return {"error": f"Signal already {signal.approval_status}", "signal_uid": signal_uid,
+                    "code": "CONFLICT"}
+
+        if signal.status not in ACTIONABLE_STATUSES:
+            return {"error": f"Signal with score class {signal.status} cannot be approved",
+                    "signal_uid": signal_uid, "code": "NOT_ACTIONABLE"}
 
         # Check if expired
         if signal.expires_at and signal.expires_at < datetime.now(timezone.utc):
-            signal.approval_status = "REJECTED"
-            signal.rejection_reason = "Signal expired before approval"
+            signal.approval_status = "EXPIRED"
             db.commit()
-            return {"error": "Signal expired", "signal_uid": signal_uid}
+            return {"error": "Signal expired", "signal_uid": signal_uid, "code": "EXPIRED"}
 
         # Get active strategy config
         config = (
@@ -83,7 +110,13 @@ def approve_signal(signal_uid: str, approved_by: str = "user", note: str | None 
             .first()
         )
         if not config:
-            return {"error": "No active strategy config"}
+            return {"error": "No active strategy config", "code": "NO_CONFIG"}
+
+        if signal.direction == "SHORT" and not config.allow_short:
+            signal.approval_status = "NOT_ACTIONABLE"
+            signal.rejection_reason = "SHORT is not executable on Spot (allow_short=false)"
+            db.commit()
+            return {"error": signal.rejection_reason, "signal_uid": signal_uid, "code": "NOT_ACTIONABLE"}
 
         # Run risk checks
         risk_check = check_risk(signal, config)
@@ -108,45 +141,67 @@ def approve_signal(signal_uid: str, approved_by: str = "user", note: str | None 
                 },
             }
 
-        # Mark as approved
+        # Execute paper entry first; only then record the approval
+        trade = execute_paper_entry(signal, config)
+        if not trade:
+            db.rollback()
+            return {
+                "status": "EXECUTION_FAILED",
+                "error": "Paper execution failed; signal left PENDING and can be retried",
+                "signal_uid": signal_uid,
+                "code": "EXECUTION_FAILED",
+            }
+
         signal.approval_status = "APPROVED"
         signal.approved_by = approved_by
         signal.approval_note = note
         signal.approved_at = datetime.now(timezone.utc)
-
         db.add(SystemEvent(
             event_type="signal_approved",
             source="approval_service",
-            message=f"{signal.symbol} {signal.direction} approved by {approved_by}",
+            message=f"{signal.symbol} {signal.direction} approved by {approved_by}, trade {trade.trade_uid}",
         ))
         db.commit()
 
-        # Execute paper entry
-        trade = execute_paper_entry(signal, config)
-
-        if trade:
-            return {
-                "status": "APPROVED_AND_EXECUTED",
-                "signal_uid": signal_uid,
-                "trade_uid": trade.trade_uid,
-                "symbol": trade.symbol,
-                "direction": trade.direction,
-                "entry": trade.actual_entry,
-                "stop_loss": trade.stop_loss,
-                "take_profit": trade.take_profit,
-                "quantity": trade.quantity,
-                "fee": trade.entry_fee,
-            }
-        else:
-            return {
-                "status": "APPROVED_BUT_EXECUTION_FAILED",
-                "signal_uid": signal_uid,
-            }
+        return {
+            "status": "APPROVED_AND_EXECUTED",
+            "signal_uid": signal_uid,
+            "trade_uid": trade.trade_uid,
+            "symbol": trade.symbol,
+            "direction": trade.direction,
+            "entry": trade.actual_entry,
+            "stop_loss": trade.stop_loss,
+            "take_profit": trade.take_profit,
+            "quantity": trade.quantity,
+            "fee": trade.entry_fee,
+        }
 
     except Exception as e:
         db.rollback()
         logger.error("Approval failed", signal_uid=signal_uid, error=str(e))
-        return {"error": str(e)}
+        return {"error": str(e), "code": "ERROR"}
+    finally:
+        db.close()
+
+
+def expire_stale_signals(now: datetime | None = None) -> int:
+    """Mark PENDING signals past expires_at as EXPIRED. Returns the number updated."""
+    now = now or datetime.now(timezone.utc)
+    db = SessionLocal()
+    try:
+        updated = (
+            db.query(Signal)
+            .filter(
+                Signal.approval_status == "PENDING",
+                Signal.expires_at.isnot(None),
+                Signal.expires_at < now,
+            )
+            .update({Signal.approval_status: "EXPIRED"}, synchronize_session=False)
+        )
+        db.commit()
+        if updated:
+            logger.info("Expired pending signals", count=updated)
+        return updated
     finally:
         db.close()
 
@@ -155,12 +210,12 @@ def reject_signal(signal_uid: str, reason: str, rejected_by: str = "user") -> di
     """Reject a signal with a reason."""
     db = SessionLocal()
     try:
-        signal = db.query(Signal).filter_by(signal_uid=signal_uid).first()
+        signal = db.query(Signal).filter_by(signal_uid=signal_uid).with_for_update().first()
         if not signal:
-            return {"error": "Signal not found"}
+            return {"error": "Signal not found", "code": "NOT_FOUND"}
 
         if signal.approval_status != "PENDING":
-            return {"error": f"Signal already {signal.approval_status}"}
+            return {"error": f"Signal already {signal.approval_status}", "code": "CONFLICT"}
 
         signal.approval_status = "REJECTED"
         signal.rejection_reason = reason

@@ -15,6 +15,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database.database import SessionLocal
+from app.metrics import portfolio_max_drawdown_pct, profit_factor
 from app.database.models import (
     DataFreshness,
     ForwardPaperStatus,
@@ -70,7 +71,7 @@ def capture_daily_snapshot() -> dict:
 
         gross_profit = sum(o.net_pnl or 0 for o in wins)
         gross_loss = abs(sum(o.net_pnl or 0 for o in losses))
-        pf = (gross_profit / gross_loss) if gross_loss > 0 else 0
+        pf = profit_factor(gross_profit, gross_loss)
 
         r_mults = [o.r_multiple for o in outcomes if o.r_multiple is not None]
         expectancy = sum(r_mults) / len(r_mults) if r_mults else 0
@@ -83,7 +84,7 @@ def capture_daily_snapshot() -> dict:
             .first()
         )
         equity = portfolio.equity if portfolio else config.paper_equity
-        max_dd = portfolio.max_drawdown_pct if portfolio else 0
+        max_dd = portfolio_max_drawdown_pct(db) or 0.0
 
         # Regime coverage
         regimes = set(o.market_regime for o in outcomes if o.market_regime)
@@ -99,8 +100,7 @@ def capture_daily_snapshot() -> dict:
             db.query(func.count(Signal.id))
             .filter(
                 Signal.strategy_version == sv,
-                Signal.approval_status == "PENDING",
-                Signal.expires_at < now,
+                Signal.approval_status == "EXPIRED",
             )
             .scalar() or 0
         )
@@ -124,7 +124,7 @@ def capture_daily_snapshot() -> dict:
             days_running=days_running,
             total_trades=total_trades,
             win_rate=round(win_rate, 2),
-            profit_factor=round(pf, 4),
+            profit_factor=pf,
             expectancy_r=round(expectancy, 4),
             net_pnl=round(net_pnl, 2),
             max_drawdown_pct=round(max_dd, 4),
@@ -147,7 +147,7 @@ def capture_daily_snapshot() -> dict:
             "days_running": days_running,
             "total_trades": total_trades,
             "win_rate": round(win_rate, 2),
-            "profit_factor": round(pf, 4),
+            "profit_factor": pf,
             "expectancy_r": round(expectancy, 4),
             "net_pnl": round(net_pnl, 2),
             "max_drawdown_pct": round(max_dd, 4),

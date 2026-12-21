@@ -9,7 +9,7 @@ Three distinct populations (never mixed):
 No look-ahead bias: snapshots use only data available at signal creation time.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import structlog
 from sqlalchemy.orm import Session
@@ -25,6 +25,8 @@ from app.database.models import (
 )
 
 logger = structlog.get_logger()
+
+TIMEFRAME_DELTA = {"1h": timedelta(hours=1), "4h": timedelta(hours=4), "1d": timedelta(days=1)}
 
 
 def _detect_market_regime(d1_ema_20: float | None, d1_ema_50: float | None,
@@ -53,11 +55,18 @@ def _detect_market_regime(d1_ema_20: float | None, d1_ema_50: float | None,
 def capture_feature_snapshot(signal: Signal, db: Session) -> FeatureSnapshot | None:
     """
     Capture all indicator values at signal creation time.
-    Uses only data available at signal time — no future data.
+
+    Uses only bars that had CLOSED at signal.created_at (open_time + interval <=
+    created_at), so the snapshot cannot contain the final values of a candle that
+    was still forming when the signal was generated. The strategy engine calls this
+    at signal creation; later calls are a fallback for legacy signals.
     """
     existing = db.query(FeatureSnapshot).filter_by(signal_uid=signal.signal_uid).first()
     if existing:
         return existing
+
+    def _closed_cutoff(timeframe: str) -> datetime:
+        return signal.created_at - TIMEFRAME_DELTA[timeframe]
 
     def _get_indicator(symbol: str, timeframe: str) -> Indicator | None:
         return (
@@ -65,7 +74,7 @@ def capture_feature_snapshot(signal: Signal, db: Session) -> FeatureSnapshot | N
             .filter(
                 Indicator.symbol == symbol,
                 Indicator.timeframe == timeframe,
-                Indicator.open_time <= signal.created_at,
+                Indicator.open_time <= _closed_cutoff(timeframe),
             )
             .order_by(Indicator.open_time.desc())
             .first()
@@ -77,7 +86,8 @@ def capture_feature_snapshot(signal: Signal, db: Session) -> FeatureSnapshot | N
             .filter(
                 OHLCVCandle.symbol == symbol,
                 OHLCVCandle.timeframe == timeframe,
-                OHLCVCandle.open_time <= signal.created_at,
+                OHLCVCandle.is_closed.is_(True),
+                OHLCVCandle.open_time <= _closed_cutoff(timeframe),
             )
             .order_by(OHLCVCandle.open_time.desc())
             .first()

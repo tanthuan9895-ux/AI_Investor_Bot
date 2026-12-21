@@ -9,10 +9,9 @@ from datetime import datetime, timedelta, timezone
 import structlog
 from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from sqlalchemy.orm import Session
 
 from app.collector.binance_client import BinanceClient
-from app.collector.validator import ValidationResult, validate_candles
+from app.collector.validator import INTERVAL_MINUTES, ValidationResult, validate_candles
 from app.database.database import SessionLocal
 from app.database.models import DataFreshness, OHLCVCandle, SystemEvent
 
@@ -21,6 +20,9 @@ logger = structlog.get_logger()
 # Symbols and timeframes to collect
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"]
 TIMEFRAMES = ["1d", "4h", "1h"]
+
+# Closed bars required before indicators are fully warmed up (EMA200 + margin)
+MIN_CLOSED_HISTORY = 260
 
 # Default backfill: 1 year for 1d, 6 months for 4h, 3 months for 1h
 BACKFILL_DAYS = {
@@ -107,6 +109,30 @@ class CollectorService:
                 results.append(result)
         return results
 
+    async def ensure_history(self, min_closed: int = MIN_CLOSED_HISTORY) -> list[dict]:
+        """Backfill any symbol/timeframe whose closed history is too short for warm-up.
+
+        EMA200 needs 200 closed bars before it is defined; a fresh install only has
+        a few days from the incremental collector, so it is backfilled once here.
+        """
+        results = []
+        for symbol in SYMBOLS:
+            for timeframe in TIMEFRAMES:
+                db = SessionLocal()
+                try:
+                    closed = (
+                        db.query(OHLCVCandle)
+                        .filter_by(symbol=symbol, timeframe=timeframe, is_closed=True)
+                        .count()
+                    )
+                finally:
+                    db.close()
+                if closed < min_closed:
+                    logger.info("History too short; backfilling", symbol=symbol,
+                                timeframe=timeframe, closed=closed, required=min_closed)
+                    results.append(await self.backfill(symbol, timeframe))
+        return results
+
     # ── Incremental collection ───────────────────────────
 
     async def collect_latest(self, symbol: str, timeframe: str) -> dict:
@@ -123,9 +149,13 @@ class CollectorService:
                 .first()
             )
 
-            if freshness and freshness.latest_open_time:
-                # Start from the last known candle (re-fetch it to catch updates)
-                start_time = int(freshness.latest_open_time.timestamp() * 1000)
+            resume_from = None
+            if freshness:
+                # Re-fetch from the newest *closed* candle so any candle that was still
+                # forming last time is fetched again and stored in its final state.
+                resume_from = freshness.latest_closed_open_time or freshness.latest_open_time
+            if resume_from:
+                start_time = int(resume_from.timestamp() * 1000)
             else:
                 # No data yet — do a mini backfill (last 7 days)
                 start_time = int(
@@ -184,6 +214,7 @@ class CollectorService:
 
         db = SessionLocal()
         try:
+            now = datetime.now(timezone.utc)
             rows = []
             for c in validation.valid_candles:
                 rows.append({
@@ -198,6 +229,8 @@ class CollectorService:
                     "volume": c["volume"],
                     "quote_volume": c["quote_volume"],
                     "trades_count": c["trades_count"],
+                    # Binance close_time is open_time + interval - 1ms
+                    "is_closed": c["close_time"] < now,
                 })
 
             # Batch upsert using PostgreSQL ON CONFLICT
@@ -213,28 +246,29 @@ class CollectorService:
                     "volume": stmt.excluded.volume,
                     "quote_volume": stmt.excluded.quote_volume,
                     "trades_count": stmt.excluded.trades_count,
+                    "is_closed": stmt.excluded.is_closed,
                 },
             )
             db.execute(stmt)
 
-            # Update freshness tracker
-            latest = max(validation.valid_candles, key=lambda c: c["open_time"])
+            # Update freshness tracker from what is actually stored (not batch deltas)
+            stats = self._series_stats(db, symbol, timeframe)
             freshness_stmt = pg_insert(DataFreshness).values(
                 symbol=symbol,
                 timeframe=timeframe,
-                latest_open_time=latest["open_time"],
-                candle_count=len(validation.valid_candles),
-                gap_count=len(validation.gaps),
+                latest_open_time=stats["latest_open_time"],
+                latest_closed_open_time=stats["latest_closed_open_time"],
+                candle_count=stats["candle_count"],
+                gap_count=stats["gap_count"],
                 duplicate_count=validation.duplicates,
             )
             freshness_stmt = freshness_stmt.on_conflict_do_update(
                 constraint="uq_freshness",
                 set_={
                     "latest_open_time": freshness_stmt.excluded.latest_open_time,
-                    "candle_count": text(
-                        "data_freshness.candle_count + " + str(len(validation.valid_candles))
-                    ),
-                    "last_collected_at": datetime.now(timezone.utc),
+                    "latest_closed_open_time": freshness_stmt.excluded.latest_closed_open_time,
+                    "candle_count": freshness_stmt.excluded.candle_count,
+                    "last_collected_at": now,
                     "gap_count": freshness_stmt.excluded.gap_count,
                     "duplicate_count": freshness_stmt.excluded.duplicate_count,
                 },
@@ -252,6 +286,37 @@ class CollectorService:
             db.close()
 
     # ── Helpers ──────────────────────────────────────────
+
+    @staticmethod
+    def _series_stats(db, symbol: str, timeframe: str) -> dict:
+        """Counts, latest times and number of gaps in the stored candle series."""
+        interval_ms = INTERVAL_MINUTES[timeframe] * 60 * 1000
+        row = db.execute(
+            text(
+                """
+                WITH s AS (
+                    SELECT open_time, is_closed,
+                           lead(open_time) OVER (ORDER BY open_time) AS next_open
+                    FROM ohlcv_candles WHERE symbol = :symbol AND timeframe = :tf
+                )
+                SELECT count(*),
+                       max(open_time),
+                       max(open_time) FILTER (WHERE is_closed),
+                       count(*) FILTER (
+                           WHERE next_open IS NOT NULL
+                             AND next_open - open_time > make_interval(secs => :interval_ms / 1000.0)
+                       )
+                FROM s
+                """
+            ),
+            {"symbol": symbol, "tf": timeframe, "interval_ms": interval_ms},
+        ).one()
+        return {
+            "candle_count": row[0],
+            "latest_open_time": row[1],
+            "latest_closed_open_time": row[2],
+            "gap_count": row[3],
+        }
 
     def _log_event(self, event_type: str, source: str, message: str):
         db = SessionLocal()

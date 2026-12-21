@@ -35,6 +35,7 @@ export function ApprovalDialog({
 }: ApprovalDialogProps) {
   const [note, setNote] = useState("");
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [outcomeError, setOutcomeError] = useState<string | null>(null);
   const approveMutation = useApproveSignal();
 
   function handleSubmit() {
@@ -50,7 +51,17 @@ export function ApprovalDialog({
         },
       },
       {
-        onSuccess: () => {
+        onSuccess: (data) => {
+          if (data.status !== "APPROVED_AND_EXECUTED") {
+            // e.g. risk check rejected the trade — not a success
+            setOutcomeError(
+              data.status === "REJECTED"
+                ? `Rejected by risk check: ${data.reason ?? "limit exceeded"}`
+                : `Not executed (${data.status})`,
+            );
+            onSuccess?.();
+            return;
+          }
           setSuccessMessage("Paper trade approved successfully");
           setNote("");
           setTimeout(() => {
@@ -67,6 +78,7 @@ export function ApprovalDialog({
     if (!nextOpen) {
       setNote("");
       setSuccessMessage(null);
+      setOutcomeError(null);
     }
     onOpenChange(nextOpen);
   }
@@ -163,6 +175,11 @@ export function ApprovalDialog({
             {approveMutation.isError && (
               <p className="text-[11px] text-[var(--loss)]">
                 {approveMutation.error?.message ?? "Failed to approve signal"}
+              </p>
+            )}
+            {outcomeError && (
+              <p role="alert" className="text-[11px] text-[var(--loss)]">
+                {outcomeError}
               </p>
             )}
           </div>

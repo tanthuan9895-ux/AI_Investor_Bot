@@ -25,6 +25,8 @@ const STATUS_MAP: Record<string, { bg: string; text: string }> = {
   INCONCLUSIVE: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
   PENDING: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
   WATCHLIST: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
+  EXPIRED: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
+  NOT_ACTIONABLE: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
   // Red -- error / fail / rejected
   ERROR: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
   FAIL: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },

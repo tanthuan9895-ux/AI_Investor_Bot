@@ -39,7 +39,8 @@ class Settings(BaseSettings):
     secret_key: str = "changeme-generate-a-real-secret"
     allowed_hosts: str = "*"
 
-    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+    # .env also carries settings for other tools (e.g. BACKUP_*); ignore unknown keys
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
 
 settings = Settings()

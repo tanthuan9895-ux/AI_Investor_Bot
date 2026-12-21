@@ -4,6 +4,25 @@ import type { ApiErrorResponse } from "@/types/api";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
+/**
+ * Human-readable message from an error body. Supports the blueprint envelope
+ * `{error: {message}}` and FastAPI's `{detail: string | [{msg}]}`.
+ */
+export function extractErrorMessage(body: unknown, fallback: string): string {
+  if (body && typeof body === "object") {
+    const b = body as { error?: { message?: unknown }; detail?: unknown };
+    if (typeof b.error?.message === "string" && b.error.message) return b.error.message;
+    if (typeof b.detail === "string" && b.detail) return b.detail;
+    if (Array.isArray(b.detail)) {
+      const msgs = b.detail
+        .map((d) => (d && typeof d === "object" && "msg" in d ? String((d as { msg: unknown }).msg) : ""))
+        .filter(Boolean);
+      if (msgs.length) return msgs.join("; ");
+    }
+  }
+  return fallback || "Request failed";
+}
+
 export async function apiClient<T>(
   path: string,
   options?: RequestInit,
@@ -24,18 +43,19 @@ export async function apiClient<T>(
     });
 
     if (!response.ok) {
-      let errorBody: ApiErrorResponse | undefined;
+      let errorBody: unknown;
       try {
-        errorBody = (await response.json()) as ApiErrorResponse;
+        errorBody = await response.json();
       } catch {
         // response body is not JSON — ignore
       }
 
+      const envelope = errorBody as Partial<ApiErrorResponse> | undefined;
       throw new ApiError(
         response.status,
-        errorBody?.error?.message ?? response.statusText,
-        errorBody?.error?.details,
-        errorBody?.request_id,
+        extractErrorMessage(errorBody, response.statusText),
+        envelope?.error?.details,
+        envelope?.request_id,
       );
     }
 

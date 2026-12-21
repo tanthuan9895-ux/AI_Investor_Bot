@@ -9,10 +9,10 @@ Rules:
 - Walk-forward testing with rolling windows
 """
 
+import bisect
 from datetime import datetime, timedelta, timezone
 
 import structlog
-from sqlalchemy.orm import Session
 
 from app.database.database import SessionLocal
 from app.database.models import (
@@ -23,7 +23,16 @@ from app.database.models import (
     WalkForwardWindow,
 )
 
+from app.metrics import profit_factor
+
 logger = structlog.get_logger()
+
+TF_DELTA = {"1h": timedelta(hours=1), "4h": timedelta(hours=4), "1d": timedelta(days=1)}
+
+
+def _as_utc(dt: datetime) -> datetime:
+    """Treat naive datetimes (e.g. date-only strings from the UI) as UTC."""
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
 
 # Minimum bars needed to compute all indicators (EMA200 needs 200+)
 MIN_WARMUP_BARS = 220
@@ -39,9 +48,13 @@ def run_backtest(
     """
     Run a backtest on historical data for a symbol.
 
-    Uses stored OHLCV candles and re-applies strategy logic bar-by-bar.
-    No future data is visible at any decision point.
+    Uses stored CLOSED OHLCV candles and re-applies strategy logic bar-by-bar.
+    Decisions are taken at the close of each 1H bar and may only use 1D/4H bars
+    that had closed by then (no look-ahead into unfinished higher-timeframe bars).
+    Naive datetimes are interpreted as UTC.
     """
+    start_date = _as_utc(start_date)
+    end_date = _as_utc(end_date)
     db = SessionLocal()
     try:
         config = db.query(StrategyConfig).filter_by(version=strategy_version).first()
@@ -72,6 +85,7 @@ def run_backtest(
                 .filter(
                     OHLCVCandle.symbol == symbol.upper(),
                     OHLCVCandle.timeframe == "1h",
+                    OHLCVCandle.is_closed.is_(True),
                     OHLCVCandle.open_time >= warmup_start,
                     OHLCVCandle.open_time <= end_date,
                 )
@@ -123,6 +137,21 @@ def run_backtest(
                 .all()
             )
 
+            # Closes of the higher-timeframe bars (their own close, not the 1H close)
+            def _closes(tf: str) -> dict:
+                rows = (
+                    db.query(OHLCVCandle.open_time, OHLCVCandle.close)
+                    .filter(
+                        OHLCVCandle.symbol == symbol.upper(),
+                        OHLCVCandle.timeframe == tf,
+                        OHLCVCandle.is_closed.is_(True),
+                        OHLCVCandle.open_time >= warmup_start - TF_DELTA[tf],
+                        OHLCVCandle.open_time <= end_date,
+                    )
+                    .all()
+                )
+                return {r[0]: r[1] for r in rows}
+
             # Simulate bar-by-bar
             results = _simulate_bars(
                 candles=candles,
@@ -131,6 +160,8 @@ def run_backtest(
                 ind_4h_list=ind_4h,
                 config=config,
                 bt_start=start_date,
+                close_1d=_closes("1d"),
+                close_4h=_closes("4h"),
             )
 
             # Update backtest record
@@ -177,9 +208,12 @@ def _simulate_bars(
     ind_4h_list: list,
     config: StrategyConfig,
     bt_start: datetime,
+    close_1d: dict | None = None,
+    close_4h: dict | None = None,
 ) -> dict:
     """
-    Bar-by-bar simulation. At each bar, only data up to that bar is visible.
+    Bar-by-bar simulation. The decision for each 1H bar is taken at its close, using
+    only the 1D/4H bars whose close time is <= that moment.
     """
     from app.strategy.trend_detector import detect_trend_1d, detect_pullback_4h, confirm_entry_1h
     from app.strategy.signal_scorer import score_signal, ScoreWeights, ScoreThresholds
@@ -201,15 +235,16 @@ def _simulate_bars(
         strong_above=config.strong_above,
     )
 
-    def _latest_before(lst, bar_time):
-        """Get the latest indicator before or at bar_time."""
-        result = None
-        for item in lst:
-            if item.open_time <= bar_time:
-                result = item
-            else:
-                break
-        return result
+    close_1d = close_1d or {}
+    close_4h = close_4h or {}
+    opens_1d = [i.open_time for i in ind_1d_list]
+    opens_4h = [i.open_time for i in ind_4h_list]
+
+    def _latest_closed(lst, opens, tf, decision_time):
+        """Latest higher-timeframe bar that had CLOSED by decision_time."""
+        cutoff = decision_time - TF_DELTA[tf]  # bar closed iff open_time + tf <= decision_time
+        idx = bisect.bisect_right(opens, cutoff) - 1
+        return lst[idx] if idx >= 0 else None
 
     for candle in candles:
         if candle.open_time < bt_start:
@@ -232,21 +267,33 @@ def _simulate_bars(
             continue
 
         # Get indicators at this point (no look-ahead)
+        decision_time = candle.open_time + TF_DELTA["1h"]
         ind_1h = ind_1h_map.get(candle.open_time)
-        latest_1d = _latest_before(ind_1d_list, candle.open_time)
-        latest_4h = _latest_before(ind_4h_list, candle.open_time)
+        latest_1d = _latest_closed(ind_1d_list, opens_1d, "1d", decision_time)
+        latest_4h = _latest_closed(ind_4h_list, opens_4h, "4h", decision_time)
 
         if not all([ind_1h, latest_1d, latest_4h]):
             continue
+        c1d = close_1d.get(latest_1d.open_time)
+        c4h = close_4h.get(latest_4h.open_time)
+        if c1d is None or c4h is None:
+            continue
+        # Same warm-up rule as live: skip bars whose indicators are not complete
+        if any(v is None for v in (
+            latest_1d.ema_20, latest_1d.ema_50, latest_1d.ema_200, latest_1d.rsi_14,
+            latest_4h.ema_20, latest_4h.ema_50, latest_4h.rsi_14, latest_4h.atr_14,
+            ind_1h.macd_histogram, ind_1h.rsi_14, ind_1h.atr_14, ind_1h.volume_ratio,
+        )):
+            continue
 
-        # Build indicator dicts
+        # Build indicator dicts (each timeframe uses its own closed bar's close)
         d1 = {
-            "close": candle.close, "ema_20": latest_1d.ema_20,
+            "close": c1d, "ema_20": latest_1d.ema_20,
             "ema_50": latest_1d.ema_50, "ema_200": latest_1d.ema_200,
             "rsi_14": latest_1d.rsi_14,
         }
         h4 = {
-            "close": candle.close, "ema_20": latest_4h.ema_20,
+            "close": c4h, "ema_20": latest_4h.ema_20,
             "ema_50": latest_4h.ema_50, "ema_200": latest_4h.ema_200,
             "rsi_14": latest_4h.rsi_14, "atr_14": latest_4h.atr_14,
             "volume_ratio": latest_4h.volume_ratio,
@@ -336,7 +383,7 @@ def _simulate_bars(
         "win_count": len(wins),
         "loss_count": len(losses),
         "win_rate": round(len(wins) / total * 100, 2) if total else 0,
-        "profit_factor": round(gross_profit / gross_loss, 4) if gross_loss > 0 else 0,
+        "profit_factor": profit_factor(gross_profit, gross_loss),
         "expectancy_r": round(sum(t.get("r_multiple", 0) for t in trades) / total, 4) if total else 0,
         "net_pnl": round(equity - config.paper_equity, 2),
         "max_drawdown_pct": round(max_dd, 4),
@@ -433,6 +480,8 @@ def run_walk_forward(
     Walk-forward test with rolling train/test windows.
     Preserves chronological order — no future data leakage.
     """
+    total_start = _as_utc(total_start)
+    total_end = _as_utc(total_end)
     db = SessionLocal()
     try:
         # Create parent backtest
@@ -493,12 +542,15 @@ def run_walk_forward(
         # Summarize
         test_trades = sum(w["test"].get("total_trades", 0) for w in windows)
         test_pnl = sum(w["test"].get("net_pnl", 0) for w in windows)
-        test_pfs = [w["test"]["profit_factor"] for w in windows if w["test"].get("profit_factor")]
-        avg_test_pf = sum(test_pfs) / len(test_pfs) if test_pfs else 0
+        # Windows with an undefined PF (no losses) or no trades are excluded from the
+        # average; they are reported separately instead of silently biasing it.
+        test_pfs = [w["test"]["profit_factor"] for w in windows
+                    if w["test"].get("profit_factor") is not None]
+        avg_test_pf = round(sum(test_pfs) / len(test_pfs), 4) if test_pfs else None
 
         bt.total_trades = test_trades
         bt.net_pnl = round(test_pnl, 2)
-        bt.profit_factor = round(avg_test_pf, 4)
+        bt.profit_factor = avg_test_pf
         bt.status = "COMPLETED"
         bt.completed_at = datetime.now(timezone.utc)
         db.commit()
@@ -509,11 +561,16 @@ def run_walk_forward(
             "windows": len(windows),
             "total_test_trades": test_trades,
             "total_test_pnl": round(test_pnl, 2),
-            "avg_test_profit_factor": round(avg_test_pf, 4),
+            "avg_test_profit_factor": avg_test_pf,
         }
 
     except Exception as e:
         logger.error("Walk-forward failed", error=str(e))
+        db.rollback()
+        if "bt" in locals() and bt.id:
+            bt.status = "FAILED"
+            bt.error_message = str(e)[:500]
+            db.commit()
         return {"error": str(e)}
     finally:
         db.close()

@@ -106,7 +106,8 @@ def _check_no_data_gaps(db: Session, gate_id: int) -> dict:
 def _check_candle_quality(db: Session, gate_id: int) -> dict:
     """Verify candle OHLC relationships are valid (high >= low, etc.)."""
     bad = db.execute(text(
-        "SELECT COUNT(*) FROM ohlcv_candles WHERE high < low OR high < open OR low > close"
+        "SELECT COUNT(*) FROM ohlcv_candles WHERE high < low OR high < open OR high < close "
+        "OR low > open OR low > close"
     )).scalar()
 
     if bad and bad > 0:
@@ -125,31 +126,63 @@ def _check_max_positions_enforced(db: Session, gate_id: int) -> dict:
     config = db.query(StrategyConfig).filter_by(is_active=True).first()
     max_allowed = config.max_concurrent_positions if config else 4
 
-    # Check if there were ever more than max_allowed open trades at the same time
-    # Approximate: count max open trades by checking overlapping entry/exit times
-    open_trades = db.query(PaperTrade).filter_by(status="OPEN").count()
+    # True historical maximum of simultaneously open paper trades: at every entry time,
+    # count trades that were open at that instant.
     max_ever_open = db.execute(text(
-        "SELECT MAX(cnt) FROM ("
-        "  SELECT COUNT(*) as cnt FROM paper_trades "
-        "  WHERE status = 'OPEN' GROUP BY entry_time"
+        "SELECT COALESCE(MAX(cnt), 0) FROM ("
+        "  SELECT t.entry_time, COUNT(o.id) AS cnt FROM paper_trades t"
+        "  JOIN paper_trades o ON o.entry_time <= t.entry_time"
+        "   AND (o.exit_time IS NULL OR o.exit_time > t.entry_time)"
+        "  GROUP BY t.entry_time"
         ") sub"
-    )).scalar()
+    )).scalar() or 0
 
-    if open_trades > max_allowed:
+    if max_ever_open > max_allowed:
         return _save_check(db, gate_id, "RISK_CONTROLS",
                           "Max positions enforced", "FAIL",
-                          f"Currently {open_trades} open > max {max_allowed}")
+                          f"Historical max {max_ever_open} simultaneous open > max {max_allowed}")
     return _save_check(db, gate_id, "RISK_CONTROLS",
                       "Max positions enforced", "PASS",
-                      f"Currently {open_trades}/{max_allowed} open")
+                      f"Historical max {max_ever_open}/{max_allowed} simultaneous open positions")
+
+
+FORBIDDEN_EXCHANGE_PATTERNS = (
+    "/api/v3/order",
+    "/sapi/",
+    "X-MBX-APIKEY",
+    "withdraw",
+    "signature=",
+)
+
+
+def scan_for_order_capability(root=None) -> list[str]:
+    """Static scan of the app source for private/trading Binance API usage."""
+    import pathlib
+
+    root = pathlib.Path(root or pathlib.Path(__file__).resolve().parents[1])
+    me = pathlib.Path(__file__).resolve()
+    hits = []
+    for path in root.rglob("*.py"):
+        if path.resolve() == me:
+            continue  # this file lists the patterns themselves
+        text_ = path.read_text(encoding="utf-8", errors="ignore")
+        for pattern in FORBIDDEN_EXCHANGE_PATTERNS:
+            if pattern.lower() in text_.lower():
+                hits.append(f"{path.relative_to(root)}: {pattern}")
+    return hits
 
 
 def _check_no_real_orders(db: Session, gate_id: int) -> dict:
-    """Confirm paper executor has no real order capability."""
-    # This is a code-level guarantee — verify by checking no exchange credentials
+    """Confirm no code path can reach private/trading exchange endpoints."""
+    hits = scan_for_order_capability()
+    if hits:
+        return _save_check(db, gate_id, "RISK_CONTROLS",
+                          "No real order capability", "FAIL",
+                          "Private/trading exchange API usage found: " + "; ".join(hits[:10]))
     return _save_check(db, gate_id, "RISK_CONTROLS",
                       "No real order capability", "PASS",
-                      "Paper executor has no exchange client or API credentials")
+                      "Static scan: no order/account/withdraw endpoints, API-key headers "
+                      "or request signing in app source")
 
 
 def _check_risk_per_trade(db: Session, gate_id: int) -> dict:
@@ -265,8 +298,33 @@ def _check_system_events_logged(db: Session, gate_id: int) -> dict:
 
 
 def _check_stale_data_blocks_signals(db: Session, gate_id: int) -> dict:
-    """Verify that the system design blocks signals when data is stale."""
-    # This is a code-level design check
+    """Verify from stored data that no signal was generated on stale 1H data.
+
+    A signal is compliant when it was created no later than MAX_STALENESS["1h"]
+    after its trigger bar closed (trigger_open_time + 1h).
+    """
+    from app.collector.validator import MAX_STALENESS
+
+    total = db.query(Signal).count()
+    if total == 0:
+        return _save_check(db, gate_id, "SOFTWARE",
+                          "Stale data blocks signals", "SKIP",
+                          "No signals yet — nothing to verify")
+    lag_limit_s = int(MAX_STALENESS["1h"].total_seconds())
+    violations = db.execute(text(
+        "SELECT COUNT(*) FROM signals WHERE trigger_timeframe = '1h' AND "
+        "EXTRACT(EPOCH FROM (created_at - (trigger_open_time + interval '1 hour'))) > :lag"
+    ), {"lag": lag_limit_s}).scalar()
+    early = db.execute(text(
+        "SELECT COUNT(*) FROM signals WHERE trigger_timeframe = '1h' AND "
+        "created_at < trigger_open_time + interval '1 hour'"
+    )).scalar()
+    if violations or early:
+        return _save_check(db, gate_id, "SOFTWARE",
+                          "Stale data blocks signals", "FAIL",
+                          f"{violations} signals created on stale data, {early} created before "
+                          f"their trigger bar closed (of {total})")
     return _save_check(db, gate_id, "SOFTWARE",
                       "Stale data blocks signals", "PASS",
-                      "Strategy engine checks data_freshness before generating signals")
+                      f"All {total} signals were created within {lag_limit_s // 60} min after "
+                      "their trigger bar closed")

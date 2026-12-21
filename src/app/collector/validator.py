@@ -13,11 +13,20 @@ INTERVAL_MINUTES = {
     "1d": 1440,
 }
 
-# Maximum acceptable staleness before blocking signals
+# Grace period after a candle closes before it MUST be in the database.
+# Collection runs every 5 min (1h), 15 min (4h) and 60 min (1d).
+COLLECTION_GRACE = {
+    "1h": timedelta(minutes=15),
+    "4h": timedelta(minutes=45),
+    "1d": timedelta(hours=2),
+}
+
+# Maximum allowed age of the newest CLOSED candle's close. The newest closed bar is
+# legitimately up to one interval old (e.g. a 1D bar closed at 00:00 UTC is the newest
+# one until the next midnight), so the limit is one interval + the collection grace.
+# Exceeding it means a bar that should already have closed is missing.
 MAX_STALENESS = {
-    "1h": timedelta(hours=2),
-    "4h": timedelta(hours=5),
-    "1d": timedelta(days=2),
+    tf: timedelta(minutes=INTERVAL_MINUTES[tf]) + grace for tf, grace in COLLECTION_GRACE.items()
 }
 
 
@@ -127,38 +136,37 @@ def validate_candles(candles: list[dict], timeframe: str) -> ValidationResult:
 
 
 def check_data_freshness(
-    latest_open_time: datetime | None,
+    latest_closed_open_time: datetime | None,
     timeframe: str,
+    now: datetime | None = None,
 ) -> dict:
     """
-    Check if stored data is fresh enough for signal generation.
+    Check if the newest CLOSED candle is recent enough for signal generation.
 
-    Returns:
-        {
-            "is_fresh": bool,
-            "latest_open_time": str | None,
-            "staleness_seconds": int,
-            "max_staleness_seconds": int,
-        }
+    Staleness is measured from that candle's close (open_time + interval), not from
+    its open, so a forming candle can never make stale history look fresh.
     """
-    now = datetime.now(timezone.utc)
-    max_stale = MAX_STALENESS.get(timeframe, timedelta(hours=2))
+    now = now or datetime.now(timezone.utc)
+    max_stale = MAX_STALENESS[timeframe]
 
-    if latest_open_time is None:
+    if latest_closed_open_time is None:
         return {
             "is_fresh": False,
             "latest_open_time": None,
+            "latest_close_time": None,
             "staleness_seconds": -1,
             "max_staleness_seconds": int(max_stale.total_seconds()),
-            "message": "No data collected yet",
+            "message": "No closed candles collected yet",
         }
 
-    staleness = now - latest_open_time
+    closed_at = latest_closed_open_time + timedelta(minutes=INTERVAL_MINUTES[timeframe])
+    staleness = now - closed_at
     is_fresh = staleness <= max_stale
 
     return {
         "is_fresh": is_fresh,
-        "latest_open_time": latest_open_time.isoformat(),
+        "latest_open_time": latest_closed_open_time.isoformat(),
+        "latest_close_time": closed_at.isoformat(),
         "staleness_seconds": int(staleness.total_seconds()),
         "max_staleness_seconds": int(max_stale.total_seconds()),
         "message": "Fresh" if is_fresh else f"STALE — no signals allowed ({timeframe})",

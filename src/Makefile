@@ -1,4 +1,4 @@
-.PHONY: up down build logs restart status backup restore monitor setup-env
+.PHONY: up down build logs restart status backup restore monitor setup-env test test-db test-db-stop
 
 # ── Docker commands ──────────────────────────────────
 up:
@@ -47,3 +47,20 @@ db-shell:
 setup-env:
 	@test -f .env || (cp .env.example .env && echo "Created .env — edit it with real values!")
 	@test -f .env && echo ".env already exists"
+
+# ── Tests ────────────────────────────────────────────
+# Disposable PostgreSQL for tests (port 55432, never the production DB)
+TEST_PG = aibot_test_pg
+test-db:
+	@docker inspect $(TEST_PG) >/dev/null 2>&1 || docker run -d --name $(TEST_PG) \
+		-e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=aibot_test \
+		-p 127.0.0.1:55432:5432 postgres:16-alpine
+	@docker start $(TEST_PG) >/dev/null
+	@until docker exec $(TEST_PG) pg_isready -U test >/dev/null 2>&1; do sleep 1; done
+	@echo "Test DB ready on 127.0.0.1:55432"
+
+test: test-db
+	python -m pytest
+
+test-db-stop:
+	docker rm -f $(TEST_PG)

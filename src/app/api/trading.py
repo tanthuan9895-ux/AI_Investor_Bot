@@ -86,13 +86,24 @@ def get_signal(signal_uid: str, db: Session = Depends(get_db)):
 
 # ── Approval ─────────────────────────────────────────────
 
+_ERROR_STATUS = {
+    "NOT_FOUND": 404,
+    "CONFLICT": 409,
+    "EXPIRED": 409,
+    "NOT_ACTIONABLE": 409,
+    "NO_CONFIG": 503,
+    "EXECUTION_FAILED": 500,
+    "ERROR": 500,
+}
+
+
 
 @router.post("/signals/{signal_uid}/approve")
 def approve(signal_uid: str, body: ApproveRequest):
     """Approve a signal for paper execution."""
     result = approve_signal(signal_uid, approved_by=body.approved_by, note=body.note)
     if "error" in result:
-        raise HTTPException(400, result["error"])
+        raise HTTPException(_ERROR_STATUS.get(result.get("code"), 400), result["error"])
     return result
 
 
@@ -101,7 +112,7 @@ def reject(signal_uid: str, body: RejectRequest):
     """Reject a signal with a reason."""
     result = reject_signal(signal_uid, reason=body.reason, rejected_by=body.rejected_by)
     if "error" in result:
-        raise HTTPException(400, result["error"])
+        raise HTTPException(_ERROR_STATUS.get(result.get("code"), 400), result["error"])
     return result
 
 

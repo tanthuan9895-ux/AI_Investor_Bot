@@ -15,7 +15,6 @@ Schedule:
 - Outcome processing: every 30 minutes
 """
 
-import asyncio
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -148,8 +147,46 @@ async def run_forward_paper_snapshot():
         logger.error("Forward paper snapshot failed", error=str(e))
 
 
+async def run_signal_expiry():
+    """Mark PENDING proposals past their expiry as EXPIRED."""
+    from app.strategy.approval_service import expire_stale_signals
+    try:
+        expire_stale_signals()
+    except Exception as e:
+        logger.error("Signal expiry failed", error=str(e))
+
+
+async def run_startup_history():
+    """One-off at startup: backfill short histories, then (re)compute indicators."""
+    from app.collector.indicator_engine import compute_all_indicators
+    try:
+        await _get_collector().ensure_history()
+        compute_all_indicators()
+        logger.info("Startup history check complete")
+    except Exception as e:
+        logger.error("Startup history check failed", error=str(e))
+
+
 def start_scheduler():
     """Register all jobs and start the scheduler."""
+    # One-off history/warm-up check right after startup
+    scheduler.add_job(
+        run_startup_history,
+        id="startup_history",
+        name="Startup history backfill + indicators",
+        replace_existing=True,
+        misfire_grace_time=None,
+    )
+
+    # Expire undecided proposals
+    scheduler.add_job(
+        run_signal_expiry,
+        trigger=IntervalTrigger(minutes=5),
+        id="signal_expiry",
+        name="Expire undecided signals",
+        replace_existing=True,
+    )
+
     # Data collection
     scheduler.add_job(
         collect_1h,
@@ -218,10 +255,10 @@ def start_scheduler():
         replace_existing=True,
     )
 
-    # Monthly learning — 1st of month 03:00 Asia/Ho_Chi_Minh (20:00 UTC prev day)
+    # Monthly learning — 1st of month 03:00 Asia/Ho_Chi_Minh
     scheduler.add_job(
         run_monthly_learning,
-        trigger=CronTrigger(day=1, hour=20, minute=0, timezone="UTC"),
+        trigger=CronTrigger(day=1, hour=3, minute=0, timezone="Asia/Ho_Chi_Minh"),
         id="monthly_learning",
         name="Monthly strategy review",
         replace_existing=True,
@@ -243,17 +280,17 @@ def start_scheduler():
             "1h/5min", "4h/15min", "1d/1h",
             "scan/10min", "exits/5min", "outcomes/30min",
             "daily@01:00", "weekly@Sun02:00", "monthly@1st03:00",
-            "forward@01:30",
+            "forward@01:30", "expiry/5min", "startup_history",
         ],
     )
 
 
-def stop_scheduler():
-    """Gracefully shutdown the scheduler."""
+async def stop_scheduler():
+    """Gracefully shutdown the scheduler (called from the async lifespan)."""
     global _collector
     if scheduler.running:
         scheduler.shutdown(wait=False)
     if _collector:
-        asyncio.get_event_loop().run_until_complete(_collector.close())
+        await _collector.close()
         _collector = None
     logger.info("Scheduler stopped")

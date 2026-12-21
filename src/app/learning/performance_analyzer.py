@@ -13,6 +13,7 @@ import structlog
 from sqlalchemy.orm import Session
 
 from app.database.database import SessionLocal
+from app.metrics import profit_factor
 from app.database.models import TradeOutcome
 
 logger = structlog.get_logger()
@@ -50,7 +51,7 @@ def _calc_metrics(outcomes: list[TradeOutcome]) -> dict:
     if not outcomes:
         return {
             "total_trades": 0, "win_count": 0, "loss_count": 0,
-            "win_rate": 0, "profit_factor": 0, "expectancy_r": 0,
+            "win_rate": 0, "profit_factor": None, "expectancy_r": 0,
             "avg_win": 0, "avg_loss": 0, "total_net_pnl": 0,
             "total_fees": 0, "avg_hold_hours": 0,
         }
@@ -63,7 +64,7 @@ def _calc_metrics(outcomes: list[TradeOutcome]) -> dict:
 
     total = len(outcomes)
     win_rate = (len(wins) / total * 100) if total > 0 else 0
-    profit_factor = (gross_profit / gross_loss) if gross_loss > 0 else float("inf") if gross_profit > 0 else 0
+    pf = profit_factor(gross_profit, gross_loss)
 
     r_multiples = [o.r_multiple for o in outcomes if o.r_multiple is not None]
     expectancy_r = (sum(r_multiples) / len(r_multiples)) if r_multiples else 0
@@ -92,7 +93,7 @@ def _calc_metrics(outcomes: list[TradeOutcome]) -> dict:
         "win_count": len(wins),
         "loss_count": len(losses),
         "win_rate": round(win_rate, 2),
-        "profit_factor": round(profit_factor, 4),
+        "profit_factor": pf,
         "expectancy_r": round(expectancy_r, 4),
         "avg_win": round(avg_win, 2),
         "avg_loss": round(avg_loss, 2),

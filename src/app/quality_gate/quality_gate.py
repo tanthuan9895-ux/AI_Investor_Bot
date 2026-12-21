@@ -20,6 +20,7 @@ import structlog
 from sqlalchemy.orm import Session
 
 from app.database.database import SessionLocal
+from app.metrics import portfolio_max_drawdown_pct, profit_factor, profit_factor_meets
 from app.database.models import (
     BacktestRun,
     ForwardPaperStatus,
@@ -195,7 +196,7 @@ def _evaluate_trading_performance(
     gross_loss = abs(sum(o.net_pnl or 0 for o in losses))
 
     win_rate = (len(wins) / closed * 100) if closed else 0
-    pf = (gross_profit / gross_loss) if gross_loss > 0 else float("inf") if gross_profit > 0 else 0
+    pf = profit_factor(gross_profit, gross_loss)
 
     r_multiples = [o.r_multiple for o in outcomes if o.r_multiple is not None]
     expectancy = sum(r_multiples) / len(r_multiples) if r_multiples else 0
@@ -203,13 +204,8 @@ def _evaluate_trading_performance(
     net_pnl = sum(o.net_pnl or 0 for o in outcomes)
     total_fees = sum(o.total_fees or 0 for o in outcomes)
 
-    # Drawdown from portfolio history
-    portfolio = (
-        db.query(PortfolioState)
-        .order_by(PortfolioState.snapshot_at.desc())
-        .first()
-    )
-    max_dd = portfolio.max_drawdown_pct if portfolio else 0
+    # Maximum drawdown over the whole portfolio history (not the latest snapshot)
+    max_dd = portfolio_max_drawdown_pct(db) or 0.0
 
     # Forward paper duration
     earliest_trade = min((o.created_at for o in outcomes), default=datetime.now(timezone.utc))
@@ -221,7 +217,8 @@ def _evaluate_trading_performance(
 
     details.update({
         "win_rate": round(win_rate, 2),
-        "profit_factor": round(pf, 4),
+        "profit_factor": pf,
+        "profit_factor_note": None if pf is not None else "undefined: no losing trades",
         "expectancy_r": round(expectancy, 4),
         "net_pnl": round(net_pnl, 2),
         "total_fees": round(total_fees, 2),
@@ -255,8 +252,8 @@ def _evaluate_trading_performance(
 
     # Check FAIL conditions
     fail_reasons = []
-    if pf < MIN_PROFIT_FACTOR:
-        fail_reasons.append(f"Profit factor {pf:.4f} < {MIN_PROFIT_FACTOR}")
+    if not profit_factor_meets(pf, gross_profit, MIN_PROFIT_FACTOR):
+        fail_reasons.append(f"Profit factor {pf} < {MIN_PROFIT_FACTOR}")
     if max_dd > MAX_DRAWDOWN_PCT:
         fail_reasons.append(f"Max drawdown {max_dd:.2f}% > {MAX_DRAWDOWN_PCT}%")
     if expectancy <= 0:

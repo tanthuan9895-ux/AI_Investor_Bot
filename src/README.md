@@ -53,3 +53,21 @@ nginx (port 80/443) → api (port 8000) → postgres (private network)
 - PostgreSQL is **never** exposed publicly
 - API binds to localhost only; Nginx handles external access
 - All timestamps stored in UTC; scheduler uses Asia/Ho_Chi_Minh
+
+### Database migrations
+
+Schema changes are managed with Alembic (`alembic/versions/`). Migrations run automatically
+on API startup (`init_db()` → `alembic upgrade head`). To create a new migration:
+
+```bash
+alembic revision --autogenerate -m "describe change"   # review the generated file!
+```
+
+### Tests
+
+```bash
+pip install -r requirements-dev.txt
+make test        # starts a disposable PostgreSQL on 127.0.0.1:55432, then runs pytest
+```
+
+Tests refuse to run against any database whose name does not end in `_test`.

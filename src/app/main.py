@@ -37,7 +37,7 @@ async def lifespan(app: FastAPI):
     logger.info("Startup complete")
     yield
     # Shutdown
-    stop_scheduler()
+    await stop_scheduler()
     logger.info("Shutdown complete")
 
 

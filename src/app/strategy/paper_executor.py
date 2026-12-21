@@ -16,6 +16,7 @@ import hashlib
 from datetime import datetime, timezone
 
 import structlog
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database.database import SessionLocal
@@ -63,9 +64,18 @@ def execute_paper_entry(signal: Signal, config: StrategyConfig) -> PaperTrade | 
 
     THIS CANNOT SEND REAL ORDERS — there is no exchange client.
     """
+    # Defense in depth: never execute something the approval gate would refuse
+    if signal.status not in ("TRADE_PROPOSAL", "STRONG_PROPOSAL"):
+        logger.error("Refusing paper entry for non-actionable signal",
+                     signal_uid=signal.signal_uid, status=signal.status)
+        return None
+    if signal.direction == "SHORT" and not getattr(config, "allow_short", False):
+        logger.error("Refusing SHORT paper entry on Spot", signal_uid=signal.signal_uid)
+        return None
+
     db = SessionLocal()
     try:
-        # Prevent duplicate trades for same signal
+        # Prevent duplicate trades for same signal (UNIQUE constraint is the hard guard)
         existing = db.query(PaperTrade).filter_by(signal_uid=signal.signal_uid).first()
         if existing:
             logger.warning("Duplicate trade attempt", signal_uid=signal.signal_uid)
@@ -125,6 +135,10 @@ def execute_paper_entry(signal: Signal, config: StrategyConfig) -> PaperTrade | 
 
         return trade
 
+    except IntegrityError:
+        db.rollback()
+        logger.warning("Duplicate trade blocked by unique constraint", signal_uid=signal.signal_uid)
+        return db.query(PaperTrade).filter_by(signal_uid=signal.signal_uid).first()
     except Exception as e:
         db.rollback()
         logger.error("Paper entry failed", signal_uid=signal.signal_uid, error=str(e))

@@ -13,6 +13,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database.database import SessionLocal
+from app.metrics import profit_factor as calc_profit_factor
 from app.database.models import PaperTrade, PortfolioState, Signal
 
 logger = structlog.get_logger()
@@ -58,10 +59,7 @@ def get_monthly_summary(
         signals_approved = sum(1 for s in signals if s.approval_status == "APPROVED")
         signals_rejected = sum(1 for s in signals if s.approval_status == "REJECTED")
         signals_watchlist = sum(1 for s in signals if s.status == "WATCHLIST")
-        signals_expired = sum(
-            1 for s in signals
-            if s.expires_at is not None and s.expires_at <= end and s.approval_status == "PENDING"
-        )
+        signals_expired = sum(1 for s in signals if s.approval_status == "EXPIRED")
 
         # Average risk per signal
         risk_values = [s.risk_usdt for s in signals if s.risk_usdt is not None]
@@ -206,12 +204,8 @@ def get_per_coin_comparison(year: int, month: int) -> dict:
             win_rate = round(len(winning) / sample_size * 100, 2)
             net_pnl = round(sum(t.net_pnl or 0 for t in closed), 2)
 
-            if gross_loss > 0:
-                profit_factor = round(gross_profit / gross_loss, 4)
-            elif gross_profit > 0:
-                profit_factor = float("inf")
-            else:
-                profit_factor = 0.0
+            # None when undefined (no losing trades) — never inf (invalid JSON)
+            profit_factor = calc_profit_factor(gross_profit, gross_loss)
 
             r_multiples = [t.realized_rr for t in closed if t.realized_rr is not None]
             avg_r = round(sum(r_multiples) / len(r_multiples), 4) if r_multiples else None

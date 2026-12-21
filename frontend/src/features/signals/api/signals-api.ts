@@ -40,10 +40,15 @@ export interface ApproveSignalBody {
   note?: string;
 }
 
+/**
+ * HTTP 200 does not always mean a trade was opened: a risk-check rejection is
+ * returned as 200 with status "REJECTED" and a reason.
+ */
 export interface ApproveSignalResponse {
-  status: string;
+  status: "APPROVED_AND_EXECUTED" | "REJECTED" | string;
   signal_uid: string;
-  trade_uid: string;
+  trade_uid?: string;
+  reason?: string;
 }
 
 export function approveSignal(

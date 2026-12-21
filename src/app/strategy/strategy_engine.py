@@ -27,7 +27,8 @@ from app.database.models import (
     Signal,
     StrategyConfig,
 )
-from app.strategy.signal_scorer import ScoreThresholds, ScoreWeights, SignalScore, score_signal
+from app.learning.outcome_collector import capture_feature_snapshot
+from app.strategy.signal_scorer import ScoreThresholds, ScoreWeights, score_signal
 from app.strategy.trend_detector import (
     confirm_entry_1h,
     detect_pullback_4h,
@@ -35,6 +36,14 @@ from app.strategy.trend_detector import (
 )
 
 logger = structlog.get_logger()
+
+ACTIONABLE_STATUSES = ("TRADE_PROPOSAL", "STRONG_PROPOSAL")
+
+# Indicator fields the detectors/scorer rely on; NULL means warm-up is incomplete
+REQUIRED_INDICATORS = (
+    "ema_20", "ema_50", "ema_200", "rsi_14", "macd_line", "macd_signal",
+    "macd_histogram", "atr_14", "volume_ratio",
+)
 
 
 def _get_latest_indicators(db: Session, symbol: str, timeframe: str) -> dict | None:
@@ -51,7 +60,7 @@ def _get_latest_indicators(db: Session, symbol: str, timeframe: str) -> dict | N
     # Also get the matching candle for close price
     candle = (
         db.query(OHLCVCandle)
-        .filter_by(symbol=symbol, timeframe=timeframe, open_time=row.open_time)
+        .filter_by(symbol=symbol, timeframe=timeframe, open_time=row.open_time, is_closed=True)
         .first()
     )
 
@@ -92,7 +101,7 @@ def _check_all_data_fresh(db: Session, symbol: str) -> bool:
         if not freshness:
             logger.warning("No data freshness record", symbol=symbol, timeframe=tf)
             return False
-        result = check_data_freshness(freshness.latest_open_time, tf)
+        result = check_data_freshness(freshness.latest_closed_open_time, tf)
         if not result["is_fresh"]:
             logger.warning("Stale data blocks signal generation", symbol=symbol, timeframe=tf, **result)
             return False
@@ -187,6 +196,16 @@ def scan_for_signals(symbol: str) -> list[dict]:
             missing = [tf for tf, ind in [("1d", ind_1d), ("4h", ind_4h), ("1h", ind_1h)] if not ind]
             return [{"symbol": symbol, "status": "BLOCKED", "reason": f"missing indicators: {missing}"}]
 
+        # The indicators themselves (not just the candles) must be recent and closed
+        for tf, ind in [("1d", ind_1d), ("4h", ind_4h), ("1h", ind_1h)]:
+            fresh = check_data_freshness(ind["open_time"], tf)
+            if not fresh["is_fresh"]:
+                return [{"symbol": symbol, "status": "BLOCKED", "reason": f"stale indicators ({tf})"}]
+            warming = [k for k in REQUIRED_INDICATORS if ind.get(k) is None]
+            if warming or ind.get("close") is None:
+                return [{"symbol": symbol, "status": "BLOCKED",
+                         "reason": f"indicator warm-up incomplete ({tf}): {warming or ['close']}"}]
+
         # 1. Detect 1D trend
         trend_1d = detect_trend_1d(ind_1d)
         logger.info("Trend detected", symbol=symbol, **{"trend": trend_1d.description})
@@ -207,8 +226,8 @@ def scan_for_signals(symbol: str) -> list[dict]:
 
         # 4. Calculate trade plan
         direction = "LONG" if trend_1d.direction == "UP" else "SHORT"
-        atr_1h = ind_1h.get("atr_14") or ind_4h.get("atr_14", 0)
-        current_price = ind_1h["close"] or ind_4h["close"]
+        atr_1h = ind_1h["atr_14"]
+        current_price = ind_1h["close"]
 
         trade_plan = _calculate_trade_plan(
             direction=direction,
@@ -255,7 +274,19 @@ def scan_for_signals(symbol: str) -> list[dict]:
         if existing:
             return [{"symbol": symbol, "status": "DUPLICATE", "signal_uid": signal_uid}]
 
-        # 7. Store the signal
+        # 7. Decide whether a human can act on it at all
+        if signal_score.status not in ACTIONABLE_STATUSES:
+            approval_status = "NOT_ACTIONABLE"
+            not_actionable_reason = f"Score class {signal_score.status} is not approvable"
+        elif direction == "SHORT" and not config.allow_short:
+            approval_status = "NOT_ACTIONABLE"
+            not_actionable_reason = "SHORT is not executable on Spot (allow_short=false)"
+        else:
+            approval_status = "PENDING"
+            not_actionable_reason = None
+
+        # 8. Store the signal together with its feature snapshot (same transaction)
+        created_at = datetime.now(timezone.utc)
         signal = Signal(
             signal_uid=signal_uid,
             strategy_version=config.version,
@@ -282,9 +313,14 @@ def scan_for_signals(symbol: str) -> list[dict]:
             ),
             trigger_timeframe="1h",
             trigger_open_time=trigger_time,
-            expires_at=datetime.now(timezone.utc) + timedelta(hours=4),
+            approval_status=approval_status,
+            rejection_reason=not_actionable_reason,
+            created_at=created_at,
+            expires_at=created_at + timedelta(hours=4),
         )
         db.add(signal)
+        db.flush()
+        capture_feature_snapshot(signal, db)
         db.commit()
 
         summary = {
@@ -292,6 +328,7 @@ def scan_for_signals(symbol: str) -> list[dict]:
             "signal_uid": signal_uid,
             "direction": direction,
             "status": signal_score.status,
+            "approval_status": approval_status,
             "score": signal_score.total,
             "entry": trade_plan["entry_price"],
             "stop_loss": trade_plan["stop_loss"],

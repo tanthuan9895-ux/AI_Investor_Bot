@@ -57,6 +57,7 @@ def get_candles(
                 "volume": c.volume,
                 "quote_volume": c.quote_volume,
                 "trades_count": c.trades_count,
+                "is_closed": c.is_closed,
             }
             for c in candles
         ],
@@ -121,7 +122,7 @@ def get_all_freshness(db: Session = Depends(get_db)):
                 .filter_by(symbol=symbol, timeframe=timeframe)
                 .first()
             )
-            latest = freshness.latest_open_time if freshness else None
+            latest = freshness.latest_closed_open_time if freshness else None
             check = check_data_freshness(latest, timeframe)
             check["symbol"] = symbol
             check["timeframe"] = timeframe
@@ -146,12 +147,16 @@ def get_freshness(
 ):
     """Check data freshness for a specific symbol/timeframe."""
     symbol = symbol.upper()
+    if symbol not in SYMBOLS:
+        raise HTTPException(400, f"Symbol must be one of {SYMBOLS}")
+    if timeframe not in TIMEFRAMES:
+        raise HTTPException(400, f"Timeframe must be one of {TIMEFRAMES}")
     freshness = (
         db.query(DataFreshness)
         .filter_by(symbol=symbol, timeframe=timeframe)
         .first()
     )
-    latest = freshness.latest_open_time if freshness else None
+    latest = freshness.latest_closed_open_time if freshness else None
     return check_data_freshness(latest, timeframe)
 
 

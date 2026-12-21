@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef } from "react";
 import { createChart, CandlestickSeries, HistogramSeries } from "lightweight-charts";
 import type { IChartApi, CandlestickData, HistogramData, Time } from "lightweight-charts";
 import { cn } from "@/lib/utils";
