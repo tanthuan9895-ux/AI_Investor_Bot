@@ -55,9 +55,11 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    # Bound to localhost by default: the API has no authentication. Exposing it on a
+    # network (NGINX_BIND_ADDR=0.0.0.0) requires authentication + TLS first.
     ports:
-      - "80:80"
-      - "443:443"
+      - "${NGINX_BIND_ADDR:-127.0.0.1}:80:80"
+      - "${NGINX_BIND_ADDR:-127.0.0.1}:443:443"
     networks:
       - backend
     volumes:

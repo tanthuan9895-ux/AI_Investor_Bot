@@ -17,6 +17,8 @@ Schedule:
 """
 
 
+from datetime import datetime, timedelta, timezone
+
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
@@ -28,7 +30,9 @@ from app.collector.indicator_engine import compute_indicators
 
 logger = structlog.get_logger()
 
-scheduler = AsyncIOScheduler(timezone="UTC")
+# coalesce piled-up runs into one; allow a late run within 5 min; never overlap a job
+JOB_DEFAULTS = {"coalesce": True, "max_instances": 1, "misfire_grace_time": 300}
+scheduler = AsyncIOScheduler(timezone="UTC", job_defaults=JOB_DEFAULTS)
 _collector: CollectorService | None = None
 
 
@@ -182,8 +186,113 @@ async def run_startup_history():
         logger.error("Startup history check failed", error=str(e))
 
 
-def start_scheduler():
+# Restart behaviour
+# ----------------
+# Jobs live in memory (no persistent job store: it would add a table outside Alembic).
+# To keep the cadence across restarts:
+#  - every interval job runs shortly after startup instead of one full interval later,
+#    staggered so that data is collected before it is used;
+#  - cron jobs missed while the process was down are run once at startup ("catch-up"),
+#    judged from the run records they leave in the database;
+#  - job defaults coalesce piled-up runs into one and allow late runs within a grace time.
+# (id, function, name, interval, first run after startup)
+INTERVAL_JOBS = [
+    ("cost_snapshots", "run_cost_snapshots", "Order book snapshots (cost engine)", timedelta(minutes=5), timedelta(seconds=10)),
+    ("signal_expiry", "run_signal_expiry", "Expire undecided signals", timedelta(minutes=5), timedelta(seconds=20)),
+    ("collect_1h", "collect_1h", "Collect 1H candles", timedelta(minutes=5), timedelta(seconds=30)),
+    ("collect_4h", "collect_4h", "Collect 4H candles", timedelta(minutes=15), timedelta(seconds=60)),
+    ("collect_1d", "collect_1d", "Collect 1D candles", timedelta(hours=1), timedelta(seconds=90)),
+    ("exit_check", "run_exit_check", "Paper trade exit check", timedelta(minutes=5), timedelta(seconds=120)),
+    ("strategy_scan", "run_strategy_scan", "Strategy signal scan", timedelta(minutes=10), timedelta(seconds=150)),
+    ("outcome_processing", "run_outcome_processing", "Process trade outcomes", timedelta(minutes=30), timedelta(seconds=180)),
+]
+
+# (id, function, name, trigger, how far back to look for a missed run)
+CRON_JOBS = [
+    # 01:00 Asia/Ho_Chi_Minh = 18:00 UTC
+    ("daily_learning", "run_daily_learning", "Daily learning analysis",
+     CronTrigger(hour=18, minute=0, timezone="UTC"), timedelta(days=2)),
+    # Sunday 02:00 Asia/Ho_Chi_Minh = Saturday 19:00 UTC
+    ("weekly_learning", "run_weekly_learning", "Weekly regime review",
+     CronTrigger(day_of_week="sat", hour=19, minute=0, timezone="UTC"), timedelta(days=8)),
+    ("monthly_learning", "run_monthly_learning", "Monthly strategy review",
+     CronTrigger(day=1, hour=3, minute=0, timezone="Asia/Ho_Chi_Minh"), timedelta(days=32)),
+    # 01:30 Asia/Ho_Chi_Minh = 18:30 UTC, after daily learning
+    ("forward_paper_snapshot", "run_forward_paper_snapshot", "Forward paper daily snapshot",
+     CronTrigger(hour=18, minute=30, timezone="UTC"), timedelta(days=2)),
+]
+
+CATCHUP_DELAY = timedelta(minutes=4)  # after the first collection/scan cycle
+
+
+def last_scheduled_fire(trigger, now: datetime, lookback: timedelta) -> datetime | None:
+    """Most recent fire time of `trigger` at or before `now` (within `lookback`)."""
+    t = trigger.get_next_fire_time(None, now - lookback)
+    last = None
+    while t is not None and t <= now:
+        last = t
+        t = trigger.get_next_fire_time(t, t + timedelta(seconds=1))
+    return last
+
+
+def is_missed(last_fire: datetime | None, last_run_at: datetime | None) -> bool:
+    """A scheduled run was missed if it was due and nothing ran at or after that time."""
+    if last_fire is None:
+        return False
+    if last_run_at is None:
+        return True
+    if last_run_at.tzinfo is None:
+        last_run_at = last_run_at.replace(tzinfo=timezone.utc)
+    return last_run_at < last_fire
+
+
+def last_run_times() -> dict[str, datetime | None]:
+    """When each cron job last ran, from the records it writes."""
+    from sqlalchemy import func
+    from app.database.database import SessionLocal
+    from app.database.models import ForwardPaperStatus, LearningRun
+
+    db = SessionLocal()
+    try:
+        def learning(run_type):
+            return db.query(func.max(LearningRun.started_at)).filter(
+                LearningRun.run_type == run_type).scalar()
+        return {
+            "daily_learning": learning("DAILY"),
+            "weekly_learning": learning("WEEKLY"),
+            "monthly_learning": learning("MONTHLY"),
+            "forward_paper_snapshot": db.query(func.max(ForwardPaperStatus.snapshot_date)).scalar(),
+        }
+    finally:
+        db.close()
+
+
+def missed_cron_jobs(now: datetime, last_runs: dict) -> list[str]:
+    return [job_id for job_id, _, _, trigger, lookback in CRON_JOBS
+            if is_missed(last_scheduled_fire(trigger, now, lookback), last_runs.get(job_id))]
+
+
+async def run_startup_catchup():
+    """Run, once and in schedule order, any cron job whose last due run was missed."""
+    now = datetime.now(timezone.utc)
+    try:
+        missed = missed_cron_jobs(now, last_run_times())
+    except Exception as e:
+        logger.error("Startup catch-up check failed", error=str(e))
+        return
+    if not missed:
+        logger.info("Startup catch-up: nothing missed")
+        return
+    funcs = {job_id: globals()[fn] for job_id, fn, *_ in CRON_JOBS}
+    for job_id in missed:
+        logger.warning("Startup catch-up: running missed job", job=job_id)
+        await funcs[job_id]()
+
+
+def start_scheduler(now: datetime | None = None):
     """Register all jobs and start the scheduler."""
+    now = now or datetime.now(timezone.utc)
+
     # One-off history/warm-up check right after startup
     scheduler.add_job(
         run_startup_history,
@@ -193,108 +302,25 @@ def start_scheduler():
         misfire_grace_time=None,
     )
 
-    # Expire undecided proposals
-    scheduler.add_job(
-        run_signal_expiry,
-        trigger=IntervalTrigger(minutes=5),
-        id="signal_expiry",
-        name="Expire undecided signals",
-        replace_existing=True,
-    )
+    for job_id, fn, name, every, first in INTERVAL_JOBS:
+        scheduler.add_job(
+            globals()[fn],
+            trigger=IntervalTrigger(seconds=int(every.total_seconds()), timezone="UTC"),
+            id=job_id, name=name, replace_existing=True,
+            next_run_time=now + first,
+        )
 
-    # Order book snapshots for the cost engine
-    scheduler.add_job(
-        run_cost_snapshots,
-        trigger=IntervalTrigger(minutes=5),
-        id="cost_snapshots",
-        name="Order book snapshots (cost engine)",
-        replace_existing=True,
-    )
+    for job_id, fn, name, trigger, _ in CRON_JOBS:
+        scheduler.add_job(globals()[fn], trigger=trigger, id=job_id, name=name,
+                          replace_existing=True)
 
-    # Data collection
     scheduler.add_job(
-        collect_1h,
-        trigger=IntervalTrigger(minutes=5),
-        id="collect_1h",
-        name="Collect 1H candles",
+        run_startup_catchup,
+        id="startup_catchup",
+        name="Run cron jobs missed while stopped",
         replace_existing=True,
-    )
-    scheduler.add_job(
-        collect_4h,
-        trigger=IntervalTrigger(minutes=15),
-        id="collect_4h",
-        name="Collect 4H candles",
-        replace_existing=True,
-    )
-    scheduler.add_job(
-        collect_1d,
-        trigger=IntervalTrigger(hours=1),
-        id="collect_1d",
-        name="Collect 1D candles",
-        replace_existing=True,
-    )
-
-    # Strategy scanning (every 10 min — after data is fresh)
-    scheduler.add_job(
-        run_strategy_scan,
-        trigger=IntervalTrigger(minutes=10),
-        id="strategy_scan",
-        name="Strategy signal scan",
-        replace_existing=True,
-    )
-
-    # Paper trade exit check (every 5 min — catches SL/TP hits)
-    scheduler.add_job(
-        run_exit_check,
-        trigger=IntervalTrigger(minutes=5),
-        id="exit_check",
-        name="Paper trade exit check",
-        replace_existing=True,
-    )
-
-    # Outcome processing (every 30 min — feeds the learning engine)
-    scheduler.add_job(
-        run_outcome_processing,
-        trigger=IntervalTrigger(minutes=30),
-        id="outcome_processing",
-        name="Process trade outcomes",
-        replace_existing=True,
-    )
-
-    # Daily learning — 01:00 Asia/Ho_Chi_Minh (18:00 UTC)
-    scheduler.add_job(
-        run_daily_learning,
-        trigger=CronTrigger(hour=18, minute=0, timezone="UTC"),
-        id="daily_learning",
-        name="Daily learning analysis",
-        replace_existing=True,
-    )
-
-    # Weekly learning — Sunday 02:00 Asia/Ho_Chi_Minh (19:00 UTC Saturday)
-    scheduler.add_job(
-        run_weekly_learning,
-        trigger=CronTrigger(day_of_week="sat", hour=19, minute=0, timezone="UTC"),
-        id="weekly_learning",
-        name="Weekly regime review",
-        replace_existing=True,
-    )
-
-    # Monthly learning — 1st of month 03:00 Asia/Ho_Chi_Minh
-    scheduler.add_job(
-        run_monthly_learning,
-        trigger=CronTrigger(day=1, hour=3, minute=0, timezone="Asia/Ho_Chi_Minh"),
-        id="monthly_learning",
-        name="Monthly strategy review",
-        replace_existing=True,
-    )
-
-    # Forward paper snapshot — daily at 01:30 Asia/Ho_Chi_Minh (18:30 UTC, after learning)
-    scheduler.add_job(
-        run_forward_paper_snapshot,
-        trigger=CronTrigger(hour=18, minute=30, timezone="UTC"),
-        id="forward_paper_snapshot",
-        name="Forward paper daily snapshot",
-        replace_existing=True,
+        next_run_time=now + CATCHUP_DELAY,
+        misfire_grace_time=None,
     )
 
     scheduler.start()
@@ -305,7 +331,9 @@ def start_scheduler():
             "scan/10min", "exits/5min", "outcomes/30min",
             "daily@01:00", "weekly@Sun02:00", "monthly@1st03:00",
             "forward@01:30", "expiry/5min", "startup_history", "snapshots/5min",
+            "startup_catchup",
         ],
+        first_runs="interval jobs start within 3 min; missed cron runs are caught up",
     )
 
 

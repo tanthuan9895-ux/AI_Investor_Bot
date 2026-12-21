@@ -61,8 +61,11 @@ apt-get install -y ufw
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow ssh          # Port 22
-ufw allow 80/tcp       # HTTP
-ufw allow 443/tcp      # HTTPS
+# nginx binds to 127.0.0.1 by default (NGINX_BIND_ADDR). The API has no authentication:
+# reach it through an SSH tunnel (ssh -L 8080:127.0.0.1:80 user@host) instead of opening
+# 80/443, until authentication + TLS are in place.
+# ufw allow 80/tcp     # HTTP  (only after auth + TLS)
+# ufw allow 443/tcp    # HTTPS (only after auth + TLS)
 # Do NOT open PostgreSQL (5432) or API (8000) externally
 echo "y" | ufw enable
 ufw status verbose

@@ -28,9 +28,9 @@
 | 9 | Monthly Analytics | **PASS** (logic) / INCONCLUSIVE (live data) | 17 tests, 12/12 mutations caught; monthly sums = all-time totals (test DB live E2E). The dev DB has no closed paper trades, so live monthly values are correctly *unavailable*. |
 | 10 | API/UI consistency | **PASS** | Live JSON keys compared with the TypeScript interfaces for 12 response shapes: 0 mismatches. `tsc` clean; 22 vitest; 7/7 UI mutations caught. |
 | 11a | Scheduler — steady state | **PASS** | 30 min without restart (06:02:48–06:33 UTC): 6/6 snapshot runs per symbol, max gap 5 min 04 s; 32/32 expected candle collections; 12/12 strategy scans; **0 errors** in logs. Collection freshness within limits on 12/12 series. |
-| 11b | Scheduler — restart recovery | **FAIL** | Jobs live in memory, and each interval job runs first one interval *after* start. API restarts during this validation left snapshot gaps of 11 min (05:18) and 17 min (05:50→06:07). There is no persistent job store and no catch-up. |
+| 11b | Scheduler — restart recovery | **PASS** (fixed on `ops-hardening`, §7) | Originally FAIL: jobs in memory with the first run one interval after start, giving gaps of 11 and 17 min. Now interval jobs start 10–180 s after startup and missed cron runs are caught up from DB records. Live restart: first snapshot after 19 s; missed weekly/monthly/forward jobs ran once; a second restart reported "nothing missed". 0 errors. |
 | 12a | Trading safety controls | **PASS** | No order, signed or fund-movement code (`scan_for_order_capability` = []). No API keys in config or history. Only `.env.example` is tracked, with placeholders. Binance access is public endpoints only. |
-| 12b | Access control and transport | **FAIL** | nginx publishes the API on **0.0.0.0:80/443 without authentication**. `POST /api/trading/check-exits` returned 200 via nginx with no credentials, and approve/close/learning endpoints are equally open. TLS is commented out. |
+| 12b | Access control and transport | **PASS for local use** (fixed on `ops-hardening`, §7) / not ready for network deployment | Originally FAIL: the API was on 0.0.0.0:80/443 without auth. nginx now binds `127.0.0.1` by default: from the LAN IP the connection is refused, via localhost it returns 200. The API still has **no authentication or TLS**, so `NGINX_BIND_ADDR=0.0.0.0` must not be used until both exist. |
 
 ## 2. Test runs
 
@@ -114,21 +114,33 @@ The schedule is reliable while the process runs. It loses one interval at every 
 | Question | Answer |
 |---|---|
 | **What works** | Data collection and storage (verified against Binance); the cost engine; cost-aware backtests and walk-forward; paper execution on real public order books with safeguards; risk limits including Spot cash; net PnL accounting; read-only cost analysis in the learning engine; the dashboard and monthly analytics with honest null handling; migrations; the test harness. |
-| **What is incomplete** | API authentication and TLS (12b). Scheduler persistence and catch-up. The scheduler page shows a hard-coded job list. Table timestamps are in browser-local time. Header search/notifications/settings do nothing. Sync DB calls run inside async scheduler jobs. `/health` is always 200. Fee rates are unconfirmed. Spread/slippage are not calibrated per symbol (only ~1.5 h of snapshots). The impact model `k` is uncalibrated. |
-| **Tests passed / failed** | All automated suites pass (§2). Failing *checks* are scheduler restart recovery (11b) and access control (12b). |
+| **What is incomplete** | API authentication and TLS (12b). The scheduler page shows a hard-coded job list. Table timestamps are in browser-local time. Header search/notifications/settings do nothing. Sync DB calls run inside async scheduler jobs. `/health` is always 200. Fee rates are unconfirmed. Spread/slippage are not calibrated per symbol (only ~1.5 h of snapshots). The impact model `k` is uncalibrated. |
+| **Tests passed / failed** | All automated suites pass (§2). The two failing checks (11b scheduler restart recovery, 12b network exposure) were fixed afterwards on `ops-hardening` (§7). No failing checks remain for local use. |
 | **Positive net expectancy demonstrated?** | **No.** Expectancy is negative on all 4 symbols under every cost scenario, in-sample and OOS (NORMAL: −0.20 R to −0.40 R per trade). Only ETH has a small gross edge (+0.04 R in-sample, +0.06 R OOS), and costs remove it. |
 | **Sample size sufficient?** | *For rejecting v1:* yes. 340 in-sample and 346 OOS trades, negative even under OPTIMISTIC costs. *For paper trading:* no. There are 0 closed paper trades on the dev system, so live behaviour is unmeasured. *For slippage conditions:* no. 8 hourly windows out of the 30 required. |
 | **Cost assumptions reliable?** | Partly. Fees dominate (≈ 77 % of NORMAL costs) and are seeded at 0.1 %/0.1 % from a third-party source, `is_confirmed=false`; the owner must confirm the account tier. Backtest spread and slippage are assumed fallbacks. The observed books are tight (BTC ≈ 0.002 bps), so the fallbacks are conservative for BTC and ETH. The impact model is uncalibrated. The conclusion does not depend on these uncertainties, because v1 loses even under OPTIMISTIC (BNB-discounted fees, half the spread and slippage, no impact). |
 | **More paper trading required?** | Yes, before *any* strategy can be considered. But paper trading v1 itself will not make it profitable. It only measures real fills and costs. A new candidate version must first show positive OOS expectancy under CONSERVATIVE costs (≥ 100 OOS trades), then accumulate paper trades. |
-| **Critical risks remaining** | (1) The strategy has a negative edge, so it must not be traded with real money. (2) The API is exposed without auth or TLS via nginx (12b). (3) The scheduler loses cadence on restart and has no persistent job store. (4) The fee tier is unconfirmed. (5) Order book history is too short to calibrate costs. |
+| **Critical risks remaining** | (1) The strategy has a negative edge, so it must not be traded with real money. (2) The API has no authentication or TLS. It is now reachable from localhost only (12b), but it must not be exposed on a network. (3) Jobs are still in memory. Restarts now recover (first runs within 3 min, missed cron runs caught up), but a job that was running at the moment of a crash is not resumed. (4) The fee tier is unconfirmed. (5) Order book history is too short to calibrate costs. |
 
 ## 5. Recommended next actions (all for the owner to decide)
 
-1. **Close the network exposure.** Bind nginx to `127.0.0.1` for local use, or add authentication and enable TLS before any network deployment.
+1. **Network exposure.** Done for local use: nginx is bound to `127.0.0.1`. Add authentication and TLS before any network deployment; for remote access meanwhile, use an SSH tunnel.
 2. **Confirm the Binance fee tier.** Set `fee_schedules.is_confirmed`, or correct the rates.
 3. **Keep the stack running for ≥ 2 weeks** to collect order book snapshots, then calibrate per-symbol spread/slippage (Step 5 proposal 3).
 4. **Strategy research as candidate versions.** Start from Step 5 proposals 1–2: wider stops/higher timeframe to cut cost per R, and entry-edge research. Validate each with walk-forward OOS under CONSERVATIVE costs before paper deployment. Do not lower thresholds to increase frequency, and do not promote anything automatically.
 5. **Live trading:** not recommended. There is no evidence of edge.
+
+## 7. Follow-up fixes (branch `ops-hardening`)
+
+| Fix | Change | Evidence |
+|---|---|---|
+| nginx bound to localhost | `docker-compose.yml` publishes `${NGINX_BIND_ADDR:-127.0.0.1}:80/443`. `.env.example` documents the variable. `setup_vps.sh` no longer opens 80/443 in UFW and recommends an SSH tunnel until auth + TLS exist. | `docker port`: `127.0.0.1:80`, `127.0.0.1:443`. `http://192.168.8.13/…` is refused; `http://127.0.0.1/…` returns 200. |
+| Scheduler first runs | Interval jobs get `next_run_time = start + 10 s…180 s`, ordered so that snapshots and collection run before the exit check and the scan | Live: snapshot +19 s; 1h/4h/1d collection +37/+67/+97 s; scan +150 s |
+| Missed cron runs | `startup_catchup` (start + 4 min) compares each cron trigger's last due time with the newest `learning_runs.started_at` / `forward_paper_status.snapshot_date` and runs the missed ones once, in order | Live: weekly, monthly and forward snapshot caught up (daily had already run). A second restart reported "nothing missed". |
+| Job defaults | `coalesce=True`, `max_instances=1`, `misfire_grace_time=300 s` | Unit test |
+| Tests | 8 new tests in [`test_scheduler.py`](../../src/tests/test_scheduler.py). Mutation testing 7/7 caught (one boundary survivor fixed with a new case). | Full backend suite **214 passed** |
+
+A persistent APScheduler job store was **not** used: it would create a table outside Alembic and make `alembic check` report drift.
 
 ## 6. Environment notes
 - **Node.** Host Node (Homebrew 25.9) is broken (missing `libllhttp.9.3.dylib`). Frontend checks ran in `node:20-bookworm`. Fix: `brew reinstall node`.
