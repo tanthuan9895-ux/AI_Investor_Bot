@@ -9,8 +9,70 @@ import type {
 
 // ---------- Response Types ----------
 
+/** BacktestRun plus the cost fields the API returns (cost engine); all computed by the backend. */
+export type BacktestRunWithCosts = BacktestRun & {
+  gross_pnl?: number | null;
+  total_fees?: number | null;
+  total_costs?: number | null;
+  net_return_pct?: number | null;
+  cost_scenario?: string | null;
+};
+
 export interface BacktestsResponse {
-  backtests: BacktestRun[];
+  backtests: BacktestRunWithCosts[];
+}
+
+/** GET /api/learning/edge-study: one horizon of one event type, in basis points. */
+export interface EdgeHorizon {
+  n: number;
+  weeks: number;
+  verdict: string;
+  cost_bps: number | null;
+  edge_bps: number | null;
+  event_bps: number | null;
+  ci_low_bps: number | null;
+  ci_high_bps: number | null;
+  control_bps: number | null;
+}
+
+export interface EdgeStudyResponse {
+  study: {
+    method?: string;
+    results?: Record<string, Record<string, EdgeHorizon>>;
+    period_start?: string;
+    period_end?: string;
+    strategy_version?: number;
+    round_trip_cost_bps?: number | null;
+  } | null;
+  created_at?: string | null;
+  summary?: string | null;
+}
+
+export interface ExperimentReason {
+  hypothesis?: string;
+  criterion?: string;
+  pass?: boolean;
+  value?: number | null;
+  required?: string;
+}
+
+export interface StrategyExperiment {
+  id: number;
+  description: string | null;
+  baseline_version: number | null;
+  candidate_version: number | null;
+  status: string;
+  verdict: string | null;
+  reasons: ExperimentReason[] | null;
+  holdout_start?: string | null;
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface StrategyExperimentsResponse {
+  policy?: { holdout_start?: string; min_dev_trades?: number; scenario?: string } | null;
+  experiments_tried?: number;
+  experiments: StrategyExperiment[];
 }
 
 export interface BacktestResultResponse {
@@ -76,6 +138,14 @@ export interface RunWalkForwardBody {
 }
 
 // ---------- Fetch Functions ----------
+
+export function fetchEdgeStudy(): Promise<EdgeStudyResponse> {
+  return apiGet<EdgeStudyResponse>("/api/learning/edge-study");
+}
+
+export function fetchStrategyExperiments(limit = 20): Promise<StrategyExperimentsResponse> {
+  return apiGet<StrategyExperimentsResponse>("/api/learning/experiments", { limit: String(limit) });
+}
 
 export function fetchStrategyConfig(): Promise<StrategyConfig> {
   return apiGet<StrategyConfig>("/api/trading/config");

@@ -52,8 +52,24 @@ export interface PerformanceComparisonResponse {
   rejected: PerformanceResponse;
 }
 
+/** Fields the API sends beyond the shared LearningInsight type. */
+export interface InsightRow extends LearningInsight {
+  details?: {
+    key?: string;
+    question?: string;
+    status?: string;
+    answer?: string;
+    data_provenance?: string[];
+    limitations?: string[];
+    [k: string]: unknown;
+  } | null;
+  limitations?: string | null;
+  period_start?: string | null;
+  period_end?: string | null;
+}
+
 export interface InsightsResponse {
-  insights: LearningInsight[];
+  insights: InsightRow[];
 }
 
 export interface TradeOutcome {
@@ -78,8 +94,79 @@ export interface OutcomesResponse {
   outcomes: TradeOutcome[];
 }
 
+/** Fields the API sends beyond the shared StrategyProposal type. */
+export interface ProposalRow extends StrategyProposal {
+  confidence?: string | null;
+  limitations?: string | null;
+  validation_experiment?: string | null;
+  experiment_spec?: { overrides?: Record<string, unknown> } | null;
+  symbols?: string | null;
+  period_start?: string | null;
+  period_end?: string | null;
+}
+
 export interface ProposalsResponse {
-  proposals: StrategyProposal[];
+  proposals: ProposalRow[];
+}
+
+// ---------- Experiments (read-only summary; the detail page lives in strategy-lab) ----------
+
+export interface ExperimentCriterion {
+  hypothesis?: string;
+  criterion?: string;
+  pass?: boolean;
+  value?: number | null;
+  required?: string;
+}
+
+export interface ExperimentRow {
+  id: number;
+  proposal_id: number | null;
+  spec: { overrides?: Record<string, unknown> } | null;
+  description: string;
+  baseline_version: number | null;
+  candidate_version: number | null;
+  status: string;
+  verdict: string | null;
+  reasons: ExperimentCriterion[] | null;
+  rewrite_proposal_id?: number | null;
+  error_message?: string | null;
+  created_at?: string | null;
+  completed_at?: string | null;
+}
+
+export interface ExperimentsResponse {
+  policy?: {
+    protocol?: number;
+    scenario?: string;
+    holdout_start?: string;
+    preregistered?: { id: string; spec?: { overrides?: Record<string, unknown> }; rationale?: string }[];
+  };
+  experiments_tried: number;
+  experiments: ExperimentRow[];
+}
+
+export interface EdgeCell {
+  n?: number;
+  weeks?: number;
+  verdict: string;
+  cost_bps?: number | null;
+  edge_bps?: number | null;
+  ci_low_bps?: number | null;
+  ci_high_bps?: number | null;
+}
+
+export interface EdgeStudyResponse {
+  study: {
+    method?: string;
+    results?: Record<string, Record<string, EdgeCell>>;
+    period_start?: string;
+    period_end?: string;
+    strategy_version?: number;
+    round_trip_cost_bps?: number | null;
+  } | null;
+  created_at?: string | null;
+  summary?: string | null;
 }
 
 export interface ProposalActionResponse {
@@ -93,6 +180,15 @@ export interface ProposalReviewBody {
 }
 
 // ---------- Fetch Functions ----------
+
+/** Same URL and limit as the overview dashboard, so react-query shares the cached payload. */
+export function fetchExperiments(): Promise<ExperimentsResponse> {
+  return apiGet<ExperimentsResponse>("/api/learning/experiments", { limit: "20" });
+}
+
+export function fetchEdgeStudy(): Promise<EdgeStudyResponse> {
+  return apiGet<EdgeStudyResponse>("/api/learning/edge-study");
+}
 
 export function fetchLearningRuns(
   limit?: number,

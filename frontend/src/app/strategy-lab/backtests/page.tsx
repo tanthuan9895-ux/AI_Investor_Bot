@@ -9,10 +9,10 @@ export default function BacktestsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Backtest"
-        subtitle="Kiểm tra trên dữ liệu quá khứ và walk-forward"
+        subtitle="Mô phỏng chiến lược trên dữ liệu quá khứ, kể cả walk-forward. Không đặt lệnh, không ảnh hưởng tới chạy thử PAPER."
       />
       <BacktestForm />
-      <BacktestTable />
+      <BacktestTable limit={30} />
     </div>
   );
 }

@@ -1,191 +1,126 @@
 "use client";
 
 import { useMemo } from "react";
+import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Info } from "lucide-react";
+import { ICON_STROKE } from "@/config/icons";
+import { CHART } from "@/lib/chart-theme";
+import { money, pct, toneClass } from "@/lib/num";
 import { chronological } from "@/lib/series";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
-import { EmptyState } from "@/components/common/empty-state";
-import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCurrency, formatPnl, formatPercent } from "@/lib/formatters";
-import { useForwardPaper } from "../hooks/use-strategies";
-import { format, parseISO } from "date-fns";
-import { TrendingUp, Calendar, Layers } from "lucide-react";
+import type { ForwardPaperSnapshot } from "@/types";
+import { useForwardPaper, useStrategyConfig } from "../hooks/use-strategies";
+import { GATE_DEFAULTS, regimeLabel } from "../lib/labels";
+import { Card, Empty, Failed, niceTicks } from "./fx-bits";
 
-const CHART_GREEN = "var(--profit)";
-const CHART_BLUE = "var(--accent-blue)";
-const CHART_RED = "var(--loss)";
+const S = ICON_STROKE;
+const AXIS = { fill: "#80869c", fontSize: 12 };
+const PRIMARY = "#f3f4f8";
+const BASELINE = "#80869c";
+
+const day = (iso: string) => {
+  const d = new Date(iso);
+  return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+};
+
+function EquityTip({ active, payload }: { active?: boolean; payload?: { payload: ForwardPaperSnapshot }[] }) {
+  if (!active || !payload?.length) return null;
+  const d = payload[0].payload;
+  return (
+    <div className="fx-tip num">
+      <b>{money(d.equity, { sign: false })} USDT</b>
+      {day(d.date)} · ngày thứ {d.days_running}<br />
+      {d.total_trades > 0
+        ? <>Lời/lỗ ròng <span className={toneClass(d.net_pnl)}>{money(d.net_pnl)}</span> · {d.total_trades} lệnh</>
+        : "Chưa có lệnh đóng"}
+    </div>
+  );
+}
 
 interface ForwardPaperChartProps {
   strategyVersion?: number;
   limit?: number;
 }
 
-export function ForwardPaperChart({
-  strategyVersion,
-  limit = 90,
-}: ForwardPaperChartProps) {
-  const { data, isLoading, isError, refetch } = useForwardPaper(strategyVersion, limit);
-
+/** Forward paper trial of the running strategy: daily virtual equity vs the starting balance. */
+export function ForwardPaperChart({ strategyVersion, limit = 90 }: ForwardPaperChartProps) {
+  const q = useForwardPaper(strategyVersion, limit);
+  const cfg = useStrategyConfig();
   // API returns newest first; charts and "latest" need chronological order.
-  const snapshots = useMemo(
-    () => chronological(data?.snapshots, (s) => s.date),
-    [data],
-  );
+  const snaps = useMemo(() => chronological(q.data?.snapshots, (s) => s.date), [q.data]);
+  const last = snaps.length ? snaps[snaps.length - 1] : null;
+  const start = cfg.data?.paper_equity ?? null;
+  const equities = snaps.map((s) => s.equity).filter((v): v is number => v != null);
+  const ticks = niceTicks(start != null ? [...equities, start] : equities, 4, false);
+  const regimes = useMemo(() => Array.from(new Set(snaps.flatMap((s) => s.regimes))), [snaps]);
+  const hasTrades = !!last && last.total_trades > 0;
 
-  const chartData = useMemo(() => {
-    if (!snapshots.length) return [];
-    return snapshots.map((snap) => ({
-      date: snap.date,
-      label: format(parseISO(snap.date), "MMM d"),
-      equity: snap.equity,
-      pnl: snap.net_pnl,
-      drawdown: snap.max_drawdown_pct ? -Math.abs(snap.max_drawdown_pct) : 0,
-    }));
-  }, [snapshots]);
-
-  const latestSnapshot = snapshots.length > 0 ? snapshots[snapshots.length - 1] : null;
-
-  const allRegimes = useMemo(() => {
-    const regimeSet = new Set<string>();
-    snapshots.forEach((s) => {
-      s.regimes.forEach((r) => regimeSet.add(r));
-    });
-    return Array.from(regimeSet);
-  }, [snapshots]);
-
-  if (isLoading) {
-    return (
-      <div className="glass-panel p-5">
-        <span className="label-text">Forward Paper Trading</span>
-        <Skeleton className="mt-3 h-56 w-full" />
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="glass-panel p-5">
-        <ErrorState title="Failed to load forward paper data" onRetry={() => refetch()} />
-      </div>
-    );
-  }
-
-  if (chartData.length === 0) {
-    return (
-      <div className="glass-panel p-5">
-        <EmptyState
-          icon={TrendingUp}
-          title="No forward paper data"
-          description="Forward paper trading snapshots will appear here once the system starts tracking."
-        />
-      </div>
-    );
-  }
+  const stats = last ? [
+    { label: "Số ngày chạy thử", value: `${last.days_running}`, sub: `Cần tối thiểu ${GATE_DEFAULTS.minForwardDays} ngày` },
+    { label: "Lệnh đã đóng", value: String(last.total_trades), sub: `Cần ${GATE_DEFAULTS.minTrades} lệnh để đánh giá` },
+    { label: "Lời/lỗ ròng", value: hasTrades ? money(last.net_pnl) : "—", cls: hasTrades ? toneClass(last.net_pnl) : "",
+      sub: hasTrades ? "USDT · sau phí" : "Chưa có lệnh đóng" },
+    { label: "Sụt giảm lớn nhất", value: last.max_drawdown_pct == null ? "—" : pct(-Math.abs(last.max_drawdown_pct), { sign: true, d: 2 }),
+      cls: last.max_drawdown_pct ? "c-loss" : "", sub: "Từ đỉnh vốn ảo xuống đáy" },
+  ] : [];
 
   return (
-    <div className="glass-panel p-5 space-y-5">
-      <div className="flex items-center gap-2">
-        <TrendingUp className="size-3.5 text-[var(--text-muted)]" />
-        <span className="label-text">Forward Paper Trading</span>
-        <span className="text-[11px] text-[var(--text-muted)] ml-auto">Live paper-trading performance</span>
-      </div>
-
-      {/* Summary stats */}
-      {latestSnapshot && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[
-            { label: "Days Running", value: String(latestSnapshot.days_running), icon: Calendar },
-            { label: "Equity", value: formatCurrency(latestSnapshot.equity) },
-            { label: "Net PnL", value: formatPnl(latestSnapshot.net_pnl) },
-            { label: "Max Drawdown", value: latestSnapshot.max_drawdown_pct !== null ? formatPercent(-Math.abs(latestSnapshot.max_drawdown_pct)) : "--" },
-          ].map((stat) => (
-            <div key={stat.label} className="glass-kpi">
-              <span className="label-text">{stat.label}</span>
-              <p className="data-value text-[14px] font-semibold mt-0.5">{stat.value}</p>
-            </div>
-          ))}
+    <Card className="flex flex-col" label="Chạy thử PAPER">
+      <div className="fx-card-head flex-wrap">
+        <h2 className="fx-card-title lg">Chạy thử PAPER</h2>
+        <div className="fx-legend">
+          <span><i />Vốn ảo</span>
+          <span><i className="dash" />Vốn ban đầu</span>
         </div>
-      )}
-
-      {/* Chart */}
-      <div className="rounded-lg bg-[var(--bg-deepest)] p-3">
-        <ResponsiveContainer width="100%" height={260}>
-          <LineChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
-            <XAxis
-              dataKey="label"
-              tick={{ fontSize: 10, fill: "var(--text-muted)" }}
-              interval="preserveStartEnd"
-            />
-            <YAxis
-              yAxisId="equity"
-              orientation="left"
-              tickFormatter={(v: number) => formatCurrency(v, 0)}
-              tick={{ fontSize: 10, fill: "var(--text-muted)" }}
-              width={70}
-            />
-            <YAxis
-              yAxisId="dd"
-              orientation="right"
-              tickFormatter={(v: number) => `${v.toFixed(1)}%`}
-              tick={{ fontSize: 10, fill: "var(--text-muted)" }}
-              width={45}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "var(--bg-elevated)",
-                border: "1px solid var(--glass-border)",
-                borderRadius: "var(--radius-lg)",
-                fontSize: "11px",
-                color: "var(--text-primary)",
-              }}
-              formatter={(value, name) => {
-                const v = Number(value);
-                if (name === "Equity") return [formatCurrency(v), name];
-                if (name === "PnL") return [formatPnl(v), name];
-                if (name === "Drawdown") return [`${v.toFixed(2)}%`, name];
-                return [String(v), name];
-              }}
-            />
-            <Legend wrapperStyle={{ fontSize: "10px" }} />
-            <Line yAxisId="equity" type="monotone" dataKey="equity" name="Equity" stroke={CHART_BLUE} strokeWidth={2} dot={false} />
-            <Line yAxisId="equity" type="monotone" dataKey="pnl" name="PnL" stroke={CHART_GREEN} strokeWidth={1.5} dot={false} strokeDasharray="4 2" />
-            <Line yAxisId="dd" type="monotone" dataKey="drawdown" name="Drawdown" stroke={CHART_RED} strokeWidth={1.5} dot={false} strokeDasharray="4 2" />
-          </LineChart>
-        </ResponsiveContainer>
+      </div>
+      <div className="fx-caption mt-2">
+        Kết quả thật của chiến lược đang chạy trên dữ liệu mới, bằng tiền ảo — không phải mô phỏng quá khứ · USDT · giờ UTC
       </div>
 
-      {/* Regime coverage */}
-      {allRegimes.length > 0 && (
-        <div className="flex items-start gap-2">
-          <Layers className="size-3.5 text-[var(--text-muted)] shrink-0 mt-0.5" />
-          <div>
-            <span className="text-[11px] font-medium text-[var(--text-muted)]">Regimes ({allRegimes.length})</span>
-            <div className="flex flex-wrap gap-1 mt-1">
-              {allRegimes.map((regime) => (
-                <span key={regime} className="font-mono text-[11px] text-[var(--text-tertiary)] bg-[var(--bg-elevated)] px-1.5 py-0.5 rounded-md">
-                  {regime}
-                </span>
+      {q.isLoading ? <Skeleton className="mt-4 h-[260px] w-full rounded-[18px]" /> :
+        q.isError ? <Failed what="dữ liệu chạy thử" retry={() => q.refetch()} /> :
+        !last ? (
+          <div className="mt-4"><Empty title="Chưa có dữ liệu chạy thử"
+            text="Hệ thống ghi lại vốn ảo mỗi ngày khi chiến lược chạy. Biểu đồ sẽ hiện sau lần ghi đầu tiên." /></div>
+        ) : (
+          <>
+            <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-4">
+              {stats.map((s) => (
+                <div key={s.label}>
+                  <div className="fx-metric-label">{s.label}</div>
+                  <div className={`mt-1.5 text-[22px] num ${s.cls ?? ""}`}>{s.value}</div>
+                  <div className="fx-metric-sub">{s.sub}</div>
+                </div>
               ))}
             </div>
-          </div>
-        </div>
-      )}
-
-      {latestSnapshot?.current_regime && (
-        <p className="text-[11px] text-[var(--text-muted)]">
-          Current regime: <span className="font-medium text-[var(--text-primary)]">{latestSnapshot.current_regime}</span>
-        </p>
-      )}
-    </div>
+            <div className="mt-5 min-h-[240px] flex-1" style={{ height: 240 }}>
+              {snaps.length < 2 ? (
+                <Empty title="Cần ít nhất hai lần ghi để vẽ đường vốn" text="Lần ghi tiếp theo diễn ra theo lịch hằng ngày." />
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={snaps} margin={{ top: 12, right: 8, bottom: 0, left: 0 }}>
+                    <CartesianGrid stroke={CHART.grid} strokeDasharray="2 6" />
+                    <XAxis dataKey="date" tickFormatter={day} tick={AXIS} tickLine={false} axisLine={false} minTickGap={28} dy={8} />
+                    <YAxis tick={AXIS} tickLine={false} axisLine={false} width={64} ticks={ticks}
+                      domain={[ticks[0], ticks[ticks.length - 1]]} tickFormatter={(v: number) => money(v, { sign: false, d: 0 })} />
+                    {start != null && <ReferenceLine y={start} stroke={BASELINE} strokeWidth={1.5} strokeDasharray="5 5" />}
+                    <Tooltip cursor={{ stroke: "rgba(255,255,255,0.55)", strokeDasharray: "3 4" }}
+                      content={(p) => <EquityTip {...(p as object)} />} />
+                    <Line type="monotone" dataKey="equity" stroke={PRIMARY} strokeWidth={2} dot={false} connectNulls
+                      activeDot={{ r: 6, fill: "#07080e", stroke: PRIMARY, strokeWidth: 2 }} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2 fx-caption">
+              <Info size={12} strokeWidth={S} />
+              Trạng thái thị trường đã gặp: {regimes.length ? regimes.map(regimeLabel).join(", ") : "chưa có (cần lệnh đóng)"}
+              {last.current_regime && <> · Hiện tại: {regimeLabel(last.current_regime)}</>}
+              {last.uptime_pct != null && <> · Thời gian hoạt động {pct(last.uptime_pct, { d: 0 })}</>}
+              {last.data_gaps > 0 && <> · {last.data_gaps} khoảng trống dữ liệu</>}
+            </div>
+          </>
+        )}
+    </Card>
   );
 }

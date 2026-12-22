@@ -107,3 +107,25 @@ Each stage is deployed and verified live, then committed on `develop` and merged
   - offset paging on `/api/trading/trades`;
   - SMA50 in `/api/data/indicators`;
   - structured reason codes instead of English free text.
+
+## Stage 4 notes (2026-12-22)
+- **Trí tuệ AI** has nine pages in the v2 design, all Vietnamese:
+  - **Tổng quan học máy** (`/learning`): the current conclusion (the only AI card), the latest experiment with its criteria, "AI đang làm gì" (six questions answered from real data), latest insights and proposals.
+  - **Nhận định**: the edge-study table, and one card per research question with sample size, period, limitations and the original English text.
+  - **Quy luật**: executed vs watch vs rejected (hypothetical) signals, results by coin / regime / exit reason, and per-signal results.
+  - **Đề xuất chiến lược**: who decides what (AI may run experiments; applying a strategy is the owner's decision; never live). Approve and reject only show for PENDING.
+  - **Báo cáo học máy**: learning runs with details, and the manual run button.
+  - **Khám phá chiến lược** (`/strategy-lab`): the active strategy, the forward PAPER trial, candidates and the edge study. Tabs were removed; each feature has its own route.
+  - **Thí nghiệm**: the selected experiment with every criterion (pass and fail), candidate vs baseline net R, quarterly net R bars from `dev_results.quarters` (no frontend recalculation), the evaluation rules from `policy`, and all experiments with filters.
+  - **Backtest**: the form with Vietnamese validation, and a results table with expandable cost rows.
+  - **Phiên bản chiến lược**: the running version (read-only), its parameters, and the versions seen in backtests and experiments.
+  - **Cổng chất lượng**: the verdict, trading and system checks, the owner review and the history.
+- Backend-written English (insights, proposals, approval notes) is translated by sentence patterns in `features/learning/lib/translate.ts`; unmatched sentences stay in English.
+- **Backend gaps found (not changed; each needs approval):**
+  - `/api/learning/experiments` is about 4 MB because it includes `dev_results.entries`; a summary endpoint would help.
+  - The backtest endpoint simulates PULLBACK only, so the form cannot backtest SMA_TREND v12.
+  - No endpoint lists strategy versions.
+  - The quality-gate report has no per-criterion pass/fail or thresholds; the frontend reads them from the report text.
+  - Forward-paper snapshots do not name their strategy version, and they report 0 instead of null when there are no trades.
+  - Learning runs and forward paper return 0 instead of null for ratios with 0 trades.
+  - `types/learning.ts` and `types/strategy.ts` lack fields the API sends; they are extended locally in the features.

@@ -89,6 +89,10 @@ const CRITERIA: [RegExp, string][] = [
   [/share of quarters/i, "Tỉ lệ quý có net R dương"],
   [/symbols with positive/i, "Số coin có net R dương"],
   [/holdout/i, "Kiểm tra trên dữ liệu niêm phong"],
+  [/^OOS trades/i, "Số lệnh ngoài mẫu"],
+  [/^OOS net PnL/i, "Lời/lỗ ròng ngoài mẫu sau phí"],
+  [/^OOS profit factor/i, "Profit Factor ngoài mẫu"],
+  [/^OOS expectancy/i, "Kỳ vọng R ngoài mẫu so với gốc"],
 ];
 
 export function criterionLabel(c: string): string {

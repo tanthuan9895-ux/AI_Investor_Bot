@@ -12,6 +12,8 @@ import {
   fetchProposals,
   approveProposal,
   rejectProposal,
+  fetchExperiments,
+  fetchEdgeStudy,
 } from "../api/learning-api";
 import type { ProposalReviewBody } from "../api/learning-api";
 
@@ -91,7 +93,7 @@ export function useOutcomes(params?: {
 
 export function useProposals(status?: string, limit?: number) {
   return useQuery({
-    queryKey: ["learning", "proposals", status],
+    queryKey: ["learning", "proposals", status, limit],
     queryFn: () => fetchProposals(status, limit),
   });
 }
@@ -115,5 +117,22 @@ export function useRejectProposal() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["learning", "proposals"] });
     },
+  });
+}
+
+// ---------- Experiments + edge study (read-only) ----------
+
+export function useLearningExperiments() {
+  return useQuery({
+    queryKey: ["learning", "experiments", "summary"],
+    queryFn: fetchExperiments,
+    refetchInterval: 300_000,
+  });
+}
+
+export function useEdgeStudy() {
+  return useQuery({
+    queryKey: ["learning", "edge-study"],
+    queryFn: fetchEdgeStudy,
   });
 }
