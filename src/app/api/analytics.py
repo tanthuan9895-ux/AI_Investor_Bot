@@ -17,7 +17,10 @@ from app.analytics.monthly_analytics import (
     get_strategy_versions,
     get_trading_frequency,
 )
+from app.analytics.pnl_series import pnl_series
 from app.analytics.pnl_summary import pnl_summary
+from app.database.models import StrategyConfig
+from app.strategy.risk_manager import ledger_start
 from app.analytics.trade_metrics import overview
 from app.database.database import get_db
 
@@ -37,6 +40,8 @@ def dashboard_overview(
     symbol: str | None = Query(default=None),
     strategy_version: int | None = Query(default=None),
     timeframe: Timeframe | None = Query(default=None),
+    scope: Literal["all", "current"] = Query(
+        default="all", description="current: only the active strategy's ledger"),
     db: Session = Depends(get_db),
 ):
     """Trading cost overview, performance overview and symbol comparison (closed trades)."""
@@ -44,8 +49,27 @@ def dashboard_overview(
     e = datetime.combine(end, time.min, timezone.utc) + timedelta(days=1) if end else None
     if s and e and s >= e:
         raise HTTPException(400, "BAD_PERIOD: start must be on or before end")
+    ledger, ledger_eq = None, None
+    if scope == "current":
+        cfg = (db.query(StrategyConfig).filter_by(is_active=True)
+               .order_by(StrategyConfig.version.desc()).first())
+        ledger = ledger_start(cfg)
+        ledger_eq = float(cfg.paper_equity) if cfg is not None else None
     return overview(db, s, e, symbol=symbol.upper() if symbol else None,
-                    strategy_version=strategy_version, timeframe=timeframe)
+                    strategy_version=strategy_version, timeframe=timeframe,
+                    ledger=ledger, ledger_equity=ledger_eq)
+
+
+@router.get("/pnl-series")
+def pnl_series_route(
+    range: Literal["7d", "30d", "90d", "1y", "all"] = Query(default="30d"),
+    symbol: str | None = Query(default=None),
+    scope: Literal["current", "all"] = Query(default="current"),
+    db: Session = Depends(get_db),
+):
+    """Overview chart: net P&L per day/week/month over a rolling range, plus cumulative net
+    and the previous period of the same length (closed trades, UTC)."""
+    return pnl_series(db, range, symbol.upper() if symbol else None, scope)
 
 
 @router.get("/pnl")

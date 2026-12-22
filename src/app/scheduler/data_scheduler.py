@@ -82,6 +82,14 @@ async def collect_1d():
         await _collect_and_compute(symbol, "1d")
 
 
+# Last successful run of the interval jobs, in this process (reset when the API restarts).
+LAST_SUCCESS: dict[str, datetime] = {}
+
+
+def _mark_success(job_id: str) -> None:
+    LAST_SUCCESS[job_id] = datetime.now(timezone.utc)
+
+
 async def run_strategy_scan():
     """Scan all symbols for new trade signals."""
     from app.strategy.strategy_engine import scan_all_symbols
@@ -89,6 +97,8 @@ async def run_strategy_scan():
         results = scan_all_symbols()
         for r in results:
             logger.info("Strategy scan result", **r)
+        if not any(r.get("status") == "ERROR" for r in results):
+            _mark_success("strategy_scan")
     except Exception as e:
         logger.error("Strategy scan failed", error=str(e))
 
@@ -105,6 +115,7 @@ async def run_exit_check():
         results = check_open_trades_against_candles()
         if results:
             logger.info("Exit check closed trades", count=len(results))
+        _mark_success("exit_check")
     except Exception as e:
         logger.error("Exit check failed", error=str(e))
 
@@ -114,6 +125,7 @@ async def run_auto_approval():
     from app.strategy.auto_approval import auto_approve_pending
     try:
         await asyncio.to_thread(auto_approve_pending)
+        _mark_success("auto_approval")
     except Exception as e:
         logger.error("Auto-approval failed", error=str(e))
 

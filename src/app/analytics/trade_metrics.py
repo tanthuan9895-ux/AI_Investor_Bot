@@ -67,6 +67,10 @@ def closed_trades(db: Session, start: datetime | None = None, end: datetime | No
     return apply_filters(q, **filters).order_by(PaperTrade.exit_time, PaperTrade.id).all()
 
 
+def _utc(t: datetime) -> datetime:
+    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+
+
 def initial_equity(db: Session) -> float | None:
     cfg = (db.query(StrategyConfig).filter_by(is_active=True)
            .order_by(StrategyConfig.version.desc()).first())
@@ -170,11 +174,22 @@ def closed_metrics(trades: list[PaperTrade], starting_equity: float | None) -> d
 
 def overview(db: Session, start: datetime | None = None, end: datetime | None = None,
              symbol: str | None = None, strategy_version: int | None = None,
-             timeframe: str | None = None) -> dict:
-    """Dashboard: cost overview, performance overview and per-symbol comparison."""
+             timeframe: str | None = None, ledger: datetime | None = None,
+             ledger_equity: float | None = None) -> dict:
+    """Dashboard: cost overview, performance overview and per-symbol comparison.
+
+    With `ledger` (the active strategy's ledger start) only trades entered at/after it count,
+    and equity (for return and drawdown) starts from `ledger_equity`."""
     filters = {"strategy_version": strategy_version, "timeframe": timeframe}
-    start_eq = equity_at(db, start)
-    trades = closed_trades(db, start, end, symbol=symbol, **filters)
+    if ledger is not None:
+        before = [t for t in closed_trades(db, None, start) if _utc(t.entry_time) >= ledger] \
+            if start is not None else []
+        start_eq = (ledger_equity or 0.0) + sum(t.net_pnl or 0 for t in before)
+        trades = [t for t in closed_trades(db, start, end, symbol=symbol, **filters)
+                  if _utc(t.entry_time) >= ledger]
+    else:
+        start_eq = equity_at(db, start)
+        trades = closed_trades(db, start, end, symbol=symbol, **filters)
     m = closed_metrics(trades, start_eq)
     by_symbol = {}
     for sym in ([symbol.upper()] if symbol else SYMBOLS):
@@ -188,11 +203,14 @@ def overview(db: Session, start: datetime | None = None, end: datetime | None = 
         }
     open_q = apply_filters(db.query(PaperTrade).filter(PaperTrade.status == "OPEN"),
                            symbol=symbol, **filters)
+    if ledger is not None:
+        open_q = open_q.filter(PaperTrade.entry_time >= ledger)
     return {
         "timezone": TIMEZONE,
         "period": {"start": start.isoformat() if start else None,
                    "end": end.isoformat() if end else None},
         "filters": {"symbol": symbol, "strategy_version": strategy_version, "timeframe": timeframe},
+        "ledger_start": ledger.isoformat() if ledger is not None else None,
         "costs": m.pop("costs"),
         "performance": m,
         "by_symbol": by_symbol,

@@ -12,6 +12,7 @@ from app.api.learning import router as learning_router
 from app.api.analytics import router as analytics_router
 from app.api.quality_gate import router as quality_gate_router
 from app.api.costs import router as costs_router
+from app.api.system import router as system_router
 from app.config import settings
 from app.database.init_db import init_db
 from app.scheduler.data_scheduler import start_scheduler, stop_scheduler
@@ -65,3 +66,4 @@ app.include_router(learning_router)
 app.include_router(analytics_router)
 app.include_router(quality_gate_router)
 app.include_router(costs_router)
+app.include_router(system_router)
