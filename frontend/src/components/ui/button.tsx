@@ -3,11 +3,11 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-transparent text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-']):not([class*='h-'])]:size-4",
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-[12px] border border-transparent text-[13px] font-medium outline-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:pointer-events-none disabled:opacity-45 aria-disabled:pointer-events-none aria-disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-']):not([class*='h-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-brand text-bg hover:bg-brand-hover",
+        default: "bg-fg text-[#0b0d16] hover:bg-white",
         outline:
           "border-line-strong bg-transparent text-fg hover:bg-surface-2 aria-expanded:bg-surface-2",
         secondary:

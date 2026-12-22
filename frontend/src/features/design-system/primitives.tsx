@@ -11,26 +11,13 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
 import { Toast } from "@base-ui/react/toast";
 import { CircleAlert, Inbox, Info, RefreshCw, X } from "lucide-react";
+import { money, pct } from "@/lib/num";
 
 /** Popups are portalled into the preview root so they inherit its fonts. */
 export const PortalRoot = createContext<RefObject<HTMLDivElement | null> | null>(null);
 const usePortal = () => useContext(PortalRoot) ?? undefined;
 
-const nf = (d: number) =>
-  new Intl.NumberFormat("vi-VN", { minimumFractionDigits: d, maximumFractionDigits: d });
-
-/** Signed money, Vietnamese grouping, real minus sign. null -> "—" (never 0). */
-export function money(v: number | null | undefined, opts: { sign?: boolean; d?: number } = {}) {
-  if (v == null || !Number.isFinite(v)) return "—";
-  const s = nf(opts.d ?? 2).format(Math.abs(v));
-  if (opts.sign === false) return (v < 0 ? "−" : "") + s;
-  return (v > 0 ? "+" : v < 0 ? "−" : "") + s;
-}
-
-export function pct(v: number | null | undefined, opts: { sign?: boolean; d?: number } = {}) {
-  if (v == null || !Number.isFinite(v)) return "—";
-  return money(v, { sign: opts.sign ?? false, d: opts.d ?? 1 }) + "%";
-}
+export { money, pct };
 
 export const tone = (v: number | null | undefined) =>
   v == null || v === 0 ? "" : v > 0 ? "c-gain" : "c-loss";

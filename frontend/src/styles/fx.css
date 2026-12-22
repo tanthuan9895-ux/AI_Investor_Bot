@@ -1,10 +1,10 @@
 /*
- * Stage 0 v2 prototype — design language studied from the owner's reference
- * (deep navy frame, icon rail, large light titles, layered navy surfaces).
- * Scoped to .fx so it cannot leak into the running app before approval.
+ * v2 design language (approved 2026-12-22): deep navy frame, icon rail, large light titles,
+ * layered navy surfaces. Analysis: docs/ui-redesign/REFERENCE_IMAGE_DESIGN_ANALYSIS.md
+ * Tokens live on :root; .fx is the page backdrop that holds the application frame.
  */
 
-.fx {
+:root {
   --fx-backdrop: #121633;
   --fx-frame: #07080e;
   --fx-card: #0e111d;
@@ -24,7 +24,9 @@
   --fx-radius-frame: 32px;
   --fx-radius-card: 24px;
   --fx-radius-inner: 18px;
+}
 
+.fx {
   min-height: 100vh;
   padding: 40px clamp(16px, 4vw, 64px);
   color: var(--fx-fg);
@@ -346,4 +348,40 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fx * { transition: none !important; }
+}
+
+/* ---------- app shell additions (v2) ---------- */
+.fx-dot.off { background: var(--fx-loss); }
+.fx-subnav-mobile { display: none; }
+.fx-main > * { min-width: 0; }
+.fx-frame { min-height: calc(100vh - 80px); display: flex; flex-direction: column; }
+.fx-body { flex: 1; }
+.fx-rail { position: sticky; top: 24px; align-self: flex-start; min-height: calc(100vh - 220px); }
+.fx-subnav { position: sticky; top: 24px; align-self: flex-start; }
+.fx-user { cursor: default; }
+
+@media (max-width: 1200px) {
+  /* inside the app the sub-navigation stays; it only hides in the prototype frame */
+  .fx-body > .fx-subnav { display: flex; width: 176px; }
+}
+@media (max-width: 1024px) {
+  .fx-status-pill { display: inline-flex; gap: 10px; padding: 0 12px; }
+  .fx-status-pill .fx-status-text { display: none; }
+  .fx-body > .fx-subnav { display: none; }
+  .fx-subnav-mobile {
+    display: flex; gap: 6px; overflow-x: auto; margin: -4px 0 0; padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .fx-subnav-mobile::-webkit-scrollbar { display: none; }
+  .fx-subnav-mobile a {
+    flex: none; height: 34px; display: inline-flex; align-items: center; padding: 0 14px;
+    border-radius: 99px; font-size: 13px; color: var(--fx-fg-2); background: var(--fx-card-2);
+  }
+  .fx-subnav-mobile a[data-active="true"] { color: #0b0d16; background: #f3f4f8; }
+}
+@media (max-width: 760px) {
+  .fx-frame { min-height: 100vh; }
+  .fx-brand small { display: none; }
+  .fx-status-pill { height: 40px; }
+  .fx-rail { display: none; }
 }

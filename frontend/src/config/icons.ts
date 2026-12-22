@@ -6,7 +6,7 @@
 import {
   Activity, ArrowDownRight, ArrowLeftRight, ArrowUpDown, ArrowUpRight, BrainCircuit, Check,
   ChevronDown, CircleAlert, CircleCheck, Clock, Database, Download, FlaskConical, History,
-  Inbox, Info, LayoutDashboard, Lightbulb, Minus, Play, RefreshCw, ScrollText, Search,
+  House, Inbox, Info, Lightbulb, Minus, Play, RefreshCw, ScrollText, Search,
   Settings, ShieldCheck, TriangleAlert, Wallet, X, Zap, type LucideIcon,
 } from "lucide-react";
 
@@ -15,7 +15,7 @@ export const ICON_SIZE = { inline: 14, button: 16, nav: 18, empty: 20 } as const
 
 export const ICONS = {
   // navigation (section level only; sub-items have no icons)
-  nav: { overview: LayoutDashboard, trading: ArrowLeftRight, ai: BrainCircuit, system: Activity },
+  nav: { overview: House, trading: ArrowLeftRight, ai: BrainCircuit, system: Activity },
   // trading
   trading: {
     signal: Zap, position: Wallet, history: History, long: ArrowUpRight, short: ArrowDownRight,

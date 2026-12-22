@@ -15,22 +15,22 @@
     color-scheme: dark;
 
     /* ── 1. design tokens ── */
-    --ds-bg: #0b0d12;
-    --ds-bg-2: #10141c;
-    --ds-bg-elevated: #171c26;
-    --ds-surface: #151a23;
-    --ds-surface-2: #1b2230;
-    --ds-surface-hover: #202938;
-    --ds-line: rgba(161, 167, 179, 0.1);
-    --ds-line-strong: rgba(161, 167, 179, 0.18);
-    --ds-fg: #f3f4f6;
-    --ds-fg-2: #a1a7b3;
-    --ds-fg-3: #7e8696; /* 4.8:1 on surface (brief's #737B8A was 4.1:1) */
+    --ds-bg: #07080e;
+    --ds-bg-2: #0b0d16;
+    --ds-bg-elevated: #1c2236;
+    --ds-surface: #0e111d;
+    --ds-surface-2: #151a2b;
+    --ds-surface-hover: #1c2236;
+    --ds-line: rgba(255, 255, 255, 0.06);
+    --ds-line-strong: rgba(255, 255, 255, 0.1);
+    --ds-fg: #f3f4f8;
+    --ds-fg-2: #a7acc0;
+    --ds-fg-3: #80869c; /* 5.2:1 on surface, 4.8:1 on surface-2; not on surface-hover */
     --ds-brand: #668cff;
     --ds-brand-hover: #7d9dff;
     --ds-brand-soft: rgba(102, 140, 255, 0.14);
-    --ds-ai: #9b87f5; /* AI identity only, never a data series */
-    --ds-ai-soft: rgba(155, 135, 245, 0.14);
+    --ds-ai: #9aa2ff; /* AI identity only, never a data series */
+    --ds-ai-soft: rgba(154, 162, 255, 0.12);
     --ds-warn: #fbbf24;
     --ds-warn-soft: rgba(251, 191, 36, 0.12);
     --ds-gain: #34d399; /* text */
@@ -39,7 +39,7 @@
     --ds-loss: #f87171;
     --ds-loss-soft: rgba(248, 113, 113, 0.12);
     --ds-loss-fill: #f0605d;
-    --ds-grid: rgba(161, 167, 179, 0.08);
+    --ds-grid: rgba(255, 255, 255, 0.08);
     --ds-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
 
     /* ── 2. legacy names → new palette ── */
@@ -115,10 +115,10 @@
     --shadow-glow-blue: none;
     --shadow-glow-profit: none;
 
-    --radius: 10px;
+    --radius: 12px;
     --radius-sm: 6px;
-    --radius-lg: 14px;
-    --radius-xl: 14px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
 
     /* shadcn names */
     --background: var(--ds-bg);
@@ -127,8 +127,8 @@
     --card-foreground: var(--ds-fg);
     --popover: var(--ds-bg-elevated);
     --popover-foreground: var(--ds-fg);
-    --primary: var(--ds-brand);
-    --primary-foreground: var(--ds-bg);
+    --primary: var(--ds-fg);
+    --primary-foreground: #0b0d16;
     --secondary: var(--ds-surface-2);
     --secondary-foreground: var(--ds-fg);
     --muted: var(--ds-surface-2);
@@ -156,7 +156,7 @@
   }
 
   body {
-    background: var(--ds-bg);
+    background: var(--fx-backdrop, #121633);
     color: var(--ds-fg);
     font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     font-variant-numeric: tabular-nums;
@@ -188,9 +188,11 @@
   .glass-panel,
   .glass-panel-strong,
   .glass-kpi {
-    background: var(--ds-surface);
+    background:
+      radial-gradient(90% 70% at 0% 0%, rgba(80, 92, 190, 0.08), transparent 65%),
+      var(--ds-surface);
     border: 1px solid var(--ds-line);
-    border-radius: 14px;
+    border-radius: 20px;
   }
 
   /* legacy KPI tile kept its own padding */

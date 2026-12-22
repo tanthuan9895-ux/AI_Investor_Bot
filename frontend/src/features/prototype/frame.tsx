@@ -6,7 +6,6 @@ import { Activity, ArrowLeftRight, BrainCircuit, ChevronDown, House, Settings, t
 import { LogoMark } from "@/components/brand/logo";
 import { ICON_STROKE } from "@/config/icons";
 import { NAV_SECTIONS, type SectionId } from "@/config/navigation";
-import "./fx.css";
 
 type SectionKey = SectionId;
 

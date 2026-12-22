@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
+import "@/styles/fx.css";
 import { Providers } from "./providers";
 import { AppShell } from "@/components/layout/app-shell";
 
