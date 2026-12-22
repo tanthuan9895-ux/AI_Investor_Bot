@@ -33,6 +33,7 @@ Thumbs.db
 # Backups
 backups/*.sql
 backups/*.gz
+backups/*.dump
 
 # Logs
 logs/
