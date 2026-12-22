@@ -1,8 +1,8 @@
 "use client";
 
-import { ExecutiveOverview } from "@/features/overview/executive-overview";
+import { Dashboard } from "@/features/overview/dashboard";
 
-/** Executive Overview: is the bot running, how much has it made, how many trades. */
+/** Tổng quan: is the bot running, how much has it made, how is the strategy and the AI doing. */
 export default function OverviewPage() {
-  return <ExecutiveOverview />;
+  return <Dashboard />;
 }

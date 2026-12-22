@@ -42,9 +42,9 @@ Until a gap is approved, the page shows "Chưa có dữ liệu từ hệ thống
 |---|---|---|
 | 0 ✅ | Audit, 10 docs, `/design-system` preview, `geist` 1.10 | Owner approval |
 | 1 ✅ | Tokens into `globals.css` + Tailwind; Geist; `lang="vi"`; remove glass/glow/ambient and the Tailwind-v4 imports; new AppShell, sidebar (4 sections), header; shared components (Button, Input, Select, Tabs, Segmented, Badge, StatusDot, Metric, HeroMetric, Table, Tooltip, Dialog, Menu, Toast, Skeleton, Empty/Error/Stale states); remove dead code and unused packages; favicon | All pages still work (old content inside the new shell); screenshots; tests |
-| 0 v2 ⏳ | Reference-image analysis; 2-page prototype (Tổng quan, Thí nghiệm) at `/design-system/prototype/*` with labelled sample data; desktop + mobile screenshots | **Owner approval of the v2 direction** |
-| 1 v2 | Re-skin the Stage 1 shell with the v2 tokens: frame, icon rail + section sub-nav, header pills, mobile bottom bar; update shared components | All routes still work; screenshots |
-| 2 | Dashboard (v2 layout: balance + AI card / PnL chart, metric strip, activity, market): hero + 5 KPIs, P&L charts (cumulative + per-period, day/week/month), coin table, AI summary, activity (`/api/system/events`) | 10-second check on screenshots; data matches API |
+| 0 v2 ✅ | Reference-image analysis; 2-page prototype (Tổng quan, Thí nghiệm) at `/design-system/prototype/*` with labelled sample data; desktop + mobile screenshots | Approved 2026-12-22 |
+| 1 v2 ✅ | Re-skin the Stage 1 shell with the v2 tokens: frame, icon rail + section sub-nav, header pills, mobile bottom bar; update shared components | All routes still work; screenshots |
+| 2 ✅ | Dashboard (v2 layout: balance + AI card / PnL chart, metric strip, activity, market): hero + 5 KPIs, P&L charts (cumulative + per-period, day/week/month), coin table, AI summary, activity (`/api/system/events`) | 10-second check on screenshots; data matches API |
 | 3 | Trading: signals (+ Chờ duyệt tab), open positions, history, market chart restyle | Write actions tested (approve, reject, close) |
 | 4 | AI Intelligence: 9 pages; learning landing = what is being researched / tested / learned / failed / promising / validated | Copy reviewed in Vietnamese |
 | 5 | System: health, data sources, scheduler, audit, settings | No hardcoded statuses left |
@@ -62,3 +62,12 @@ Each stage is deployed and verified live, then committed on `develop` and merged
 - **No authentication.** Write actions are open to anyone who can reach port 3000. Out of scope (owner decision needed). Keep 127.0.0.1-only access; add a login before any remote access.
 - **Tailwind v3 vs base-nova v4 classes.** Stage 1 rewrites the ui components. A Tailwind v4 upgrade is avoided.
 - **Old pages inside the new shell** will look mixed between Stage 1 and Stage 5. This is expected; each stage closes one area.
+
+## Stage 1 v2 + Stage 2 notes (2026-12-22)
+- The v2 tokens and component classes live in `frontend/src/styles/fx.css` (imported after `globals.css`). The `--ds-*` and legacy variables now point at the v2 palette, so every page already sits on navy surfaces inside the frame.
+- The shell (`components/layout/app-shell.tsx`, `app-sidebar.tsx`, `app-header.tsx`) is backdrop → frame → header + icon rail + section sub-navigation. The sub-navigation can be folded from the rail. On mobile it becomes a pill row, and the rail becomes a bottom tab bar. `PageHeader` uses the 52 px light title on every page.
+- Primary buttons are white with dark text, as in the reference.
+- **The coin comparison gap is closed without a new endpoint.** `/api/analytics/overview?scope=current&start=…` already returns `by_symbol` (closed trades, net PnL) for any range, so `GET /api/analytics/coins-range` is not needed. Backend unchanged.
+- Market card: price and 24 h change come from the existing hourly candles (`/api/data/candles/{symbol}/1h?limit=25`). This is a market display figure; it is not a bot performance metric.
+- Activity rows are produced by `features/overview/describe.ts`, which only re-labels backend events in Vietnamese. For a closed trade, the net USDT is the value written by the executor.
+- The old Executive Overview component was removed; `/` renders `features/overview/dashboard.tsx`.
