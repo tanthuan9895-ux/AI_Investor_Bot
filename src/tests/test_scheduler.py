@@ -123,3 +123,25 @@ def test_job_defaults_coalesce_and_never_overlap():
     assert S.scheduler._job_defaults == {"coalesce": True, "max_instances": 1,
                                          "misfire_grace_time": 300}
     assert str(S.scheduler.timezone) == "UTC"
+
+
+def test_startup_indicator_recompute_runs_off_the_event_loop(monkeypatch):
+    """A full recompute on the event loop froze the API for minutes after each restart."""
+    import asyncio
+    import threading
+
+    from app.collector import indicator_engine
+    from app.scheduler import data_scheduler as S
+
+    main = threading.get_ident()
+    seen = {}
+
+    class FakeCollector:
+        async def ensure_history(self):
+            return []
+
+    monkeypatch.setattr(S, "_get_collector", lambda: FakeCollector())
+    monkeypatch.setattr(indicator_engine, "compute_all_indicators",
+                        lambda: seen.setdefault("thread", threading.get_ident()))
+    asyncio.run(S.run_startup_history())
+    assert seen["thread"] != main

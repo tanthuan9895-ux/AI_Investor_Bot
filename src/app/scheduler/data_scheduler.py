@@ -253,7 +253,9 @@ async def run_startup_history():
     from app.collector.indicator_engine import compute_all_indicators
     try:
         await _get_collector().ensure_history()
-        compute_all_indicators()
+        # full recompute (fills gaps after downtime/backfills) in a worker thread: on the
+        # event loop it blocked the API for ~6 minutes after every restart
+        await asyncio.to_thread(compute_all_indicators)
         logger.info("Startup history check complete")
     except Exception as e:
         logger.error("Startup history check failed", error=str(e))
