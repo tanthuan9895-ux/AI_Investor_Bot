@@ -1,0 +1,403 @@
+{
+ "dist_1d": {
+  "BTC": {
+   "bars": 1962,
+   "ann_vol_pct": 79.1,
+   "skew": -1.03,
+   "excess_kurt": 13.6,
+   "median_abs_bps": 176.0,
+   "acf_abs_1": 0.138,
+   "acf_abs_5": 0.118,
+   "acf_abs_20": 0.069,
+   "worst_bar_pct": -39.5,
+   "best_bar_pct": 22.5
+  },
+  "ETH": {
+   "bars": 1962,
+   "ann_vol_pct": 101.0,
+   "skew": -1.01,
+   "excess_kurt": 10.6,
+   "median_abs_bps": 249.0,
+   "acf_abs_1": 0.131,
+   "acf_abs_5": 0.081,
+   "acf_abs_20": 0.009,
+   "worst_bar_pct": -44.6,
+   "best_bar_pct": 26.3
+  },
+  "SOL": {
+   "bars": 872,
+   "ann_vol_pct": 148.8,
+   "skew": -0.36,
+   "excess_kurt": 6.0,
+   "median_abs_bps": 378.0,
+   "acf_abs_1": 0.242,
+   "acf_abs_5": 0.098,
+   "acf_abs_20": 0.034,
+   "worst_bar_pct": -42.2,
+   "best_bar_pct": 45.9
+  },
+  "BNB": {
+   "bars": 1881,
+   "ann_vol_pct": 115.2,
+   "skew": 0.27,
+   "excess_kurt": 15.4,
+   "median_abs_bps": 253.0,
+   "acf_abs_1": 0.29,
+   "acf_abs_5": 0.192,
+   "acf_abs_20": 0.111,
+   "worst_bar_pct": -44.1,
+   "best_bar_pct": 70.3
+  }
+ },
+ "dist_4h": {
+  "BTC": {
+   "bars": 11750,
+   "ann_vol_pct": 80.0,
+   "skew": -0.2,
+   "excess_kurt": 17.5,
+   "median_abs_bps": 60.0,
+   "acf_abs_1": 0.248,
+   "acf_abs_5": 0.23,
+   "acf_abs_20": 0.165,
+   "worst_bar_pct": -20.5,
+   "best_bar_pct": 31.2
+  },
+  "ETH": {
+   "bars": 11750,
+   "ann_vol_pct": 99.5,
+   "skew": -0.33,
+   "excess_kurt": 11.5,
+   "median_abs_bps": 84.0,
+   "acf_abs_1": 0.238,
+   "acf_abs_5": 0.223,
+   "acf_abs_20": 0.137,
+   "worst_bar_pct": -22.1,
+   "best_bar_pct": 31.6
+  },
+  "SOL": {
+   "bars": 5236,
+   "ann_vol_pct": 153.3,
+   "skew": 0.2,
+   "excess_kurt": 7.4,
+   "median_abs_bps": 154.0,
+   "acf_abs_1": 0.248,
+   "acf_abs_5": 0.238,
+   "acf_abs_20": 0.144,
+   "worst_bar_pct": -26.8,
+   "best_bar_pct": 30.8
+  },
+  "BNB": {
+   "bars": 11267,
+   "ann_vol_pct": 111.7,
+   "skew": 0.19,
+   "excess_kurt": 12.8,
+   "median_abs_bps": 92.0,
+   "acf_abs_1": 0.328,
+   "acf_abs_5": 0.292,
+   "acf_abs_20": 0.229,
+   "worst_bar_pct": -22.7,
+   "best_bar_pct": 25.7
+  }
+ },
+ "yearly_return_pct": {
+  "BTC": {
+   "2017": 220.0,
+   "2018": -73.0,
+   "2019": 94.0,
+   "2020": 302.0,
+   "2021": 60.0,
+   "2022": -64.0
+  },
+  "ETH": {
+   "2017": 143.0,
+   "2018": -82.0,
+   "2019": -2.0,
+   "2020": 470.0,
+   "2021": 399.0,
+   "2022": -67.0
+  },
+  "SOL": {
+   "2020": -54.0,
+   "2021": 11178.0,
+   "2022": -94.0
+  },
+  "BNB": {
+   "2017": 443.0,
+   "2018": -28.0,
+   "2019": 124.0,
+   "2020": 172.0,
+   "2021": 1269.0,
+   "2022": -52.0
+  }
+ },
+ "maxdd_pct": {
+  "BTC": -83.2,
+  "ETH": -94.0,
+  "SOL": -96.3,
+  "BNB": -80.0
+ },
+ "corr_daily_common": {
+  "BTC": {
+   "BTC": 1.0,
+   "ETH": 0.81,
+   "SOL": 0.51,
+   "BNB": 0.66
+  },
+  "ETH": {
+   "BTC": 0.81,
+   "ETH": 1.0,
+   "SOL": 0.62,
+   "BNB": 0.69
+  },
+  "SOL": {
+   "BTC": 0.51,
+   "ETH": 0.62,
+   "SOL": 1.0,
+   "BNB": 0.57
+  },
+  "BNB": {
+   "BTC": 0.66,
+   "ETH": 0.69,
+   "SOL": 0.57,
+   "BNB": 1.0
+  }
+ },
+ "corr_by_year_avg_pairwise": {
+  "2017": NaN,
+  "2018": NaN,
+  "2019": NaN,
+  "2020": 0.64,
+  "2021": 0.59,
+  "2022": 0.83
+ },
+ "top10_days_share_of_log_return": {
+  "BTC": 1.14,
+  "ETH": 1.38,
+  "SOL": 2.42,
+  "BNB": 0.67
+ },
+ "days_above_sma50_pct": {
+  "BTC": 48.5,
+  "ETH": 50.1,
+  "SOL": 43.7,
+  "BNB": 52.7
+ },
+ "regime_btc_sma100": {
+  "bull": {
+   "episodes": 31,
+   "days_pct": 46.7,
+   "mean_days": 28.1,
+   "median_days": 6.0,
+   "episodes_le_5d": 14,
+   "longest": 203
+  },
+  "bear": {
+   "episodes": 31,
+   "days_pct": 53.3,
+   "mean_days": 32.0,
+   "median_days": 2.0,
+   "episodes_le_5d": 18,
+   "longest": 150
+  }
+ },
+ "regime4_days_pct": {
+  "bear_lowvol": 33.4,
+  "bear_highvol": 20.5,
+  "bull_lowvol": 24.6,
+  "bull_highvol": 21.4
+ },
+ "regime4_daily_transition": {
+  "bear_lowvol": {
+   "bear_lowvol": 0.942,
+   "bear_highvol": 0.019,
+   "bull_lowvol": 0.032,
+   "bull_highvol": 0.007
+  },
+  "bear_highvol": {
+   "bear_lowvol": 0.039,
+   "bear_highvol": 0.947,
+   "bull_lowvol": 0.003,
+   "bull_highvol": 0.011
+  },
+  "bull_lowvol": {
+   "bear_lowvol": 0.046,
+   "bear_highvol": 0.007,
+   "bull_lowvol": 0.924,
+   "bull_highvol": 0.023
+  },
+  "bull_highvol": {
+   "bear_lowvol": 0.0,
+   "bear_highvol": 0.013,
+   "bull_lowvol": 0.035,
+   "bull_highvol": 0.952
+  }
+ },
+ "regime4_mean_run_days": {
+  "bear_lowvol": 16.7,
+  "bear_highvol": 18.9,
+  "bull_lowvol": 13.1,
+  "bull_highvol": 20.9
+ },
+ "mean_daily_bps_by_regime_descriptive": {
+  "BTC": {
+   "bear_lowvol": -6.3,
+   "bear_highvol": -23.2,
+   "bull_lowvol": -2.2,
+   "bull_highvol": 53.3
+  },
+  "ETH": {
+   "bear_lowvol": -15.9,
+   "bear_highvol": -27.8,
+   "bull_lowvol": 10.2,
+   "bull_highvol": 57.6
+  },
+  "SOL": {
+   "bear_lowvol": -95.7,
+   "bear_highvol": -4.1,
+   "bull_lowvol": 47.9,
+   "bull_highvol": 124.8
+  },
+  "BNB": {
+   "bear_lowvol": -2.3,
+   "bear_highvol": -12.7,
+   "bull_lowvol": 17.1,
+   "bull_highvol": 84.4
+  }
+ },
+ "regime_detection_lag_vs_hindsight": [
+  {
+   "turn": "trough",
+   "date": "2017-09-14",
+   "price": 3189,
+   "regime_flip": "2017-11-24",
+   "lag_days": 71,
+   "move_given_up_pct": 155.2
+  },
+  {
+   "turn": "peak",
+   "date": "2017-12-16",
+   "price": 19103,
+   "regime_flip": "2018-01-22",
+   "lag_days": 37,
+   "move_given_up_pct": -43.7
+  },
+  {
+   "turn": "trough",
+   "date": "2018-02-05",
+   "price": 6940,
+   "regime_flip": "2018-04-24",
+   "lag_days": 78,
+   "move_given_up_pct": 38.6
+  },
+  {
+   "turn": "peak",
+   "date": "2018-03-04",
+   "price": 11515,
+   "regime_flip": "2018-03-05",
+   "lag_days": 1,
+   "move_given_up_pct": -0.5
+  },
+  {
+   "turn": "trough",
+   "date": "2018-04-06",
+   "price": 6601,
+   "regime_flip": "2018-04-24",
+   "lag_days": 18,
+   "move_given_up_pct": 45.7
+  },
+  {
+   "turn": "peak",
+   "date": "2018-05-05",
+   "price": 9864,
+   "regime_flip": "2018-05-11",
+   "lag_days": 6,
+   "move_given_up_pct": -14.8
+  },
+  {
+   "turn": "trough",
+   "date": "2018-06-28",
+   "price": 5854,
+   "regime_flip": "2018-07-23",
+   "lag_days": 25,
+   "move_given_up_pct": 31.9
+  },
+  {
+   "turn": "peak",
+   "date": "2018-07-24",
+   "price": 8397,
+   "regime_flip": "2018-08-02",
+   "lag_days": 9,
+   "move_given_up_pct": -10.4
+  },
+  {
+   "turn": "trough",
+   "date": "2018-12-15",
+   "price": 3212,
+   "regime_flip": "2019-02-19",
+   "lag_days": 66,
+   "move_given_up_pct": 21.7
+  },
+  {
+   "turn": "peak",
+   "date": "2019-06-26",
+   "price": 13094,
+   "regime_flip": "2019-08-28",
+   "lag_days": 63,
+   "move_given_up_pct": -25.8
+  },
+  {
+   "turn": "trough",
+   "date": "2019-12-17",
+   "price": 6624,
+   "regime_flip": "2020-01-07",
+   "lag_days": 21,
+   "move_given_up_pct": 23.0
+  },
+  {
+   "turn": "peak",
+   "date": "2020-02-14",
+   "price": 10344,
+   "regime_flip": "2020-03-08",
+   "lag_days": 23,
+   "move_given_up_pct": -22.3
+  },
+  {
+   "turn": "trough",
+   "date": "2020-03-12",
+   "price": 4800,
+   "regime_flip": "2020-04-29",
+   "lag_days": 48,
+   "move_given_up_pct": 82.9
+  },
+  {
+   "turn": "peak",
+   "date": "2021-04-13",
+   "price": 63575,
+   "regime_flip": "2021-04-25",
+   "lag_days": 12,
+   "move_given_up_pct": -22.8
+  },
+  {
+   "turn": "trough",
+   "date": "2021-07-20",
+   "price": 29790,
+   "regime_flip": "2021-07-30",
+   "lag_days": 10,
+   "move_given_up_pct": 41.7
+  },
+  {
+   "turn": "peak",
+   "date": "2021-11-08",
+   "price": 67526,
+   "regime_flip": "2021-11-26",
+   "lag_days": 18,
+   "move_given_up_pct": -20.4
+  }
+ ],
+ "vol_persistence_corr_sigma7_next7": {
+  "BTC": 0.35,
+  "ETH": 0.31,
+  "SOL": 0.29,
+  "BNB": 0.46
+ }
+}

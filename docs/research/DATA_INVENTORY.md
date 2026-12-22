@@ -123,3 +123,15 @@ what the 29 hours show.
 - Any asset outside BTC, ETH, SOL, BNB. No BTC dominance, no stablecoin supply, no macro or on-chain series.
 - Any data older than the Binance listing dates above.
 - Point-in-time snapshots: the tables hold today's version of history only.
+
+## 8. Addendum 2026-12-22: research snapshot (program execution)
+
+The research program built a frozen snapshot in `research_data/` (outside git, ignored), manifest hash
+`82729b3d507fe0ad4fde641dc2828256e7c9478b143bea9023c1fa0990fe65cd`, sha256 of every file in `manifest.json`:
+- `raw/db_candles.csv` (386,565 closed candles with close before 2026-12-22 00:00 UTC) and `raw/db_funding.csv`
+  (30,190 events), exported read-only with `COPY ... TO STDOUT`;
+- public Binance USD-M **perp klines** and **mark-price klines** at 1h / 4h / 1d for the four symbols from each
+  perp's listing (BTC 2019-09-08) to 2026-12-21, including taker-buy volume (items that section 7 listed as missing);
+- tier files `D/`, `V/`, `H/` split at 2023-01-01 and 2026-07-01.
+Not downloaded: out-of-universe pairs and pre-2017 BTC history (approved as optional; not needed because no
+candidate reached a stage where replication outside the universe would matter). Nothing was written to the app DB.

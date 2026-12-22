@@ -1,5 +1,9 @@
 # Research Execution Plan (proposal for owner review)
 
+> **Update 2026-12-22:** the owner approved this plan (decisions recorded in registry entry `FREEZE-1` and
+> `VALIDATION_METHODOLOGY.md`) and it was executed. Outcome: `FINAL_RECOMMENDATION.md`. The text below is the
+> original proposal, kept unchanged for the record.
+
 Date 2026-12-22. Status: **PROPOSAL. Nothing below has been run.** Phase 0 (audit) is complete; its findings
 are in `DATA_INVENTORY.md`, `DATA_QUALITY_REPORT.md`, `EXISTING_STRATEGY_AUDIT.md`,
 `BACKTEST_ENGINE_AUDIT.md` and `RESEARCH_LIMITATIONS.md`. No strategy has been designed or tested for this

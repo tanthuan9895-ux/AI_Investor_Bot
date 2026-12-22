@@ -41,3 +41,7 @@ logs/
 
 # TLS certs
 nginx/certs/
+
+# Research data snapshot (large, outside git)
+research_data/
+research/results/dev_returns.csv

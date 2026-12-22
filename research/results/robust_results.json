@@ -1,0 +1,824 @@
+{
+ "families": {
+  "TOM": {
+   "config": "TOM-10",
+   "params": {
+    "a": 2,
+    "b": 5,
+    "bull_only": true
+   },
+   "standalone": {
+    "net_pct": 131.64,
+    "cagr_pct": 16.91,
+    "sharpe": 1.478,
+    "t": 3.43,
+    "maxdd_pct": -13.44,
+    "trades": 127,
+    "pf": 3.763,
+    "expectancy_pct_eq": 0.696,
+    "win_pct": 64.6,
+    "pos_years": "6/6",
+    "years": {
+     "2017": 1.2,
+     "2018": 0.4,
+     "2019": 13.8,
+     "2020": 13.4,
+     "2021": 73.4,
+     "2022": 1.8
+    },
+    "sym_pct": {
+     "BTC": 19.85,
+     "ETH": 27.29,
+     "SOL": 16.56,
+     "BNB": 23.53
+    },
+    "time_in_mkt": 0.11,
+    "turnover_yr": 6.14,
+    "cost_pct_yr": 1.26,
+    "max_trade_share": 0.08,
+    "max_month_share": 0.143,
+    "trade_t": 4.86,
+    "long_pct": 87.23,
+    "short_pct": 0.0,
+    "funding_pct": 0.0,
+    "underwater_days": 395,
+    "exit_reasons": {
+     "sig": 127
+    },
+    "sharpe_ci95": [
+     0.629,
+     1.49,
+     2.29
+    ],
+    "boot_p_sharpe_le_0": 0.0006,
+    "dsr": {
+     "dsr": 0.7744,
+     "sr0_ann": 1.168,
+     "N": 308
+    },
+    "dsr_round2_sr0_2.03": 0.0896
+   },
+   "costs": {
+    "zero": {
+     "net_pct": 147.75,
+     "sharpe": 1.592,
+     "maxdd_pct": -12.75
+    },
+    "normal": {
+     "net_pct": 137.18,
+     "sharpe": 1.518,
+     "maxdd_pct": -13.21
+    },
+    "cons": {
+     "net_pct": 131.64,
+     "sharpe": 1.478,
+     "maxdd_pct": -13.44
+    },
+    "stress": {
+     "net_pct": 123.98,
+     "sharpe": 1.421,
+     "maxdd_pct": -13.78
+    }
+   },
+   "delay": {
+    "+1h": {
+     "net_pct": 111.59,
+     "sharpe": 1.312,
+     "cagr_pct": 14.95,
+     "maxdd_pct": -13.91,
+     "trades": 127
+    },
+    "+24h": {
+     "net_pct": 148.67,
+     "sharpe": 1.519,
+     "cagr_pct": 18.46,
+     "maxdd_pct": -12.94,
+     "trades": 127
+    }
+   },
+   "addon": {
+    "combined": {
+     "net_pct": 2614.22,
+     "cagr_pct": 84.74,
+     "sharpe": 1.956,
+     "maxdd_pct": -32.99,
+     "expo_long": 0.291,
+     "expo_short": 0.022,
+     "years": {
+      "2017": 35.6,
+      "2018": -6.5,
+      "2019": 70.0,
+      "2020": 94.9,
+      "2021": 617.8,
+      "2022": -10.0
+     }
+    },
+    "cand_long_pct": 77.46,
+    "cand_short_pct": 0.0,
+    "info": {
+     "cash_limited": 15,
+     "skipped_no_cash": 38,
+     "liquidations": 0,
+     "deferred_fills": 0,
+     "open_at_end": 0
+    },
+    "paired": {
+     "d_sharpe": 0.056,
+     "ci": [
+      -0.177,
+      0.281
+     ],
+     "p_no_gain": 0.3268
+    },
+    "d_cagr": 11.31,
+    "d_maxdd": -3.81,
+    "corr_with_v12": 0.417,
+    "d_sharpe_stress": 0.044,
+    "dsr_combined": {
+     "dsr": 0.9711,
+     "sr0_ann": 1.168,
+     "N": 308
+    },
+    "paired_logret": {
+     "d_sharpe": 0.056,
+     "d_sharpe_ci": [
+      -0.177,
+      0.281
+     ],
+     "p_no_gain_sharpe": 0.3268,
+     "d_logret_ann": 0.0632,
+     "p_no_gain_logret": 0.0712
+    }
+   },
+   "grid": {
+    "configs": 10,
+    "net_positive": 10,
+    "stress_net_positive": 10,
+    "sharpe_min_med_max": [
+     1.14,
+     1.3,
+     1.48
+    ],
+    "addon_dsharpe_positive": 10,
+    "pbo": {
+     "pbo": 0.85,
+     "splits": 20,
+     "median_oos_sharpe_of_is_best": 1.369
+    }
+   },
+   "random_baseline": {
+    "reps": 300,
+    "sharpe_mean": 0.262,
+    "sharpe_p95": 0.917,
+    "sharpe_max": 1.441,
+    "candidate_sharpe": 1.478,
+    "candidate_percentile": 100.0,
+    "net_pct_mean": 11.0,
+    "addon_reps": 150,
+    "addon_dsharpe_mean": -0.118,
+    "addon_dsharpe_p95": -0.003,
+    "addon_candidate_percentile": 99.3
+   },
+   "random_baseline_regime_matched": {
+    "reps": 300,
+    "sharpe_mean": 1.039,
+    "sharpe_p95": 1.59,
+    "candidate_percentile": 89.7
+   },
+   "rules": {
+    "1a_standalone_t_ge_3": true,
+    "1b_addon_paired_holm_p_lt_0.05": false,
+    "2_sample": true,
+    "3_random_p95": true,
+    "4_plateau_and_pbo": false,
+    "5_years_and_coins": true,
+    "6_stress_and_delay": true,
+    "7_concentration": true
+   },
+   "eligible_for_validation_look": true
+  },
+  "CSMN": {
+   "config": "CSMN-02",
+   "params": {
+    "signal": "rel7",
+    "k": 2,
+    "reb": 7
+   },
+   "standalone": {
+    "net_pct": 114.5,
+    "cagr_pct": 30.18,
+    "sharpe": 1.676,
+    "t": 2.85,
+    "maxdd_pct": -19.92,
+    "trades": 252,
+    "pf": 1.499,
+    "expectancy_pct_eq": 0.3388,
+    "win_pct": 44.8,
+    "pos_years": "3/3",
+    "years": {
+     "2020": 11.8,
+     "2021": 81.2,
+     "2022": 5.9
+    },
+    "sym_pct": {
+     "BTC": -7.39,
+     "ETH": 10.58,
+     "SOL": 48.19,
+     "BNB": 28.85
+    },
+    "time_in_mkt": 0.993,
+    "turnover_yr": 21.3,
+    "cost_pct_yr": 3.82,
+    "max_trade_share": 0.304,
+    "max_month_share": 0.425,
+    "trade_t": 1.59,
+    "long_pct": 98.47,
+    "short_pct": -18.24,
+    "funding_pct": 5.62,
+    "underwater_days": 479,
+    "exit_reasons": {
+     "reb": 252
+    },
+    "sharpe_ci95": [
+     0.507,
+     1.691,
+     2.76
+    ],
+    "boot_p_sharpe_le_0": 0.0038,
+    "dsr": {
+     "dsr": 0.8284,
+     "sr0_ann": 1.168,
+     "N": 308
+    },
+    "dsr_round2_sr0_2.03": 0.2547
+   },
+   "costs": {
+    "zero": {
+     "net_pct": 139.45,
+     "sharpe": 1.911,
+     "maxdd_pct": -17.96
+    },
+    "normal": {
+     "net_pct": 124.29,
+     "sharpe": 1.772,
+     "maxdd_pct": -19.11
+    },
+    "cons": {
+     "net_pct": 114.5,
+     "sharpe": 1.676,
+     "maxdd_pct": -19.92
+    },
+    "stress": {
+     "net_pct": 103.0,
+     "sharpe": 1.559,
+     "maxdd_pct": -20.89
+    }
+   },
+   "delay": {
+    "+1h": {
+     "net_pct": 119.61,
+     "sharpe": 1.752,
+     "cagr_pct": 31.25,
+     "maxdd_pct": -19.59,
+     "trades": 252
+    },
+    "+24h": {
+     "net_pct": 121.46,
+     "sharpe": 1.774,
+     "cagr_pct": 31.63,
+     "maxdd_pct": -20.86,
+     "trades": 252
+    }
+   },
+   "addon": {
+    "combined": {
+     "net_pct": 3031.59,
+     "cagr_pct": 89.72,
+     "sharpe": 2.012,
+     "maxdd_pct": -29.18,
+     "expo_long": 0.353,
+     "expo_short": 0.124,
+     "years": {
+      "2017": 34.4,
+      "2018": -6.3,
+      "2019": 55.8,
+      "2020": 94.6,
+      "2021": 754.3,
+      "2022": -4.0
+     }
+    },
+    "cand_long_pct": 80.0,
+    "cand_short_pct": -14.24,
+    "info": {
+     "cash_limited": 62,
+     "skipped_no_cash": 18,
+     "liquidations": 0,
+     "deferred_fills": 0,
+     "open_at_end": 4
+    },
+    "paired": {
+     "d_sharpe": 0.113,
+     "ci": [
+      -0.125,
+      0.374
+     ],
+     "p_no_gain": 0.1626
+    },
+    "d_cagr": 16.29,
+    "d_maxdd": 0.0,
+    "corr_with_v12": 0.34,
+    "d_sharpe_stress": 0.09,
+    "dsr_combined": {
+     "dsr": 0.9842,
+     "sr0_ann": 1.168,
+     "N": 308
+    },
+    "paired_logret": {
+     "d_sharpe": 0.113,
+     "d_sharpe_ci": [
+      -0.125,
+      0.374
+     ],
+     "p_no_gain_sharpe": 0.1626,
+     "d_logret_ann": 0.0898,
+     "p_no_gain_logret": 0.0314
+    }
+   },
+   "grid": {
+    "configs": 8,
+    "net_positive": 8,
+    "stress_net_positive": 8,
+    "sharpe_min_med_max": [
+     0.29,
+     1.07,
+     1.68
+    ],
+    "addon_dsharpe_positive": 4,
+    "pbo": {
+     "pbo": 0.85,
+     "splits": 20,
+     "median_oos_sharpe_of_is_best": 0.656
+    }
+   },
+   "random_baseline": {
+    "reps": 300,
+    "sharpe_mean": -0.068,
+    "sharpe_p95": 1.036,
+    "sharpe_max": 1.573,
+    "candidate_sharpe": 1.676,
+    "candidate_percentile": 100.0,
+    "net_pct_mean": -1.9,
+    "addon_reps": 150,
+    "addon_dsharpe_mean": -0.093,
+    "addon_dsharpe_p95": 0.067,
+    "addon_candidate_percentile": 98.0
+   },
+   "rules": {
+    "1a_standalone_t_ge_3": false,
+    "1b_addon_paired_holm_p_lt_0.05": false,
+    "2_sample": true,
+    "3_random_p95": true,
+    "4_plateau_and_pbo": false,
+    "5_years_and_coins": true,
+    "6_stress_and_delay": true,
+    "7_concentration": false
+   },
+   "eligible_for_validation_look": true
+  },
+  "SHK": {
+   "config": "SHK-04",
+   "params": {
+    "z": 2.0,
+    "hold": 5,
+    "stop": true
+   },
+   "standalone": {
+    "net_pct": 86.39,
+    "cagr_pct": 12.27,
+    "sharpe": 1.336,
+    "t": 3.1,
+    "maxdd_pct": -11.62,
+    "trades": 165,
+    "pf": 2.006,
+    "expectancy_pct_eq": 0.3937,
+    "win_pct": 54.5,
+    "pos_years": "4/6",
+    "years": {
+     "2017": 16.1,
+     "2018": -9.1,
+     "2019": 32.6,
+     "2020": 5.5,
+     "2021": 29.4,
+     "2022": -2.4
+    },
+    "sym_pct": {
+     "BTC": 6.64,
+     "ETH": 21.15,
+     "SOL": 8.17,
+     "BNB": 28.47
+    },
+    "time_in_mkt": 0.244,
+    "turnover_yr": 7.9,
+    "cost_pct_yr": 1.63,
+    "max_trade_share": 0.098,
+    "max_month_share": 0.239,
+    "trade_t": 3.25,
+    "long_pct": 64.43,
+    "short_pct": 0.0,
+    "funding_pct": 0.0,
+    "underwater_days": 501,
+    "exit_reasons": {
+     "time": 130,
+     "stop": 35
+    },
+    "sharpe_ci95": [
+     0.406,
+     1.333,
+     2.212
+    ],
+    "boot_p_sharpe_le_0": 0.0032,
+    "dsr": {
+     "dsr": 0.6561,
+     "sr0_ann": 1.168,
+     "N": 308
+    },
+    "dsr_round2_sr0_2.03": 0.048
+   },
+   "costs": {
+    "zero": {
+     "net_pct": 103.44,
+     "sharpe": 1.52,
+     "maxdd_pct": -10.83
+    },
+    "normal": {
+     "net_pct": 92.04,
+     "sharpe": 1.399,
+     "maxdd_pct": -11.38
+    },
+    "cons": {
+     "net_pct": 86.39,
+     "sharpe": 1.336,
+     "maxdd_pct": -11.62
+    },
+    "stress": {
+     "net_pct": 78.4,
+     "sharpe": 1.244,
+     "maxdd_pct": -12.01
+    }
+   },
+   "delay": {
+    "+1h": {
+     "net_pct": 76.85,
+     "sharpe": 1.236,
+     "cagr_pct": 11.18,
+     "maxdd_pct": -11.54,
+     "trades": 165
+    },
+    "+24h": {
+     "net_pct": 56.76,
+     "sharpe": 0.977,
+     "cagr_pct": 8.72,
+     "maxdd_pct": -9.76,
+     "trades": 165
+    }
+   },
+   "addon": {
+    "combined": {
+     "net_pct": 3172.7,
+     "cagr_pct": 91.29,
+     "sharpe": 2.011,
+     "maxdd_pct": -35.35,
+     "expo_long": 0.301,
+     "expo_short": 0.022,
+     "years": {
+      "2017": 54.3,
+      "2018": -15.7,
+      "2019": 100.7,
+      "2020": 81.2,
+      "2021": 652.3,
+      "2022": -8.0
+     }
+    },
+    "cand_long_pct": 64.09,
+    "cand_short_pct": 0.0,
+    "info": {
+     "cash_limited": 11,
+     "skipped_no_cash": 10,
+     "liquidations": 0,
+     "deferred_fills": 0,
+     "open_at_end": 0
+    },
+    "paired": {
+     "d_sharpe": 0.112,
+     "ci": [
+      -0.075,
+      0.3
+     ],
+     "p_no_gain": 0.118
+    },
+    "d_cagr": 17.86,
+    "d_maxdd": -6.17,
+    "corr_with_v12": 0.444,
+    "d_sharpe_stress": 0.094,
+    "dsr_combined": {
+     "dsr": 0.9789,
+     "sr0_ann": 1.168,
+     "N": 308
+    },
+    "paired_logret": {
+     "d_sharpe": 0.112,
+     "d_sharpe_ci": [
+      -0.075,
+      0.3
+     ],
+     "p_no_gain_sharpe": 0.118,
+     "d_logret_ann": 0.098,
+     "p_no_gain_logret": 0.0044
+    }
+   },
+   "grid": {
+    "configs": 8,
+    "net_positive": 8,
+    "stress_net_positive": 8,
+    "sharpe_min_med_max": [
+     0.38,
+     0.91,
+     1.34
+    ],
+    "addon_dsharpe_positive": 8,
+    "pbo": {
+     "pbo": 0.65,
+     "splits": 20,
+     "median_oos_sharpe_of_is_best": 0.915
+    }
+   },
+   "random_baseline": {
+    "reps": 300,
+    "sharpe_mean": 0.273,
+    "sharpe_p95": 0.804,
+    "sharpe_max": 1.474,
+    "candidate_sharpe": 1.336,
+    "candidate_percentile": 99.7,
+    "net_pct_mean": 8.1,
+    "addon_reps": 150,
+    "addon_dsharpe_mean": -0.054,
+    "addon_dsharpe_p95": 0.03,
+    "addon_candidate_percentile": 100.0
+   },
+   "rules": {
+    "1a_standalone_t_ge_3": true,
+    "1b_addon_paired_holm_p_lt_0.05": false,
+    "2_sample": true,
+    "3_random_p95": true,
+    "4_plateau_and_pbo": false,
+    "5_years_and_coins": true,
+    "6_stress_and_delay": true,
+    "7_concentration": true
+   },
+   "eligible_for_validation_look": true
+  },
+  "BRD": {
+   "config": "BRD-01",
+   "params": {
+    "thr": 0.75,
+    "entry": "sma"
+   },
+   "standalone": {
+    "net_pct": 1849.81,
+    "cagr_pct": 73.72,
+    "sharpe": 1.833,
+    "t": 4.25,
+    "maxdd_pct": -28.74,
+    "trades": 184,
+    "pf": 8.495,
+    "expectancy_pct_eq": 2.964,
+    "win_pct": 34.2,
+    "pos_years": "5/6",
+    "years": {
+     "2017": 32.5,
+     "2018": 19.8,
+     "2019": 52.1,
+     "2020": 47.7,
+     "2021": 565.7,
+     "2022": -17.8
+    },
+    "sym_pct": {
+     "BTC": 61.71,
+     "ETH": 70.19,
+     "SOL": 68.71,
+     "BNB": 125.18
+    },
+    "time_in_mkt": 0.405,
+    "turnover_yr": 9.33,
+    "cost_pct_yr": 1.94,
+    "max_trade_share": 0.397,
+    "max_month_share": 0.205,
+    "trade_t": 2.15,
+    "long_pct": 325.8,
+    "short_pct": 0.0,
+    "funding_pct": 0.0,
+    "underwater_days": 418,
+    "exit_reasons": {
+     "sig": 184
+    },
+    "sharpe_ci95": [
+     0.962,
+     1.839,
+     2.702
+    ],
+    "boot_p_sharpe_le_0": 0.0002,
+    "dsr": {
+     "dsr": 0.9528,
+     "sr0_ann": 1.168,
+     "N": 308
+    },
+    "dsr_round2_sr0_2.03": 0.3096
+   },
+   "costs": {
+    "zero": {
+     "net_pct": 2059.49,
+     "sharpe": 1.892,
+     "maxdd_pct": -26.75
+    },
+    "normal": {
+     "net_pct": 1909.89,
+     "sharpe": 1.85,
+     "maxdd_pct": -28.2
+    },
+    "cons": {
+     "net_pct": 1849.81,
+     "sharpe": 1.833,
+     "maxdd_pct": -28.74
+    },
+    "stress": {
+     "net_pct": 1752.74,
+     "sharpe": 1.803,
+     "maxdd_pct": -29.72
+    }
+   },
+   "delay": {
+    "+1h": {
+     "net_pct": 2006.05,
+     "sharpe": 1.876,
+     "cagr_pct": 76.23,
+     "maxdd_pct": -28.41,
+     "trades": 184
+    },
+    "+24h": {
+     "net_pct": 1736.28,
+     "sharpe": 1.797,
+     "cagr_pct": 71.8,
+     "maxdd_pct": -37.4,
+     "trades": 184
+    }
+   },
+   "addon": {
+    "combined": {
+     "net_pct": 7102.42,
+     "cagr_pct": 121.5,
+     "sharpe": 1.867,
+     "maxdd_pct": -46.0,
+     "expo_long": 0.405,
+     "expo_short": 0.021,
+     "years": {
+      "2017": 66.8,
+      "2018": 5.9,
+      "2019": 110.3,
+      "2020": 135.1,
+      "2021": 1028.1,
+      "2022": -26.9
+     }
+    },
+    "cand_long_pct": 212.44,
+    "cand_short_pct": 0.0,
+    "info": {
+     "cash_limited": 28,
+     "skipped_no_cash": 92,
+     "liquidations": 0,
+     "deferred_fills": 0,
+     "open_at_end": 0
+    },
+    "paired": {
+     "d_sharpe": -0.032,
+     "ci": [
+      -0.216,
+      0.168
+     ],
+     "p_no_gain": 0.6542
+    },
+    "d_cagr": 48.07,
+    "d_maxdd": -16.82,
+    "corr_with_v12": 0.901,
+    "d_sharpe_stress": -0.038,
+    "dsr_combined": {
+     "dsr": 0.9549,
+     "sr0_ann": 1.168,
+     "N": 308
+    },
+    "paired_logret": {
+     "d_sharpe": -0.032,
+     "d_sharpe_ci": [
+      -0.216,
+      0.168
+     ],
+     "p_no_gain_sharpe": 0.6542,
+     "d_logret_ann": 0.2446,
+     "p_no_gain_logret": 0.002
+    }
+   },
+   "grid": {
+    "configs": 8,
+    "net_positive": 8,
+    "stress_net_positive": 8,
+    "sharpe_min_med_max": [
+     1.38,
+     1.6,
+     1.83
+    ],
+    "addon_dsharpe_positive": 2,
+    "pbo": {
+     "pbo": 0.9,
+     "splits": 20,
+     "median_oos_sharpe_of_is_best": 1.602
+    }
+   },
+   "random_baseline": {
+    "reps": 300,
+    "sharpe_mean": 0.783,
+    "sharpe_p95": 1.299,
+    "sharpe_max": 1.884,
+    "candidate_sharpe": 1.833,
+    "candidate_percentile": 99.7,
+    "net_pct_mean": 140.1,
+    "addon_reps": 150,
+    "addon_dsharpe_mean": -0.227,
+    "addon_dsharpe_p95": -0.043,
+    "addon_candidate_percentile": 95.3
+   },
+   "rules": {
+    "1a_standalone_t_ge_3": true,
+    "1b_addon_paired_holm_p_lt_0.05": false,
+    "2_sample": true,
+    "3_random_p95": true,
+    "4_plateau_and_pbo": false,
+    "5_years_and_coins": true,
+    "6_stress_and_delay": true,
+    "7_concentration": false
+   },
+   "eligible_for_validation_look": false
+  }
+ },
+ "global": {
+  "reality_check_standalone_vs_cash": {
+   "best_index": 26,
+   "stat": 0.07353343341736056,
+   "p": 0.0016,
+   "n_strategies": 34
+  },
+  "reality_check_addon_vs_v12": {
+   "best_index": 26,
+   "stat": 0.037972104954608926,
+   "p": 0.0016,
+   "n_strategies": 34
+  },
+  "var_trial_sharpe_ann": 0.1619,
+  "N_cumulative": 308,
+  "expected_max_z_N": 2.9,
+  "pbo_all_configs": {
+   "pbo": 0.8,
+   "splits": 20,
+   "median_oos_sharpe_of_is_best": 1.11
+  },
+  "shift_test": {
+   "configs": 34,
+   "improved_by_24h_delay": 14,
+   "median_change_24h_pct_pts": -7.7,
+   "improved_by_1h_delay": 13,
+   "median_change_1h_pct_pts": -3.0
+  },
+  "holm_addon_p_no_gain": {
+   "TOM-10": {
+    "raw": 0.3268,
+    "holm": 0.6536
+   },
+   "CSMN-02": {
+    "raw": 0.1626,
+    "holm": 0.4878
+   },
+   "SHK-04": {
+    "raw": 0.118,
+    "holm": 0.472
+   },
+   "BRD-01": {
+    "raw": 0.6542,
+    "holm": 0.6542
+   }
+  }
+ },
+ "family_best": {
+  "TOM": "TOM-10",
+  "CSMN": "CSMN-02",
+  "SHK": "SHK-04",
+  "BRD": "BRD-01"
+ }
+}
