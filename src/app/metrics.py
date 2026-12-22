@@ -26,8 +26,9 @@ def profit_factor_meets(pf: float | None, gross_profit: float, threshold: float)
     return pf >= threshold
 
 
-def portfolio_max_drawdown_pct(db: Session) -> float | None:
-    """Maximum drawdown seen across ALL portfolio snapshots.
+def portfolio_max_drawdown_pct(db: Session, since=None) -> float | None:
+    """Maximum drawdown seen across ALL portfolio snapshots (or those at/after `since`, the
+    start of the active ledger).
 
     `portfolio_states.max_drawdown_pct` stores the drawdown *at snapshot time*
     (peak-to-current), so the maximum drawdown is the max over the history,
@@ -36,5 +37,8 @@ def portfolio_max_drawdown_pct(db: Session) -> float | None:
     """
     from app.database.models import PortfolioState
 
-    value = db.query(func.max(PortfolioState.max_drawdown_pct)).scalar()
+    q = db.query(func.max(PortfolioState.max_drawdown_pct))
+    if since is not None:
+        q = q.filter(PortfolioState.snapshot_at >= since)
+    value = q.scalar()
     return float(value) if value is not None else None

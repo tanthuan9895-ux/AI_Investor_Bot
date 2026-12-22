@@ -22,6 +22,7 @@ from app.database.models import (
     StrategyConfig,
 )
 from app.metrics import portfolio_max_drawdown_pct
+from app.strategy.risk_manager import get_current_portfolio, ledger_start, ledger_trades
 from app.strategy.marks import accrued_funding, mark_price, unrealized_pnl
 from app.strategy.approval_service import (
     approve_signal,
@@ -412,18 +413,15 @@ def trigger_exit_check():
 
 @router.get("/portfolio")
 def get_portfolio(db: Session = Depends(get_db)):
-    """Get current portfolio state."""
-    portfolio = (
-        db.query(PortfolioState)
-        .order_by(PortfolioState.snapshot_at.desc())
-        .first()
-    )
+    """Get current portfolio state (of the active strategy's ledger when it has one)."""
+    config = (db.query(StrategyConfig).filter_by(is_active=True)
+              .order_by(StrategyConfig.version.desc()).first())
+    portfolio = get_current_portfolio(db, config)
     if not portfolio:
-        # No snapshot yet. Only when no trade has ever existed is the account provably at
+        # No snapshot yet. Only when no trade exists in the ledger is the account provably at
         # its configured starting equity; otherwise the value is unavailable (never invented).
-        config = (db.query(StrategyConfig).filter_by(is_active=True)
-                  .order_by(StrategyConfig.version.desc()).first())
-        pristine = config is not None and db.query(PaperTrade.id).first() is None
+        pristine = (config is not None
+                    and ledger_trades(db.query(PaperTrade.id), config).first() is None)
         eq = float(config.paper_equity) if pristine else None
         return {
             "equity": eq,
@@ -457,7 +455,8 @@ def get_portfolio(db: Session = Depends(get_db)):
         "loss_count": portfolio.loss_count,
         "win_rate": round(win_rate, 2) if win_rate is not None else None,
         "max_drawdown_pct": portfolio.max_drawdown_pct,   # drawdown at this snapshot
-        "historical_max_drawdown_pct": portfolio_max_drawdown_pct(db),
+        "historical_max_drawdown_pct": portfolio_max_drawdown_pct(db, ledger_start(config)),
+        "ledger_start": ledger_start(config).isoformat() if ledger_start(config) else None,
         "peak_equity": portfolio.peak_equity,
         "aggregate_risk_usdt": portfolio.aggregate_risk_usdt,
         "snapshot_at": portfolio.snapshot_at.isoformat(),
@@ -470,10 +469,15 @@ def get_portfolio_history(
     limit: int = Query(default=100, le=500),
     db: Session = Depends(get_db),
 ):
-    """Get portfolio equity history (for equity curve)."""
+    """Get portfolio equity history (for equity curve), from the active ledger's start."""
+    config = (db.query(StrategyConfig).filter_by(is_active=True)
+              .order_by(StrategyConfig.version.desc()).first())
+    start = ledger_start(config)
+    q = db.query(PortfolioState)
+    if start is not None:
+        q = q.filter(PortfolioState.snapshot_at >= start)
     snapshots = (
-        db.query(PortfolioState)
-        .order_by(PortfolioState.snapshot_at.desc())
+        q.order_by(PortfolioState.snapshot_at.desc())
         .limit(limit)
         .all()
     )

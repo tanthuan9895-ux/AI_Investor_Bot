@@ -53,11 +53,13 @@ def pnl(
     period: Literal["day", "month", "year"] = Query(default="month"),
     day: date | None = Query(default=None, description="Any UTC day inside the period (default today)"),
     symbol: str | None = Query(default=None),
+    scope: Literal["current", "all"] = Query(
+        default="current", description="current: the active strategy's ledger; all: every trade"),
     db: Session = Depends(get_db),
 ):
     """Owner dashboard: trades, profit, loss, costs and net per period, per coin and in total."""
     return pnl_summary(db, period, day or datetime.now(timezone.utc).date(),
-                       symbol.upper() if symbol else None)
+                       symbol.upper() if symbol else None, scope)
 
 
 @router.get("/monthly")

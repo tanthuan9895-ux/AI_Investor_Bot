@@ -39,13 +39,27 @@ class RiskCheck:
     signal_risk_usdt: float
 
 
-def get_current_portfolio(db: Session) -> PortfolioState | None:
-    """Get the latest portfolio snapshot."""
-    return (
-        db.query(PortfolioState)
-        .order_by(PortfolioState.snapshot_at.desc())
-        .first()
-    )
+def ledger_start(config: StrategyConfig | None) -> datetime | None:
+    """Start of the active paper ledger (None = the whole trade history)."""
+    start = getattr(config, "ledger_start", None) if config is not None else None
+    if start is not None and start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    return start
+
+
+def ledger_trades(query, config: StrategyConfig | None):
+    """Restrict a PaperTrade query to the trades of the active ledger."""
+    start = ledger_start(config)
+    return query.filter(PaperTrade.entry_time >= start) if start is not None else query
+
+
+def get_current_portfolio(db: Session, config: StrategyConfig | None = None) -> PortfolioState | None:
+    """Get the latest portfolio snapshot (of the active ledger when `config` has one)."""
+    q = db.query(PortfolioState)
+    start = ledger_start(config)
+    if start is not None:
+        q = q.filter(PortfolioState.snapshot_at >= start)
+    return q.order_by(PortfolioState.snapshot_at.desc()).first()
 
 
 def get_open_positions(db: Session) -> list[PaperTrade]:
@@ -92,7 +106,7 @@ def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
     """
     db = SessionLocal()
     try:
-        portfolio = get_current_portfolio(db)
+        portfolio = get_current_portfolio(db, config)
         equity = portfolio.equity if portfolio else config.paper_equity
 
         open_trades = get_open_positions(db)
@@ -196,10 +210,12 @@ def check_risk(signal: Signal, config: StrategyConfig) -> RiskCheck:
 
 
 def available_cash(db: Session, config: StrategyConfig) -> float:
-    """Virtual cash: initial equity + realized net PnL - (notional + entry fee) of open trades."""
-    realized = sum(t.net_pnl or 0.0 for t in
-                   db.query(PaperTrade).filter(PaperTrade.status.like("CLOSED_%")).all())
-    committed = sum(t.notional_usdt + (t.entry_fee or 0.0) for t in get_open_positions(db))
+    """Virtual cash: initial equity + realized net PnL - (notional + entry fee) of open trades,
+    over the trades of the active ledger."""
+    trades = ledger_trades(db.query(PaperTrade), config)
+    realized = sum(t.net_pnl or 0.0 for t in trades.filter(PaperTrade.status.like("CLOSED_%")).all())
+    committed = sum(t.notional_usdt + (t.entry_fee or 0.0)
+                    for t in trades.filter(PaperTrade.status == "OPEN").all())
     return config.paper_equity + realized - committed
 
 
@@ -213,9 +229,9 @@ def update_portfolio_snapshot(db: Session, config: StrategyConfig, now: datetime
     from app.strategy.marks import accrued_funding, mark_price, unrealized_pnl
 
     now = now or datetime.now(timezone.utc)
-    open_trades = get_open_positions(db)
+    open_trades = ledger_trades(db.query(PaperTrade), config).filter(PaperTrade.status == "OPEN").all()
     closed_trades = (
-        db.query(PaperTrade)
+        ledger_trades(db.query(PaperTrade), config)
         .filter(PaperTrade.status.like("CLOSED_%"))
         .all()
     )
@@ -240,7 +256,7 @@ def update_portfolio_snapshot(db: Session, config: StrategyConfig, now: datetime
         t.notional_usdt + (t.entry_fee or 0.0) for t in open_trades)
     aggregate_risk = calculate_aggregate_risk(open_trades, db)
 
-    prev = get_current_portfolio(db)
+    prev = get_current_portfolio(db, config)
     peak = max(equity, prev.peak_equity if prev else config.paper_equity)
     drawdown_pct = ((peak - equity) / peak * 100) if peak > 0 else 0
 

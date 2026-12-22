@@ -207,6 +207,9 @@ class StrategyConfig(Base):
     regime_sma_length: Mapped[int | None] = mapped_column(Integer, nullable=True)
     short_target_r: Mapped[float | None] = mapped_column(Float, nullable=True)
     short_max_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Separate paper ledger: when set, this version's equity, cash and peak count only trades
+    # entered at/after this time, starting from paper_equity (NULL = whole history)
+    ledger_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     role: Mapped[str] = mapped_column(String(12), nullable=False, default="LIVE",
                                       server_default="LIVE")

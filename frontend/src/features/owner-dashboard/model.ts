@@ -55,10 +55,21 @@ export interface OpenPositionRow {
   take_profit: number | null;
 }
 
+export type Scope = "current" | "all";
+
+export interface StrategyLedger {
+  version: number;
+  name: string;
+  ledger_start: string | null;
+  initial_equity: number;
+}
+
 export interface PnlSummary {
   period: Period;
   granularity: "hour" | "day" | "month";
   symbol: string | null;
+  scope?: Scope;
+  strategy?: StrategyLedger | null;
   start: string;
   end: string;
   totals: PnlMetrics;

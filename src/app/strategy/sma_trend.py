@@ -36,7 +36,7 @@ import structlog
 from sqlalchemy.orm import Session
 
 from app.collector.validator import check_data_freshness
-from app.database.models import OHLCVCandle, PaperTrade, PortfolioState, Signal, StrategyConfig
+from app.database.models import OHLCVCandle, PaperTrade, Signal, StrategyConfig
 
 logger = structlog.get_logger()
 
@@ -126,7 +126,9 @@ def _latest_1h_close(db: Session, symbol: str) -> float | None:
 
 
 def _equity(db: Session, config: StrategyConfig) -> float:
-    snap = db.query(PortfolioState).order_by(PortfolioState.id.desc()).first()
+    from app.strategy.risk_manager import get_current_portfolio
+
+    snap = get_current_portfolio(db, config)     # the active ledger's latest snapshot
     return float(snap.equity) if snap else float(config.paper_equity)
 
 

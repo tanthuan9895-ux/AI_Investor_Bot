@@ -13,7 +13,8 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from app.collector.collector_service import SYMBOLS
-from app.database.models import PaperTrade
+from app.database.models import PaperTrade, StrategyConfig
+from app.strategy.risk_manager import ledger_start
 
 UTC = timezone.utc
 PERIODS = ("day", "month", "year")
@@ -98,10 +99,20 @@ def _round(m: dict) -> dict:
     return out
 
 
-def pnl_summary(db: Session, period: str, day: date, symbol: str | None = None) -> dict:
+def pnl_summary(db: Session, period: str, day: date, symbol: str | None = None,
+                scope: str = "all") -> dict:
+    """scope "current": only trades of the active strategy's ledger (entered at/after its
+    ledger_start); "all": every paper trade."""
     start, end, gran = period_range(period, day)
     symbols = [symbol] if symbol else list(SYMBOLS)
-    q = (db.query(PaperTrade).filter(PaperTrade.exit_time.isnot(None),
+    active = (db.query(StrategyConfig).filter_by(is_active=True)
+              .order_by(StrategyConfig.version.desc()).first())
+    since = ledger_start(active) if scope == "current" else None
+
+    def scoped(query):
+        return query.filter(PaperTrade.entry_time >= since) if since is not None else query
+
+    q = scoped(db.query(PaperTrade).filter(PaperTrade.exit_time.isnot(None),
                                      PaperTrade.exit_time >= start, PaperTrade.exit_time < end,
                                      PaperTrade.status != "OPEN"))
     if symbol:
@@ -121,14 +132,18 @@ def pnl_summary(db: Session, period: str, day: date, symbol: str | None = None) 
             b["by_symbol"].setdefault(t.symbol, _empty())
             _add(b["by_symbol"][t.symbol], t)
 
-    opened = db.query(PaperTrade).filter(PaperTrade.entry_time >= start, PaperTrade.entry_time < end)
-    open_now = db.query(PaperTrade).filter(PaperTrade.status == "OPEN")
+    opened = scoped(db.query(PaperTrade).filter(PaperTrade.entry_time >= start,
+                                                PaperTrade.entry_time < end))
+    open_now = scoped(db.query(PaperTrade).filter(PaperTrade.status == "OPEN"))
     if symbol:
         opened = opened.filter(PaperTrade.symbol == symbol)
         open_now = open_now.filter(PaperTrade.symbol == symbol)
 
     return {
-        "period": period, "granularity": gran, "symbol": symbol,
+        "period": period, "granularity": gran, "symbol": symbol, "scope": scope,
+        "strategy": ({"version": active.version, "name": active.name,
+                      "ledger_start": since.isoformat() if since else None,
+                      "initial_equity": active.paper_equity} if active else None),
         "start": start.isoformat(), "end": end.isoformat(), "timezone": "UTC",
         "totals": _round(total),
         "by_symbol": {s: _round(m) for s, m in by_sym.items()},

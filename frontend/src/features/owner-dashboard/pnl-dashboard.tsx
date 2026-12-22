@@ -32,6 +32,7 @@ import {
   shift,
   type PnlMetrics,
   type PnlSummary,
+  type Scope,
   type Period,
 } from "./model";
 
@@ -47,13 +48,14 @@ const PERIOD_TABS: { value: Period; label: string }[] = [
 ];
 const BUCKET_NAME = { hour: "giờ", day: "ngày", month: "tháng" } as const;
 
-function usePnl(period: Period, day: string, symbol: string) {
+function usePnl(period: Period, day: string, symbol: string, scope: Scope) {
   return useQuery({
-    queryKey: ["analytics", "pnl", period, day, symbol],
+    queryKey: ["analytics", "pnl", period, day, symbol, scope],
     queryFn: () =>
       apiGet<PnlSummary>("/api/analytics/pnl", {
         period,
         day,
+        scope,
         ...(symbol ? { symbol } : {}),
       }),
     refetchInterval: 60_000,
@@ -433,7 +435,9 @@ export function PnlDashboard() {
   const [period, setPeriod] = useState<Period>("month");
   const [day, setDay] = useState(() => isoDay(new Date()));
   const [symbol, setSymbol] = useState("");
-  const { data, isLoading, isError, error, refetch } = usePnl(period, day, symbol);
+  const [scope, setScope] = useState<Scope>("current");
+  const { data, isLoading, isError, error, refetch } = usePnl(period, day, symbol, scope);
+  const ledger = data?.strategy;
   const coins = symbol ? [symbol] : COINS;
   const today = isoDay(new Date());
   const atLatest = shift(day, period, 1) > today;
@@ -444,7 +448,12 @@ export function PnlDashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-[20px] font-semibold text-[var(--text-primary)]">Tổng quan giao dịch</h1>
-          <p className="text-[12px] text-[var(--text-muted)]">Giao dịch giấy (tiền ảo) · giờ UTC</p>
+          <p className="text-[12px] text-[var(--text-muted)]">
+            Giao dịch giấy (tiền ảo) · giờ UTC
+            {scope === "current" && ledger?.ledger_start
+              ? ` · v${ledger.version} từ ${ledger.ledger_start.slice(0, 10)}, vốn đầu ${money(ledger.initial_equity)}`
+              : ""}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-lg border border-[var(--border-subtle)] p-0.5">
@@ -481,6 +490,15 @@ export function PnlDashboard() {
             className="rounded-lg border border-[var(--border-subtle)] px-3 py-1 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
             Hôm nay
           </button>
+          <select
+            value={scope}
+            onChange={(e) => setScope(e.target.value as Scope)}
+            aria-label="Chọn chiến lược"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-2 py-1 text-[12px] text-[var(--text-primary)]"
+          >
+            <option value="current">Chiến lược hiện tại{ledger ? ` (v${ledger.version})` : ""}</option>
+            <option value="all">Tất cả chiến lược</option>
+          </select>
           <select
             value={symbol}
             onChange={(e) => setSymbol(e.target.value)}
