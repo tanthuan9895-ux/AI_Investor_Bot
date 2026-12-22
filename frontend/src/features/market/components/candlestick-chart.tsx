@@ -1,5 +1,6 @@
 "use client";
 
+import { CANDLE, CHART } from "@/lib/chart-theme";
 import { useEffect, useRef } from "react";
 import { createChart, CandlestickSeries, HistogramSeries } from "lightweight-charts";
 import type { IChartApi, CandlestickData, HistogramData, Time } from "lightweight-charts";
@@ -45,33 +46,33 @@ export function CandlestickChart({
       height: 420,
       autoSize: true,
       layout: {
-        background: { color: "#080B18" },
-        textColor: "rgba(116, 125, 154, 0.7)",
+        background: { color: CHART.surface },
+        textColor: CHART.text,
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: "rgba(163, 169, 194, 0.06)" },
-        horzLines: { color: "rgba(163, 169, 194, 0.06)" },
+        vertLines: { color: CHART.grid },
+        horzLines: { color: CHART.grid },
       },
       crosshair: {
         vertLine: {
-          color: "rgba(128, 87, 245, 0.4)",
+          color: CHART.crosshair,
           width: 1,
           style: 2,
-          labelBackgroundColor: "#8057F5",
+          labelBackgroundColor: CHART.crosshairLabel,
         },
         horzLine: {
-          color: "rgba(128, 87, 245, 0.4)",
+          color: CHART.crosshair,
           width: 1,
           style: 2,
-          labelBackgroundColor: "#8057F5",
+          labelBackgroundColor: CHART.crosshairLabel,
         },
       },
       rightPriceScale: {
-        borderColor: "rgba(163, 169, 194, 0.06)",
+        borderColor: CHART.border,
       },
       timeScale: {
-        borderColor: "rgba(163, 169, 194, 0.06)",
+        borderColor: CHART.border,
         timeVisible: true,
         secondsVisible: false,
       },
@@ -86,12 +87,7 @@ export function CandlestickChart({
 
     // Add candlestick series with data
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: "#35D49A",
-      downColor: "#FF647C",
-      borderUpColor: "#35D49A",
-      borderDownColor: "#FF647C",
-      wickUpColor: "#35D49A",
-      wickDownColor: "#FF647C",
+      ...CANDLE,
     });
 
     const candleData: CandlestickData[] = sorted.map((c) => ({
@@ -119,8 +115,8 @@ export function CandlestickChart({
       value: c.volume,
       color:
         c.close >= c.open
-          ? "rgba(53, 212, 154, 0.18)"
-          : "rgba(255, 100, 124, 0.18)",
+          ? CHART.gainVolume
+          : CHART.lossVolume,
     }));
 
     volumeSeries.setData(volumeData);

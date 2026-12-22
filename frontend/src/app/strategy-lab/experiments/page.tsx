@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelativeTime } from "@/lib/formatters";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, Check, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api/client";
 
@@ -163,7 +163,7 @@ function ExperimentCard({ e }: { e: Experiment }) {
         <ul className="mt-3 space-y-0.5 text-[11px]">
           {criteria.map((r, i) => (
             <li key={i} className={r.pass ? "text-[var(--profit)]" : "text-[var(--loss)]"}>
-              {r.pass ? "✓" : "✗"} {r.criterion}: {String(r.value)} (required {String(r.required)})
+              {r.pass ? <Check size={14} aria-label="Đạt" className="inline text-gain" /> : <X size={14} aria-label="Không đạt" className="inline text-loss" />} {r.criterion}: {String(r.value)} (required {String(r.required)})
             </li>
           ))}
         </ul>

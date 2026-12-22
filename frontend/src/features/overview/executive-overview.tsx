@@ -1,5 +1,6 @@
 "use client";
 
+import { CHART } from "@/lib/chart-theme";
 import Link from "next/link";
 
 import { useState } from "react";
@@ -42,7 +43,7 @@ import {
 const PROFIT = "var(--profit)";
 const LOSS = "var(--loss)";
 const CUMULATIVE = "var(--accent-blue)";
-const GRID = "rgba(163, 169, 194, 0.08)";
+const GRID = CHART.grid;
 const AXIS = { fontSize: 11, fill: "var(--text-muted)" };
 
 /* ── data ──────────────────────────────────────────────── */
@@ -229,7 +230,7 @@ function ProfitChart({ series }: { series: PnlSeries }) {
                 <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={16} />
                 <YAxis tick={AXIS} tickLine={false} axisLine={false} width={64} />
                 <ReferenceLine y={0} stroke="var(--text-muted)" strokeOpacity={0.5} />
-                <ChartTooltip content={({ active, payload }) => (active && payload?.length ? tipBody(payload[0].payload as Row) : null)} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+                <ChartTooltip content={({ active, payload }) => (active && payload?.length ? tipBody(payload[0].payload as Row) : null)} cursor={{ fill: CHART.cursor }} />
                 <Bar dataKey="net" radius={[4, 4, 4, 4]} maxBarSize={24}>
                   {rows.map((r) => (
                     <Cell key={r.full} fill={r.net >= 0 ? PROFIT : LOSS} fillOpacity={r.complete ? 1 : 0.45} />

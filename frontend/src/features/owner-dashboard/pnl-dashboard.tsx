@@ -1,5 +1,6 @@
 "use client";
 
+import { CHART } from "@/lib/chart-theme";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -39,7 +40,7 @@ import {
 const PROFIT = "var(--profit)";
 const LOSS = "var(--loss)";
 const NET = "var(--text-primary)";
-const GRID = "rgba(163, 169, 194, 0.08)";
+const GRID = CHART.grid;
 const AXIS = { fontSize: 11, fill: "var(--text-muted)" };
 const PERIOD_TABS: { value: Period; label: string }[] = [
   { value: "day", label: "Ngày" },
@@ -153,7 +154,7 @@ function PnlOverTime({ data }: { data: PnlSummary }) {
             <YAxis tick={AXIS} tickLine={false} axisLine={false} width={56} />
             <ReferenceLine y={0} stroke="var(--text-muted)" />
             <Tooltip
-              cursor={{ fill: "rgba(255,255,255,0.04)" }}
+              cursor={{ fill: CHART.cursor }}
               content={({ active, payload, label }) =>
                 active && payload?.length ? (
                   <TipBox
@@ -243,7 +244,7 @@ function ByCoinBars({ data, coins }: { data: PnlSummary; coins: readonly string[
             <YAxis type="category" dataKey="coin" tick={AXIS} tickLine={false} axisLine={false} width={40} />
             <ReferenceLine x={0} stroke="var(--text-muted)" />
             <Tooltip
-              cursor={{ fill: "rgba(255,255,255,0.04)" }}
+              cursor={{ fill: CHART.cursor }}
               content={({ active, payload }) =>
                 active && payload?.length ? (
                   <TipBox

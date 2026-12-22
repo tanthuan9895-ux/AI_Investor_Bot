@@ -1,5 +1,6 @@
 "use client";
 
+import { CANDLE, CHART } from "@/lib/chart-theme";
 import { useEffect, useRef } from "react";
 import {
   createChart,
@@ -38,8 +39,8 @@ function toVolumeData(candles: ReplayCandle[]): HistogramData[] {
     value: c.volume,
     color:
       c.close >= c.open
-        ? "rgba(53, 212, 154, 0.3)"
-        : "rgba(255, 100, 124, 0.3)",
+        ? CHART.gainVolume
+        : CHART.lossVolume,
   }));
 }
 
@@ -47,29 +48,29 @@ function toVolumeData(candles: ReplayCandle[]): HistogramData[] {
 // Chart configuration shared between both charts
 // ---------------------------------------------------------------------------
 
-const CHART_BG = "#080B18";
-const CHART_BG_HINDSIGHT = "#0D0820";
+const CHART_BG = CHART.surface;
+const CHART_BG_HINDSIGHT = CHART.bg; // hindsight panel: page background, set apart from the decision panel
 
 function createBaseChartOptions(bg: string) {
   return {
     layout: {
       background: { color: bg },
-      textColor: "#747D9A",
+      textColor: CHART.text,
       fontSize: 11,
     },
     grid: {
-      vertLines: { color: "rgba(163, 169, 194, 0.06)" },
-      horzLines: { color: "rgba(163, 169, 194, 0.06)" },
+      vertLines: { color: CHART.grid },
+      horzLines: { color: CHART.grid },
     },
     crosshair: {
-      vertLine: { color: "rgba(128, 87, 245, 0.2)" },
-      horzLine: { color: "rgba(128, 87, 245, 0.2)" },
+      vertLine: { color: CHART.crosshair },
+      horzLine: { color: CHART.crosshair },
     },
     rightPriceScale: {
-      borderColor: "rgba(163, 169, 194, 0.08)",
+      borderColor: CHART.border,
     },
     timeScale: {
-      borderColor: "rgba(163, 169, 194, 0.08)",
+      borderColor: CHART.border,
       timeVisible: true,
       secondsVisible: false,
     },
@@ -77,12 +78,7 @@ function createBaseChartOptions(bg: string) {
 }
 
 const CANDLE_COLORS = {
-  upColor: "#35D49A",
-  downColor: "#FF647C",
-  borderUpColor: "#35D49A",
-  borderDownColor: "#FF647C",
-  wickUpColor: "#35D49A",
-  wickDownColor: "#FF647C",
+  ...CANDLE,
 };
 
 // ---------------------------------------------------------------------------
@@ -133,7 +129,7 @@ function ChartSection({
       const entryPrice = actualEntry ?? tradePlan.entry_price;
       candleSeries.createPriceLine({
         price: entryPrice,
-        color: "#4C8DFF",
+        color: CHART.line,
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
@@ -143,7 +139,7 @@ function ChartSection({
       if (tradePlan.stop_loss != null) {
         candleSeries.createPriceLine({
           price: tradePlan.stop_loss,
-          color: "#FF647C",
+          color: CHART.loss,
           lineWidth: 1,
           lineStyle: 2,
           axisLabelVisible: true,
@@ -153,7 +149,7 @@ function ChartSection({
       if (tradePlan.take_profit != null) {
         candleSeries.createPriceLine({
           price: tradePlan.take_profit,
-          color: "#35D49A",
+          color: CHART.gain,
           lineWidth: 1,
           lineStyle: 2,
           axisLabelVisible: true,
