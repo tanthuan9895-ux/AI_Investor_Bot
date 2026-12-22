@@ -136,7 +136,7 @@ export function EdgeStudyCard({ activeVersion }: { activeVersion?: number }) {
             {study.strategy_version != null && activeVersion != null && study.strategy_version !== activeVersion && (
               <div className="mt-2 fx-chip warn">Nghiên cứu cho v{study.strategy_version}, không phải phiên bản đang chạy v{activeVersion}</div>
             )}
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="fx-table">
                 <thead>
                   <tr><th>Giữ</th><th className="num">Lợi thế</th><th className="num fx-hide-sm">Tin cậy 95%</th><th>Kết luận</th></tr>
@@ -188,7 +188,7 @@ export function CandidatesCard() {
         list.length === 0 ? (
           <div className="mt-4"><Empty title="Chưa có ứng viên nào" text="AI tự chạy thí nghiệm theo lịch học. Mỗi thí nghiệm là một phiên bản ứng viên được backtest sau phí." /></div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="fx-table">
               <thead><tr><th>Ứng viên</th><th className="fx-hide-sm">Thay đổi</th><th>Kết luận</th></tr></thead>
               <tbody>

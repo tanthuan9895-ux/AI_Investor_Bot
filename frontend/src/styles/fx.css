@@ -386,3 +386,6 @@
   .fx-status-pill { height: 40px; }
   .fx-rail { display: none; }
 }
+
+/* scrollable tables are keyboard-focusable (tabIndex=0): show where focus is */
+.overflow-x-auto:focus-visible { outline: 2px solid var(--fx-fg-2); outline-offset: 4px; border-radius: 12px; }

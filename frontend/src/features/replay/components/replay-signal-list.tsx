@@ -28,7 +28,7 @@ function TradeResult({ sig }: { sig: ReplaySignalListItem }) {
 export function ReplaySignalList({ signals }: { signals: ReplaySignalListItem[] }) {
   const router = useRouter();
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0}>
       <table className="fx-table">
         <thead>
           <tr>

@@ -73,7 +73,7 @@ export function DataView() {
         {fr.isLoading ? <Rows n={6} /> : fr.isError ? <Failed what="độ mới dữ liệu" retry={() => fr.refetch()} /> : rows.length === 0 ? (
           <p className="mt-4 text-[13px] fx-muted">Chưa có dữ liệu nào được thu thập.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="fx-table">
               <thead>
                 <tr>

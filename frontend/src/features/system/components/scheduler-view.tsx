@@ -40,7 +40,7 @@ export function SchedulerView() {
         GROUPS.map((g) => (
           <Card key={g} label={GROUP_LABEL[g]}>
             <CardHead title={GROUP_LABEL[g]} />
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="fx-table">
                 <thead>
                   <tr><th>Tác vụ</th><th>Lịch</th><th>Lần chạy gần nhất</th><th>Trạng thái</th></tr>

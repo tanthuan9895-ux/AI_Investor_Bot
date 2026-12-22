@@ -1,4 +1,7 @@
-/** Types and pure helpers for the owner P&L dashboard (GET /api/analytics/pnl). */
+/**
+ * Types and pure display helpers for the P&L report (GET /api/analytics/pnl).
+ * No financial metric is computed here: every number on the page comes from the API.
+ */
 
 export type Period = "day" | "month" | "year";
 
@@ -82,16 +85,6 @@ export interface PnlSummary {
 
 export const COINS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"] as const;
 
-/** Fixed colour per coin (follows the coin, never its rank). Validated on the app surface. */
-export const COIN_COLOR: Record<string, string> = {
-  BTCUSDT: "#338ced",
-  ETHUSDT: "#e76624",
-  SOLUSDT: "#00a888",
-  BNBUSDT: "#d28e05",
-};
-
-export const coinLabel = (s: string) => s.replace(/USDT$/, "");
-
 /** YYYY-MM-DD of a UTC date. */
 export function isoDay(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -126,31 +119,28 @@ export function bucketLabel(iso: string, granularity: PnlSummary["granularity"])
   return `T${d.getUTCMonth() + 1}`;
 }
 
-/** Running total of net P&L per coin and for all coins, one point per bucket. */
-export function cumulative(summary: PnlSummary, coins: readonly string[]) {
-  const run: Record<string, number> = { ALL: 0 };
-  coins.forEach((c) => (run[c] = 0));
-  return summary.series.map((b) => {
-    const point: Record<string, number | string> = {
-      label: bucketLabel(b.bucket, summary.granularity),
-    };
-    run.ALL += b.all.net;
-    point.ALL = round2(run.ALL);
-    coins.forEach((c) => {
-      run[c] += b.by_symbol[c]?.net ?? 0;
-      point[c] = round2(run[c]);
-    });
-    return point;
-  });
+/** Long bucket name for tooltips: "09:00", "9/12", "Tháng 11/2026". */
+export function bucketTitle(iso: string, granularity: PnlSummary["granularity"]): string {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  if (granularity === "hour") return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} · ${p(d.getUTCHours())}:00`;
+  if (granularity === "day") return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}`;
+  return `Tháng ${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`;
 }
 
-export function round2(x: number): number {
-  return Math.round(x * 100) / 100;
+/** Round axis ticks that always include zero (axis layout only). */
+export function niceTicks(values: number[], count = 4): number[] {
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(0, ...values);
+  const raw = (hi - lo || 1) / count;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((x) => x >= raw) ?? 10 * mag;
+  const out: number[] = [];
+  for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step / 1e6; v += step) {
+    out.push(Math.round(v * 100) / 100);
+  }
+  return out;
 }
 
-export function money(x: number | null | undefined, signed = false): string {
-  if (x === null || x === undefined) return "—";
-  const s = Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  if (!signed) return `${x < 0 ? "-" : ""}${s}`;
-  return `${x > 0 ? "+" : x < 0 ? "-" : ""}${s}`;
-}
+/** Backend exit codes may carry a "CLOSED_" prefix ("CLOSED_TP" → "TP"). */
+export const exitCode = (r: string) => r.replace(/^CLOSED_/, "");

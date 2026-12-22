@@ -1,134 +1,85 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { AlertTriangle } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  formatNumber,
-  formatPnl,
-  formatRR,
-  formatCurrency,
-} from "@/lib/formatters";
-import type { CoinComparison, CoinPerformance } from "@/types";
+import { money, pct, rMultiple, toneClass } from "@/lib/num";
+import { coinBase } from "@/lib/trading-labels";
+import { Card, CardHead, Chip, Dash, Empty, Failed, Rows } from "@/features/learning/components/ui";
+import type { CoinComparison } from "@/types";
 
-interface CoinComparisonTableProps {
-  data: CoinComparison | undefined;
-  loading: boolean;
-}
+const num = (v: number | null | undefined, f: (x: number) => string) => (v == null ? <Dash /> : f(v));
 
-const MIN_SAMPLE_SIZE = 10;
-
-function formatProfitFactor(value: number | null | undefined): string {
-  if (value === null || value === undefined) return "--";
-  return value.toFixed(2);
-}
-
-function CellValue({ value, className }: { value: string; className?: string }) {
-  const isEmpty = value === "--";
+/**
+ * Closed paper trades per coin for the month (GET /api/analytics/coins).
+ * Ratios are hidden when the API flags the sample as too small (insufficient_sample).
+ */
+export function CoinComparisonTable({ data, loading, error, retry }: {
+  data: CoinComparison | undefined; loading: boolean; error: boolean; retry: () => void;
+}) {
+  const entries = Object.entries(data?.coins ?? {}).sort(([a], [b]) => a.localeCompare(b));
   return (
-    <span className={cn("font-mono text-[13px] tabular-nums", isEmpty ? "text-[var(--text-muted)]" : (className ?? "text-[var(--text-primary)]"))}>
-      {value}
-    </span>
-  );
-}
-
-function PnlCell({ value }: { value: number | null }) {
-  const formatted = formatPnl(value);
-  return <CellValue value={formatted} className={value !== null && value > 0 ? "text-[var(--profit)]" : value !== null && value < 0 ? "text-[var(--loss)]" : undefined} />;
-}
-
-function InsufficientSampleBadge() {
-  return (
-    <span className="inline-flex items-center gap-0.5 text-[10px] text-[var(--caution)]">
-      <AlertTriangle className="size-3" />
-      Low sample
-    </span>
-  );
-}
-
-export function CoinComparisonTable({ data, loading }: CoinComparisonTableProps) {
-  const coins = data?.coins ?? {};
-  const coinEntries = Object.entries(coins).sort(([a], [b]) => a.localeCompare(b));
-
-  return (
-    <div className="glass-panel p-5 space-y-3">
-      <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Per-Coin Comparison</span>
-      <p className="text-[11px] text-[var(--text-muted)]">Closed paper trades by pair, gross vs. net of simulated costs</p>
-
-      {loading ? (
-        <div className="space-y-1">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-md" />
-          ))}
-        </div>
-      ) : coinEntries.length === 0 ? (
-        <p className="py-8 text-center text-[13px] text-[var(--text-muted)]">
-          No coin data available for this month.
-        </p>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border border-[var(--glass-border)] overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="bg-[var(--bg-elevated)]/50">
-                {["Coin", "Closed", "Win%", "Gross", "Costs", "Net PnL", "Avg Slip", "PF", "Avg R", "Expect.", "Sample"].map((h, i) => (
-                  <th key={h} className={cn(
-                    "h-11 px-4 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]",
-                    i >= 1 ? "text-right" : "text-left",
-                  )}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {coinEntries.map(([symbol, perf]: [string, CoinPerformance]) => {
-                const hasNoTrades = perf.trades === 0;
-                const insufficientSample = !hasNoTrades && perf.sample_size < MIN_SAMPLE_SIZE;
-
-                return (
-                  <tr key={symbol} className="h-12 border-b border-[var(--border-subtle)] last:border-0 transition-colors hover:bg-[var(--glass-highlight)]">
-                    <td className="px-4 font-mono text-[13px] font-medium text-[var(--text-primary)]">{symbol}</td>
-                    <td className="px-4 text-right"><CellValue value={formatNumber(perf.trades)} /></td>
-                    <td className="px-4 text-right">
-                      {hasNoTrades ? <CellValue value="--" /> : insufficientSample ? <InsufficientSampleBadge /> : (
-                        <CellValue value={perf.win_rate !== null ? `${perf.win_rate.toFixed(1)}%` : "--"} className={perf.win_rate !== null && perf.win_rate >= 50 ? "text-[var(--profit)]" : "text-[var(--loss)]"} />
-                      )}
-                    </td>
-                    <td className="px-4 text-right">
-                      {hasNoTrades ? <CellValue value="--" /> : <PnlCell value={perf.gross_pnl} />}
-                    </td>
-                    <td className="px-4 text-right">
-                      <CellValue value={formatCurrency(perf.total_costs)} />
-                    </td>
-                    <td className="px-4 text-right">
-                      {hasNoTrades ? <CellValue value="--" /> : <PnlCell value={perf.net_pnl} />}
-                    </td>
-                    <td className="px-4 text-right">
-                      <CellValue value={perf.avg_slippage_bps !== null ? `${perf.avg_slippage_bps.toFixed(2)} bps` : "--"} />
-                    </td>
-                    <td className="px-4 text-right">
-                      {hasNoTrades || insufficientSample ? <CellValue value="--" /> : <CellValue value={formatProfitFactor(perf.profit_factor)} />}
-                    </td>
-                    <td className="px-4 text-right">
-                      {hasNoTrades || insufficientSample ? <CellValue value="--" /> : <CellValue value={formatRR(perf.avg_r_multiple)} />}
-                    </td>
-                    <td className="px-4 text-right">
-                      {hasNoTrades || insufficientSample ? <CellValue value="--" /> : <CellValue value={formatPnl(perf.expectancy)} />}
-                    </td>
-                    <td className="px-4 text-right">
-                      <CellValue value={formatNumber(perf.sample_size)} className={insufficientSample ? "text-[var(--caution)]" : undefined} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <p className="text-[10px] italic text-[var(--text-muted)]">
-        Win%, PF, Avg R and expectancy are hidden for coins with &lt; 10 closed trades to prevent misleading conclusions. Per-coin drawdown is not tracked (portfolio-level only).
+    <Card label="So sánh theo coin">
+      <CardHead title="So sánh theo coin">
+        <span className="fx-caption">USDT · lời gộp và ròng sau chi phí mô phỏng</span>
+      </CardHead>
+      {loading ? <Rows n={4} /> :
+        error ? <Failed what="bảng so sánh coin" retry={retry} /> :
+        entries.length === 0 ? <div className="mt-4"><Empty title="Chưa có dữ liệu coin trong tháng này" /></div> : (
+          <div className="overflow-x-auto" tabIndex={0}>
+            <table className="fx-table">
+              <thead>
+                <tr>
+                  <th>Coin</th>
+                  <th className="num">Lệnh đóng</th>
+                  <th className="num">Tỉ lệ thắng</th>
+                  <th className="num fx-hide-sm">Lời gộp</th>
+                  <th className="num fx-hide-sm">Chi phí</th>
+                  <th className="num">Ròng</th>
+                  <th className="num fx-hide-sm" title="Trượt giá trung bình, điểm cơ bản">Trượt giá TB</th>
+                  <th className="num fx-hide-sm">Profit Factor</th>
+                  <th className="num fx-hide-sm">R trung bình</th>
+                  <th className="num fx-hide-sm" title="Lời/lỗ ròng trung bình mỗi lệnh">Kỳ vọng</th>
+                  <th className="fx-hide-sm">Mẫu</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map(([symbol, p]) => {
+                  const none = p.closed_trades === 0;
+                  const hide = none || p.insufficient_sample;
+                  return (
+                    <tr key={symbol}>
+                      <td>
+                        <span className="inline-flex items-center gap-3">
+                          <span className="fx-coin-mark" style={{ width: 30, height: 30, fontSize: 10 }}>{coinBase(symbol)}</span>
+                          <span>
+                            {coinBase(symbol)}
+                            {p.insufficient_sample && !none && <span className="fx-show-sm ml-2 text-[11px] c-warn">Mẫu nhỏ · {p.sample_size}</span>}
+                          </span>
+                        </span>
+                      </td>
+                      <td className="num">{p.closed_trades}</td>
+                      <td className="num">{hide ? <Dash /> : pct(p.win_rate)}</td>
+                      <td className={`num fx-hide-sm ${toneClass(p.gross_pnl)}`}>{none ? <Dash /> : num(p.gross_pnl, (v) => money(v))}</td>
+                      <td className="num fx-hide-sm">{none ? <Dash /> : num(p.total_costs, (v) => money(v, { sign: false }))}</td>
+                      <td className={`num ${toneClass(p.net_pnl)}`}>{none ? <Dash /> : num(p.net_pnl, (v) => money(v))}</td>
+                      <td className="num fx-hide-sm">{num(p.avg_slippage_bps, (v) => `${money(v, { sign: false })} bps`)}</td>
+                      <td className="num fx-hide-sm">{hide ? <Dash /> : num(p.profit_factor, (v) => money(v, { sign: false }))}</td>
+                      <td className="num fx-hide-sm">{hide ? <Dash /> : rMultiple(p.avg_r_multiple, true)}</td>
+                      <td className="num fx-hide-sm">{hide ? <Dash /> : num(p.expectancy, (v) => money(v))}</td>
+                      <td className="fx-hide-sm">
+                        {none ? <span className="fx-caption">Chưa có lệnh</span> :
+                          p.insufficient_sample ? <Chip tone="warn" title="Mẫu quá nhỏ: tỉ lệ thắng, Profit Factor, R và kỳ vọng được ẩn">Mẫu nhỏ · {p.sample_size}</Chip> :
+                          <span className="fx-caption num">{p.sample_size} lệnh</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      <p className="fx-caption mt-3 leading-relaxed">
+        Tỉ lệ thắng, Profit Factor, R trung bình và kỳ vọng được ẩn khi coin có quá ít lệnh đóng để tránh kết luận sai.
+        Sụt giảm chỉ theo dõi ở cấp danh mục, không theo từng coin.
       </p>
-    </div>
+    </Card>
   );
 }

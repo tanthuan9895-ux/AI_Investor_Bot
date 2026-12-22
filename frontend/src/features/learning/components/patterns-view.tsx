@@ -53,7 +53,7 @@ function CompareCard() {
       <CardHead title="Tín hiệu được vào lệnh có tốt hơn tín hiệu bị bỏ qua không?" />
       <div className="fx-caption mt-1">Nhóm theo dõi và bị loại là kết quả giả định: hệ thống mô phỏng điều gì sẽ xảy ra nếu đã vào lệnh. Không có lệnh thật nào.</div>
       {q.isLoading ? <Rows n={5} /> : q.isError ? <Failed what="so sánh các nhóm" retry={() => q.refetch()} /> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className="fx-table">
             <thead>
               <tr>
@@ -128,7 +128,7 @@ function BreakdownCard() {
             text={pop === "EXECUTED" ? "Bảng sẽ có dữ liệu khi chiến lược đóng lệnh giả lập đầu tiên." : "Kết quả giả định được ghi khi tín hiệu bị bỏ qua đi hết vòng đời."} /></div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="fx-table">
                 <thead>
                   <tr>
@@ -182,7 +182,7 @@ function OutcomesCard() {
       <div className="fx-caption mt-1">100 kết quả gần nhất · giá USDT · R = lời/lỗ chia cho mức rủi ro của lệnh</div>
       {q.isLoading ? <Rows n={6} /> : q.isError ? <Failed what="kết quả tín hiệu" retry={() => q.refetch()} /> :
         rows.length === 0 ? <div className="mt-4"><Empty title="Không có kết quả nào khớp bộ lọc" text="Thử chọn nhóm hoặc coin khác." /></div> : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="fx-table">
               <thead>
                 <tr>

@@ -137,7 +137,7 @@ function RunsCard() {
         runs.length === 0 ? (
           <div className="mt-4"><Empty title="Chưa có lần học nào" text="Lần học chạy tự động theo lịch hằng ngày, hằng tuần, hằng tháng; bạn cũng có thể chạy ngay bằng nút ở trên." /></div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="fx-table">
               <thead>
                 <tr>
@@ -153,11 +153,10 @@ function RunsCard() {
                   const t = hasTrades(r);
                   return (
                     <Fragment key={r.id}>
-                      <tr className="cursor-pointer hover:bg-[rgba(255,255,255,0.02)]" onClick={() => setOpen(isOpen ? null : r.id)}
-                        aria-expanded={isOpen}>
+                      <tr className="cursor-pointer hover:bg-[rgba(255,255,255,0.02)]" onClick={() => setOpen(isOpen ? null : r.id)}>
                         <td>
                           <div className="flex items-center gap-2">
-                            <button type="button" className="fx-ghost-btn" aria-label={isOpen ? "Thu gọn" : "Xem chi tiết"}
+                            <button type="button" className="fx-ghost-btn" aria-expanded={isOpen} aria-label={isOpen ? "Thu gọn" : "Xem chi tiết"}
                               onClick={(e) => { e.stopPropagation(); setOpen(isOpen ? null : r.id); }}>
                               {isOpen ? <ChevronDown size={16} strokeWidth={S} /> : <ChevronRight size={16} strokeWidth={S} />}
                             </button>

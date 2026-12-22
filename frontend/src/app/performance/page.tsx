@@ -2,8 +2,7 @@
 
 import { PnlDashboard } from "@/features/owner-dashboard/pnl-dashboard";
 
-/** Performance: profit, loss, costs and net per day / month / year and per coin
- *  (advanced metrics are added here in Stage 3). */
+/** P&L report: profit, loss, costs and net per day / month / year, per coin, and the trades of the period. */
 export default function PerformancePage() {
   return <PnlDashboard />;
 }

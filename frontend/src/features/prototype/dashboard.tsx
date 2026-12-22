@@ -222,7 +222,7 @@ function ActivityCard() {
         <h2 className="fx-card-title" id="act">Hoạt động gần đây</h2>
         <button type="button" className="fx-select">Tuần này<span aria-hidden>▾</span></button>
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0}>
         <table className="fx-table">
           <thead>
             <tr><th>Hoạt động</th><th className="fx-hide-sm">Thời gian</th><th className="num">Giá trị</th><th className="fx-hide-sm">Trạng thái</th></tr>

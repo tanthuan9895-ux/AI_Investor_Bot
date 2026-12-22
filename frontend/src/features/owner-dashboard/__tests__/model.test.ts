@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketLabel, cumulative, money, periodLabel, shift, type PnlSummary } from "../model";
-
-const m = (net: number) => ({
-  trades: 1, wins: net > 0 ? 1 : 0, losses: net > 0 ? 0 : 1, win_rate_pct: null,
-  profit: Math.max(net, 0), loss: Math.min(net, 0), net, gross: net, funding: 0,
-  costs: { fees: 0, spread: 0, slippage: 0, impact: 0, total: 0 },
-});
+import { bucketLabel, bucketTitle, exitCode, niceTicks, periodLabel, shift } from "../model";
 
 describe("owner dashboard model", () => {
   it("shifts periods in UTC", () => {
@@ -22,26 +16,18 @@ describe("owner dashboard model", () => {
     expect(bucketLabel("2026-03-01T07:00:00+00:00", "hour")).toBe("07h");
     expect(bucketLabel("2026-03-09T00:00:00+00:00", "day")).toBe("9");
     expect(bucketLabel("2026-11-01T00:00:00+00:00", "month")).toBe("T11");
+    expect(bucketTitle("2026-03-09T00:00:00+00:00", "day")).toBe("09/03/2026");
+    expect(bucketTitle("2026-11-01T00:00:00+00:00", "month")).toBe("Tháng 11/2026");
   });
 
-  it("accumulates net per coin and in total", () => {
-    const s = {
-      granularity: "day",
-      series: [
-        { bucket: "2026-03-01T00:00:00+00:00", all: m(10), by_symbol: { BTCUSDT: m(10) } },
-        { bucket: "2026-03-02T00:00:00+00:00", all: m(-4), by_symbol: { ETHUSDT: m(-4) } },
-      ],
-    } as unknown as PnlSummary;
-    expect(cumulative(s, ["BTCUSDT", "ETHUSDT"])).toEqual([
-      { label: "1", ALL: 10, BTCUSDT: 10, ETHUSDT: 0 },
-      { label: "2", ALL: 6, BTCUSDT: 10, ETHUSDT: -4 },
-    ]);
+  it("builds round axis ticks that include zero", () => {
+    expect(niceTicks([58, 49])).toEqual([0, 20, 40, 60]);
+    expect(niceTicks([-30, 10])).toEqual([-30, -20, -10, 0, 10]);
+    expect(niceTicks([])).toContain(0);
   });
 
-  it("formats money with sign", () => {
-    expect(money(1234.5, true)).toBe("+1,234.50");
-    expect(money(-3, true)).toBe("-3.00");
-    expect(money(0, true)).toBe("0.00");
-    expect(money(null)).toBe("—");
+  it("strips the CLOSED_ prefix from exit codes", () => {
+    expect(exitCode("CLOSED_TP")).toBe("TP");
+    expect(exitCode("SL")).toBe("SL");
   });
 });

@@ -238,7 +238,7 @@ function CoinTable() {
   const rows = [...SAMPLE_COINS].sort((a, b) => (sortDesc ? b.net - a.net : a.net - b.net));
   const max = Math.max(...SAMPLE_COINS.map((c) => Math.abs(c.net)));
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0}>
       <table className="table">
         <thead>
           <tr>

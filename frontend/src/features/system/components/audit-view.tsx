@@ -44,7 +44,7 @@ export function AuditView() {
         {q.isLoading ? <Rows n={8} /> : q.isError ? <Failed what="nhật ký" retry={() => q.refetch()} /> : rows.length === 0 ? (
           <div className="mt-4"><Empty title="Không có sự kiện nào trong nhóm này" /></div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="fx-table">
               <thead>
                 <tr><th>Sự kiện</th><th className="fx-hide-sm">Nguồn</th><th className="fx-hide-sm">Thời gian</th><th className="num">Giá trị</th><th className="fx-hide-sm">Trạng thái</th></tr>

@@ -15,7 +15,7 @@ describe("buildMonthOptions", () => {
       NOW,
     );
     expect(opts.map((o) => `${o.year}-${o.month}`)).toEqual(["2026-12", "2026-10", "2025-12"]);
-    expect(opts[0].label).toBe("December 2026");
+    expect(opts[0].label).toBe("Tháng 12/2026");
   });
 
   it("falls back to the current month when nothing is recorded", () => {

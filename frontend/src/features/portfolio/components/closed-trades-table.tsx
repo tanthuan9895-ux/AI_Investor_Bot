@@ -122,7 +122,7 @@ export function ClosedTradesTable({ limit = 200 }: { limit?: number }) {
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="fx-table">
               <thead>
                 <tr>

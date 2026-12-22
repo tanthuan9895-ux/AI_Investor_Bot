@@ -1,158 +1,135 @@
 "use client";
 
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CHART } from "@/lib/chart-theme";
+import { money, pct } from "@/lib/num";
+import { coinBase } from "@/lib/trading-labels";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber, formatPercent } from "@/lib/formatters";
+import { Card, CardHead, Dash, Empty, Failed } from "@/features/learning/components/ui";
+import { Hint } from "./monthly-signal-metrics";
 import type { TradingFrequency } from "@/types";
 
-const MONTH_SHORT = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
+const AXIS = { fill: "#80869c", fontSize: 12 };
+const SIGNALS = "#80869c";
+const TRADES = "#f3f4f8";
 
-interface FrequencyChartProps {
-  data: TradingFrequency | undefined;
-  loading: boolean;
-}
+/** How often the strategy trades: signals vs trades per UTC month (GET /api/analytics/frequency). */
+export function FrequencyChart({ data, loading, error, retry }: {
+  data: TradingFrequency | undefined; loading: boolean; error: boolean; retry: () => void;
+}) {
+  const rows = (data?.monthly_breakdown ?? [])
+    .slice()
+    .sort((a, b) => a.year - b.year || a.month - b.month)
+    .map((m) => ({
+      label: `T${m.month}/${String(m.year).slice(2)}`,
+      title: `Tháng ${m.month}/${m.year}`,
+      complete: m.period_status !== "IN_PROGRESS",
+      signals: m.signals_generated,
+      opened: m.trades_opened,
+      closed: m.trades_closed,
+    }));
+  const symbols = Object.entries(data?.frequency_by_symbol ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  const excluded = data?.months_excluded_before_first_activity ?? 0;
 
-export function FrequencyChart({ data, loading }: FrequencyChartProps) {
-  const sortedChartData =
-    data?.monthly_breakdown
-      .slice()
-      .sort((a, b) => a.year - b.year || a.month - b.month)
-      .map((m) => ({
-        label: `${MONTH_SHORT[m.month - 1]} ${m.year}${m.period_status === "IN_PROGRESS" ? "*" : ""}`,
-        trades_opened: m.trades_opened,
-        signals_generated: m.signals_generated,
-      })) ?? [];
-
-  const symbolEntries = data
-    ? Object.entries(data.frequency_by_symbol).sort(([a], [b]) => a.localeCompare(b))
-    : [];
+  const strip = [
+    { label: "Lệnh trung bình / tháng", hint: "Số lệnh mở trung bình mỗi tháng hoạt động",
+      value: data?.avg_trades_per_month == null ? "—" : money(data.avg_trades_per_month, { sign: false, d: 1 }) },
+    { label: "Tổng số lệnh", hint: "Lệnh mở trong các tháng hoạt động", value: data ? String(data.total_trades) : "—" },
+    { label: "Tháng hoạt động", hint: "Số tháng kể từ hoạt động đầu tiên của hệ thống (tối đa 12)",
+      value: data ? String(data.months_analyzed) : "—" },
+    { label: "Tháng không có lệnh", hint: "Tháng hoạt động nhưng không mở lệnh nào",
+      value: data ? String(data.months_with_zero_trades) : "—" },
+    { label: "Tín hiệu thành lệnh", hint: "Tỉ lệ tín hiệu được thực thi thành lệnh, toàn giai đoạn",
+      value: pct(data?.signal_to_execution_rate) },
+  ];
 
   return (
-    <div className="glass-panel p-5 space-y-4">
-      <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Trading Frequency Analysis</span>
-      <p className="text-[11px] text-[var(--text-muted)]">
-        Trades opened and signals generated per UTC month since the system&apos;s first recorded activity
-        {data && data.months_excluded_before_first_activity > 0
-          ? ` (${data.months_excluded_before_first_activity} earlier month(s) excluded — the system was not running)`
-          : ""}
-        . * = month in progress.
-      </p>
-
-      {/* Summary stats */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: "Avg / Month", value: loading ? "--" : formatNumber(data?.avg_trades_per_month, 1) },
-          { label: "Total Trades", value: loading ? "--" : formatNumber(data?.total_trades) },
-          { label: "Zero Months", value: loading ? "--" : formatNumber(data?.months_with_zero_trades), sub: data ? `of ${data.months_analyzed} active` : undefined },
-          {
-            label: "Sig to Exec",
-            value: loading ? "--" : (data?.signal_to_execution_rate !== null && data?.signal_to_execution_rate !== undefined ? formatPercent(data.signal_to_execution_rate) : "--"),
-            sub: "Overall rate",
-          },
-        ].map((stat) =>
-          loading ? (
-            <Skeleton key={stat.label} className="h-14 rounded-lg" />
-          ) : (
-            <div key={stat.label} className="glass-kpi !p-3">
-              <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">{stat.label}</span>
-              <p className="font-mono text-[15px] font-semibold tabular-nums mt-1 text-[var(--text-primary)]">{stat.value}</p>
-              {stat.sub && <span className="text-[10px] text-[var(--text-muted)]">{stat.sub}</span>}
-            </div>
-          ),
-        )}
-      </div>
-
-      {/* Bar chart */}
-      {loading ? (
-        <Skeleton className="h-56 w-full rounded-lg" />
-      ) : sortedChartData.length === 0 ? (
-        <div className="flex h-48 items-center justify-center">
-          <span className="text-[13px] text-[var(--text-muted)]">No frequency data available yet.</span>
-        </div>
-      ) : (
-        <div className="rounded-lg bg-[var(--bg-deepest)] p-3">
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={sortedChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 10, fill: "var(--text-muted)" }}
-                interval={0}
-                angle={-30}
-                textAnchor="end"
-                height={45}
-              />
-              <YAxis
-                allowDecimals={false}
-                tick={{ fontSize: 10, fill: "var(--text-muted)" }}
-                width={35}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "var(--bg-elevated)",
-                  border: "1px solid var(--glass-border)",
-                  borderRadius: "var(--radius-lg)",
-                  fontSize: "11px",
-                  fontFamily: "var(--font-mono)",
-                  color: "var(--text-primary)",
-                  boxShadow: "var(--glass-shadow)",
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: "10px", paddingTop: "4px" }} />
-              <Bar dataKey="signals_generated" name="Signals" fill="var(--chart-volume)" radius={[2, 2, 0, 0]} />
-              <Bar dataKey="trades_opened" name="Trades" fill="var(--chart-blue)" radius={[2, 2, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-
-      <p className="text-[10px] italic text-[var(--text-muted)]">
-        Low trade frequency is normal. Never lower quality thresholds to increase frequency.
-      </p>
-
-      {/* By-symbol breakdown */}
-      {!loading && symbolEntries.length > 0 && (
-        <div className="space-y-2">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Frequency by Symbol</span>
-          <div className="overflow-x-auto rounded-lg border border-[var(--glass-border)] overflow-hidden">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-[var(--bg-elevated)]/50">
-                  <th className="h-11 px-4 text-left text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Symbol</th>
-                  <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Total</th>
-                  <th className="h-11 px-4 text-right text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Avg / Mo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {symbolEntries.map(([symbol, freq]) => (
-                  <tr key={symbol} className="h-12 border-b border-[var(--border-subtle)] last:border-0 transition-colors hover:bg-[var(--glass-highlight)]">
-                    <td className="px-4 font-mono text-[13px] font-medium text-[var(--text-primary)]">{symbol}</td>
-                    <td className="px-4 font-mono text-[13px] tabular-nums text-right text-[var(--text-primary)]">{formatNumber(freq.total_trades)}</td>
-                    <td className="px-4 font-mono text-[13px] tabular-nums text-right text-[var(--text-primary)]">{formatNumber(freq.avg_per_month, 1)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+    <Card label="Tần suất giao dịch">
+      <CardHead title="Tần suất giao dịch">
+        <span className="fx-caption">12 tháng gần nhất · giờ UTC</span>
+      </CardHead>
+      {error ? <Failed what="tần suất giao dịch" retry={retry} /> : (
+        <>
+          <div className="fx-strip mt-4">
+            {strip.map((it) => (
+              <div key={it.label}>
+                <div className="fx-metric-label">{it.label}<Hint text={it.hint} /></div>
+                {loading ? <Skeleton className="mt-3 h-[30px] w-[70px]" /> : <div className="fx-metric-value num">{it.value}</div>}
+                              </div>
+            ))}
           </div>
-        </div>
-      )}
 
-      {/* API note */}
-      {!loading && data?.note && (
-        <p className="rounded-lg bg-[var(--bg-elevated)] px-3 py-2 text-[10px] text-[var(--text-muted)] italic">{data.note}</p>
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="fx-legend">
+                  <span><i style={{ width: 10, height: 10, borderRadius: 3, background: SIGNALS }} />Tín hiệu đã tạo</span>
+                  <span><i style={{ width: 10, height: 10, borderRadius: 3, background: TRADES }} />Lệnh đã mở</span>
+                </div>
+                <span className="fx-caption">Cột mờ: tháng đang diễn ra</span>
+              </div>
+              <div className="mt-3" style={{ height: 240 }}>
+                {loading ? <Skeleton className="h-full w-full rounded-[18px]" /> :
+                  rows.length === 0 ? <Empty title="Chưa có dữ liệu tần suất" text="Số liệu hiện sau tháng hoạt động đầu tiên của hệ thống." /> : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={4}>
+                        <CartesianGrid stroke={CHART.grid} strokeDasharray="2 6" vertical={false} />
+                        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} minTickGap={8} dy={8} />
+                        <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={36} />
+                        <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                          content={({ active, payload }) => {
+                            if (!active || !payload?.length) return null;
+                            const r = payload[0].payload as (typeof rows)[number];
+                            return (
+                              <div className="fx-tip num">
+                                <b>{r.title}{!r.complete && " · đang diễn ra"}</b>
+                                <div className="flex justify-between gap-4"><span>Tín hiệu đã tạo</span><span>{r.signals}</span></div>
+                                <div className="flex justify-between gap-4"><span>Lệnh đã mở</span><span>{r.opened}</span></div>
+                                <div className="flex justify-between gap-4"><span>Lệnh đã đóng</span><span>{r.closed}</span></div>
+                              </div>
+                            );
+                          }} />
+                        <Bar dataKey="signals" fill={SIGNALS} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false}>
+                          {rows.map((r) => <Cell key={r.label} fillOpacity={r.complete ? 1 : 0.5} />)}
+                        </Bar>
+                        <Bar dataKey="opened" fill={TRADES} radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false}>
+                          {rows.map((r) => <Cell key={r.label} fillOpacity={r.complete ? 1 : 0.5} />)}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
+              </div>
+            </div>
+
+            <div>
+              <div className="fx-label text-[14px]">Theo coin</div>
+              {loading ? <Skeleton className="mt-3 h-[160px] w-full rounded-[18px]" /> :
+                symbols.length === 0 ? <div className="mt-3"><Empty title="Chưa có lệnh theo coin" /></div> : (
+                  <div className="overflow-x-auto" tabIndex={0}>
+                    <table className="fx-table">
+                      <thead><tr><th>Coin</th><th className="num">Tổng lệnh</th><th className="num">Trung bình / tháng</th></tr></thead>
+                      <tbody>
+                        {symbols.map(([s, f]) => (
+                          <tr key={s}>
+                            <td>{coinBase(s)}</td>
+                            <td className="num">{f.total_trades}</td>
+                            <td className="num">{f.avg_per_month == null ? <Dash /> : money(f.avg_per_month, { sign: false, d: 1 })}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+            </div>
+          </div>
+
+          <p className="fx-caption mt-4 leading-relaxed">
+            Tính từ hoạt động đầu tiên của hệ thống
+            {excluded > 0 && <> ({excluded} tháng trước đó không tính vì hệ thống chưa chạy)</>}.
+            Ít lệnh là bình thường khi thị trường không thỏa điều kiện chiến lược; ngưỡng chất lượng tín hiệu không bao giờ bị hạ để tăng số lệnh.
+          </p>
+        </>
       )}
-    </div>
+    </Card>
   );
 }

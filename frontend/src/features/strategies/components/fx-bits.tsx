@@ -44,11 +44,11 @@ export function Criterion({ state, label, reason, value, required }: {
   return (
     <div className="fx-criterion" role="listitem">
       {state === "open" ? (
-        <span className="fx-check c-warn" style={{ background: "rgba(251,191,36,0.12)" }} aria-label={aria} title={aria}>
+        <span role="img" className="fx-check c-warn" style={{ background: "rgba(251,191,36,0.12)" }} aria-label={aria} title={aria}>
           <Minus size={13} strokeWidth={2.25} />
         </span>
       ) : (
-        <span className={`fx-check ${state}`} aria-label={aria} title={aria}>
+        <span role="img" className={`fx-check ${state}`} aria-label={aria} title={aria}>
           {state === "pass" ? <Check size={13} strokeWidth={2.25} /> : <X size={13} strokeWidth={2.25} />}
         </span>
       )}

@@ -77,5 +77,5 @@ export function CandlestickChart({ candles, height = 420 }: CandlestickChartProp
     return () => chart.remove();
   }, [candles, height]);
 
-  return <div ref={containerRef} className="w-full" style={{ height }} role="img" aria-label="Biểu đồ nến giá và khối lượng" />;
+  return <div ref={containerRef} className="w-full" style={{ height }} role="figure" aria-label="Biểu đồ nến giá và khối lượng" />;
 }

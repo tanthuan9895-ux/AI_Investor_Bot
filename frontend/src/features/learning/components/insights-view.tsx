@@ -54,7 +54,7 @@ function EdgeStudyCard() {
           <div className="mt-4"><Empty title="Chưa có nghiên cứu lợi thế" text="Nghiên cứu so sánh lợi nhuận sau tín hiệu với vào lệnh ngẫu nhiên cùng hướng, trên giai đoạn phát triển." /></div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="fx-table">
                 <thead>
                   <tr>

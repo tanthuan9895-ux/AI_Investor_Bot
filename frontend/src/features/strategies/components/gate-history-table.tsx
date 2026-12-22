@@ -27,7 +27,7 @@ export function GateHistoryTable({ reports, selectedId, onSelect, isLoading, isE
       {isLoading ? <div className="mt-4 space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-[44px] w-full rounded-[12px]" />)}</div> :
         isError ? <Failed what="lịch sử báo cáo" retry={retry} /> :
         reports.length === 0 ? <div className="mt-4"><Empty title="Chưa có báo cáo nào" text="Chạy đánh giá để tạo báo cáo đầu tiên." /></div> : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="fx-table">
               <thead>
                 <tr>

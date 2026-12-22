@@ -44,7 +44,7 @@ export function Empty({ title, text, children }: { title: string; text?: string;
 
 export function Rows({ n = 4, h = 44 }: { n?: number; h?: number }) {
   return (
-    <div className="mt-4 space-y-3" aria-busy="true" aria-label="Đang tải">
+    <div className="mt-4 space-y-3" role="status" aria-busy="true" aria-label="Đang tải">
       {Array.from({ length: n }, (_, i) => <Skeleton key={i} className="w-full rounded-[12px]" style={{ height: h }} />)}
     </div>
   );
@@ -101,7 +101,7 @@ export function Criteria({ items }: { items: { label: string; pass: boolean; val
     <div className="fx-criteria" role="list" aria-label="Điều kiện đánh giá">
       {items.map((c, i) => (
         <div key={`${c.label}-${i}`} className="fx-criterion" role="listitem">
-          <span className={`fx-check ${c.pass ? "pass" : "fail"}`} aria-label={c.pass ? "Đạt" : "Không đạt"}>
+          <span role="img" className={`fx-check ${c.pass ? "pass" : "fail"}`} aria-label={c.pass ? "Đạt" : "Không đạt"}>
             {c.pass ? <Check size={13} strokeWidth={2.25} /> : <X size={13} strokeWidth={2.25} />}
           </span>
           <span className={c.pass ? "fx-muted-2" : undefined}>{c.label}</span>

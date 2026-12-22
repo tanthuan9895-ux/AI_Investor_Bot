@@ -1,23 +1,12 @@
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
+import { ArrowRight } from "lucide-react";
 
 export default function NotFound() {
   return (
-    <div className="flex flex-col items-center justify-center gap-6 py-20">
-      <Card className="max-w-md text-center">
-        <CardContent className="flex flex-col items-center gap-4 py-8">
-          <h1 className="text-4xl font-bold text-[var(--text-primary)]">404</h1>
-          <p className="text-sm text-muted-foreground">
-            Page not found
-          </p>
-          <Link
-            href="/"
-            className="text-sm font-medium text-[var(--accent)] hover:underline"
-          >
-            Back to Overview
-          </Link>
-        </CardContent>
-      </Card>
-    </div>
+    <section className="fx-card mx-auto mt-10 flex max-w-md flex-col items-center gap-3 text-center" aria-label="Không tìm thấy trang">
+      <h1 className="fx-title" style={{ fontSize: 52 }}>404</h1>
+      <p className="text-[14px] fx-muted-2">Không tìm thấy trang này. Có thể địa chỉ đã đổi hoặc gõ sai.</p>
+      <Link href="/" className="fx-select mt-2">Về trang Tổng quan <ArrowRight size={12} strokeWidth={1.75} /></Link>
+    </section>
   );
 }

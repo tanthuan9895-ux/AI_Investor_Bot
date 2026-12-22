@@ -149,9 +149,9 @@
     --sidebar-ring: var(--ds-brand);
   }
 
-  /* 14px root kept until every page is rebuilt (stage 6); new components size text in px */
+  /* 16px root (browser default) so user font settings and rem spacing scale as expected */
   html {
-    font-size: 14px;
+    font-size: 16px;
     -webkit-text-size-adjust: 100%;
   }
 

@@ -270,7 +270,7 @@ function InsightsCard() {
       </CardHead>
       {q.isLoading ? <Rows /> : q.isError ? <Failed what="nhận định" retry={() => q.refetch()} /> :
         rows.length === 0 ? <div className="mt-4"><Empty title="Chưa có nhận định nào" text="Nhận định xuất hiện sau mỗi lần học hằng ngày, hằng tuần và hằng tháng." /></div> : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="fx-table">
               <thead><tr><th>Câu hỏi</th><th>Độ tin cậy</th><th className="num fx-hide-sm">Mẫu</th><th className="fx-hide-sm">Cập nhật</th></tr></thead>
               <tbody>

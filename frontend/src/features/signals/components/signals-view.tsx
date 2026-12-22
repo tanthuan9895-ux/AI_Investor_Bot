@@ -160,7 +160,7 @@ function HistoryTab() {
       ) : rows.length === 0 ? (
         <div className="py-12 text-center text-[13px] fx-muted">Không có tín hiệu nào khớp bộ lọc</div>
       ) : (
-        <div className="mt-2 overflow-x-auto">
+        <div className="mt-2 overflow-x-auto" tabIndex={0}>
           <table className="fx-table">
             <thead>
               <tr>

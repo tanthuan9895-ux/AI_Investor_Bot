@@ -114,7 +114,7 @@ export function HealthView() {
         <Card label="Dữ liệu theo coin">
           <CardHead title="Dữ liệu theo coin"><MoreLink href="/system/data-sources">Nguồn dữ liệu</MoreLink></CardHead>
           {fr.isLoading ? <Rows n={4} /> : fr.isError ? <Failed what="độ mới dữ liệu" retry={() => fr.refetch()} /> : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="fx-table">
                 <thead><tr><th>Coin</th>{TFS.map((t) => <th key={t}>Nến {TF_LABEL[t]}</th>)}</tr></thead>
                 <tbody>

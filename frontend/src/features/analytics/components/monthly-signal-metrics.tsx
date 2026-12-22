@@ -1,84 +1,42 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import {
-  Zap,
-  CheckCircle,
-  XCircle,
-  Eye,
-  Clock,
-  ArrowRightLeft,
-} from "lucide-react";
+import { Info } from "lucide-react";
+import { ICON_STROKE } from "@/config/icons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber, formatPercent } from "@/lib/formatters";
+import { Card, CardHead, Failed } from "@/features/learning/components/ui";
 import type { MonthlySummary } from "@/types";
 
-interface MonthlySignalMetricsProps {
-  data: MonthlySummary | undefined;
-  loading: boolean;
-}
-
-function MetricCell({
-  label,
-  value,
-  icon: Icon,
-  loading,
-  color,
-  sub,
-}: {
-  label: string;
-  value: string;
-  icon: React.ComponentType<{ className?: string }>;
-  loading: boolean;
-  color?: string;
-  sub?: string;
+/** Signal counts of the month. Signals are not trades: only executed signals become trades. */
+export function MonthlySignalMetrics({ data, loading, error, retry }: {
+  data: MonthlySummary | undefined; loading: boolean; error: boolean; retry: () => void;
 }) {
-  if (loading) return <Skeleton className="h-14 rounded-lg" />;
+  const items: { label: string; hint: string; value: number | undefined }[] = [
+    { label: "Đã tạo", hint: "Tín hiệu chiến lược tạo ra trong tháng", value: data?.signals_generated },
+    { label: "Được duyệt", hint: "Tín hiệu qua kiểm tra rủi ro và được duyệt vào lệnh", value: data?.signals_approved },
+    { label: "Bị từ chối", hint: "Tín hiệu bị kiểm tra rủi ro hoặc quy tắc chiến lược loại", value: data?.signals_rejected },
+    { label: "Theo dõi", hint: "Tín hiệu chưa đủ điều kiện, chỉ đưa vào danh sách theo dõi", value: data?.signals_watchlist },
+    { label: "Hết hạn", hint: "Tín hiệu hết hiệu lực trước khi được xử lý", value: data?.signals_expired },
+  ];
   return (
-    <div className="glass-kpi !p-3">
-      <div className="flex items-center gap-1.5">
-        <Icon className="size-3 text-[var(--text-tertiary)]" />
-        <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-tertiary)]">{label}</span>
-      </div>
-      <p className={cn("font-mono text-[15px] font-semibold tabular-nums mt-1", color ?? "text-[var(--text-primary)]")}>{value}</p>
-      {sub && <span className="text-[10px] text-[var(--text-muted)]">{sub}</span>}
-    </div>
+    <Card label="Tín hiệu trong tháng">
+      <CardHead title="Tín hiệu trong tháng">
+        <span className="fx-caption">Tín hiệu không phải lệnh: chỉ tín hiệu được thực thi mới thành lệnh</span>
+      </CardHead>
+      {error ? <Failed what="số liệu tín hiệu" retry={retry} /> : (
+        <div className="fx-strip mt-4">
+          {items.map((it) => (
+            <div key={it.label}>
+              <div className="fx-metric-label">{it.label}<Hint text={it.hint} /></div>
+              {loading ? <Skeleton className="mt-3 h-[30px] w-[60px]" /> :
+                <div className="fx-metric-value num">{it.value ?? <span className="fx-muted">—</span>}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
   );
 }
 
-export function MonthlySignalMetrics({ data, loading }: MonthlySignalMetricsProps) {
-  const conversionRate =
-    data && data.signals_generated > 0
-      ? (data.trades_opened / data.signals_generated) * 100
-      : null;
-
-  return (
-    <div className="glass-panel p-5 space-y-3">
-      <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Signal Activity</span>
-      <p className="text-[11px] text-[var(--text-muted)]">
-        Signals are not trades. Only executed signals count as trades.
-      </p>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <MetricCell label="Generated" value={loading ? "--" : formatNumber(data?.signals_generated)} icon={Zap} loading={loading} />
-        <MetricCell label="Approved" value={loading ? "--" : formatNumber(data?.signals_approved)} icon={CheckCircle} loading={loading} color="text-[var(--profit)]" />
-        <MetricCell label="Rejected" value={loading ? "--" : formatNumber(data?.signals_rejected)} icon={XCircle} loading={loading} color="text-[var(--loss)]" />
-        <MetricCell label="Watchlist" value={loading ? "--" : formatNumber(data?.signals_watchlist)} icon={Eye} loading={loading} color="text-[var(--caution)]" />
-        <MetricCell label="Expired" value={loading ? "--" : formatNumber(data?.signals_expired)} icon={Clock} loading={loading} />
-        <MetricCell
-          label="Conversion"
-          value={loading ? "--" : conversionRate !== null ? formatPercent(conversionRate) : "--"}
-          icon={ArrowRightLeft}
-          loading={loading}
-          sub="Signal to execution"
-        />
-      </div>
-
-      {!loading && (
-        <p className="text-[10px] italic text-[var(--text-muted)]">
-          A low conversion rate is normal when the strategy is selective.
-        </p>
-      )}
-    </div>
-  );
+export function Hint({ text }: { text: string }) {
+  return <span title={text} className="fx-muted inline-flex"><Info size={13} strokeWidth={ICON_STROKE} /></span>;
 }

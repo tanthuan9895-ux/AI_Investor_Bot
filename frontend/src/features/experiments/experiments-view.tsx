@@ -127,7 +127,7 @@ function SelectedCard({ e, policy }: { e: Experiment; policy: Policy }) {
         <div className="fx-criteria" role="list" aria-label="Điều kiện đánh giá">
           {crit.map((c) => (
             <div key={c.criterion} className="fx-criterion" role="listitem">
-              <span className={`fx-check ${c.pass ? "pass" : "fail"}`} aria-label={c.pass ? "Đạt" : "Không đạt"}>
+              <span role="img" className={`fx-check ${c.pass ? "pass" : "fail"}`} aria-label={c.pass ? "Đạt" : "Không đạt"}>
                 {c.pass ? <Check size={13} strokeWidth={2.25} /> : <X size={13} strokeWidth={2.25} />}
               </span>
               <span className={c.pass ? "fx-muted-2" : undefined} title={c.criterion}>{criterionLabel(c.criterion!)}</span>
@@ -261,7 +261,7 @@ function ListCard({ list, policy, selected, onSelect }: {
           ))}
         </div>
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0}>
         <table className="fx-table">
           <thead>
             <tr>

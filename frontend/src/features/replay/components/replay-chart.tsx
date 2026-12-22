@@ -80,7 +80,7 @@ function ChartSection({ candles, tradePlan, actualEntry, height, background, lab
     return () => chart.remove();
   }, [candles, tradePlan, actualEntry, height, background]);
 
-  return <div ref={ref} style={{ width: "100%", height }} role="img" aria-label={label} />;
+  return <div ref={ref} style={{ width: "100%", height }} role="figure" aria-label={label} />;
 }
 
 interface ReplayChartProps {

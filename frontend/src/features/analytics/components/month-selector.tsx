@@ -1,24 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
-import { ChevronLeft, ChevronRight, Calendar } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ICON_STROKE } from "@/config/icons";
+import { coinBase } from "@/lib/trading-labels";
 import { useAvailableMonths } from "../hooks/use-analytics";
+import { SelectPill } from "./select-pill";
 import type { TimeframeFilter } from "@/types";
 
-const MONTH_NAMES = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-const SYMBOL_OPTIONS = ["All", "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"];
+const S = ICON_STROKE;
+const COINS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"];
+const TIMEFRAME_OPTIONS: TimeframeFilter[] = ["1h", "4h", "1d"];
+const ALL = "all";
 
 interface MonthSelectorProps {
   year: number;
@@ -32,7 +25,7 @@ interface MonthSelectorProps {
   onTimeframeChange?: (timeframe: TimeframeFilter | undefined) => void;
 }
 
-const TIMEFRAME_OPTIONS: TimeframeFilter[] = ["1h", "4h", "1d"];
+export const monthLabel = (year: number, month: number) => `Tháng ${month}/${year}`;
 
 /** Current UTC month — the latest selectable month (future months have no data). */
 export function currentUtcMonth(now: Date = new Date()): { year: number; month: number } {
@@ -55,160 +48,67 @@ export function buildMonthOptions(
   }
   return Array.from(seen.values())
     .sort((a, b) => key(b) - key(a))
-    .map((m) => ({ ...m, label: `${MONTH_NAMES[m.month - 1]} ${m.year}` }));
+    .map((m) => ({ ...m, label: monthLabel(m.year, m.month) }));
 }
 
+/** Month navigation plus coin, strategy version and signal timeframe filters (v2 pills). */
 export function MonthSelector({
-  year,
-  month,
-  symbol,
-  strategyVersion,
-  timeframe,
-  onMonthChange,
-  onSymbolChange,
-  onStrategyVersionChange,
-  onTimeframeChange,
+  year, month, symbol, strategyVersion, timeframe,
+  onMonthChange, onSymbolChange, onStrategyVersionChange, onTimeframeChange,
 }: MonthSelectorProps) {
   const { data: availableData } = useAvailableMonths();
-
-  const monthOptions = useMemo(
-    () => buildMonthOptions(availableData?.months),
-    [availableData],
-  );
+  const monthOptions = useMemo(() => buildMonthOptions(availableData?.months), [availableData]);
   const versions = availableData?.strategy_versions ?? [];
+  const timeframes = availableData?.timeframes?.length ? availableData.timeframes : TIMEFRAME_OPTIONS;
 
   const currentIndex = monthOptions.findIndex((m) => m.year === year && m.month === month);
-  const hasPrev = currentIndex < monthOptions.length - 1;
+  const hasPrev = currentIndex >= 0 && currentIndex < monthOptions.length - 1;
   const hasNext = currentIndex > 0;
-
-  function goPrev() {
-    if (!hasPrev) return;
-    const prev = monthOptions[currentIndex + 1];
-    onMonthChange(prev.year, prev.month);
-  }
-
-  function goNext() {
-    if (!hasNext) return;
-    const next = monthOptions[currentIndex - 1];
-    onMonthChange(next.year, next.month);
-  }
-
-  const displayLabel = `${MONTH_NAMES[month - 1]} ${year}`;
+  const go = (i: number) => onMonthChange(monthOptions[i].year, monthOptions[i].month);
 
   return (
-    <div className="inline-flex flex-wrap items-center gap-2">
-      {/* Month navigation */}
-      <div className="glass-panel inline-flex items-center gap-0.5 h-10 px-1">
-        <Button
-          variant="outline"
-          size="icon-sm"
-          className="h-8 w-8 border-0 bg-transparent hover:bg-[var(--glass-highlight)]"
-          onClick={goPrev}
-          disabled={!hasPrev}
-          aria-label="Previous month"
-        >
-          <ChevronLeft className="size-3.5" />
-        </Button>
-
-        <Select
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="fx-seg sm items-center" aria-label="Chọn tháng">
+        <button type="button" aria-label="Tháng trước" disabled={!hasPrev} className="disabled:opacity-30"
+          onClick={() => hasPrev && go(currentIndex + 1)}>
+          <ChevronLeft size={14} strokeWidth={S} />
+        </button>
+        <select
+          aria-label="Tháng"
           value={`${year}-${month}`}
-          onValueChange={(val) => {
-            if (!val) return;
-            const [y, m] = val.split("-").map(Number);
+          onChange={(e) => {
+            const [y, m] = e.target.value.split("-").map(Number);
             onMonthChange(y, m);
           }}
+          className="h-7 cursor-pointer appearance-none bg-transparent px-2 text-center text-[12px] outline-none num"
         >
-          <SelectTrigger className="h-8 min-w-[160px] bg-transparent border-0 text-[13px]">
-            <Calendar className="size-3 text-[var(--text-tertiary)]" />
-            <SelectValue>{displayLabel}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {monthOptions.map((opt) => (
-              <SelectItem key={`${opt.year}-${opt.month}`} value={`${opt.year}-${opt.month}`}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Button
-          variant="outline"
-          size="icon-sm"
-          className="h-8 w-8 border-0 bg-transparent hover:bg-[var(--glass-highlight)]"
-          onClick={goNext}
-          disabled={!hasNext}
-          aria-label="Next month"
-        >
-          <ChevronRight className="size-3.5" />
-        </Button>
+          {currentIndex < 0 && <option value={`${year}-${month}`}>{monthLabel(year, month)}</option>}
+          {monthOptions.map((o) => (
+            <option key={`${o.year}-${o.month}`} value={`${o.year}-${o.month}`} style={{ background: "#1c2236", color: "#f3f4f8" }}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <button type="button" aria-label="Tháng sau" disabled={!hasNext} className="disabled:opacity-30"
+          onClick={() => hasNext && go(currentIndex - 1)}>
+          <ChevronRight size={14} strokeWidth={S} />
+        </button>
       </div>
 
-      {/* Symbol filter */}
       {onSymbolChange && (
-        <Select
-          value={symbol ?? "All"}
-          onValueChange={(val) => {
-            if (!val) return;
-            onSymbolChange(val === "All" ? undefined : val);
-          }}
-        >
-          <SelectTrigger className="h-8 min-w-[110px] bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]">
-            <SelectValue>{symbol ?? "All Coins"}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {SYMBOL_OPTIONS.map((s) => (
-              <SelectItem key={s} value={s}>
-                {s === "All" ? "All Coins" : s}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SelectPill label="Chọn coin" value={symbol ?? ALL} onChange={(v) => onSymbolChange(v === ALL ? undefined : v)}
+          options={[{ value: ALL, label: "Tất cả coin" }, ...COINS.map((c) => ({ value: c, label: coinBase(c) }))]} />
       )}
-
-      {/* Strategy version filter */}
       {onStrategyVersionChange && (
-        <Select
-          value={strategyVersion !== undefined ? String(strategyVersion) : "All"}
-          onValueChange={(val) => {
-            if (!val) return;
-            onStrategyVersionChange(val === "All" ? undefined : Number(val));
-          }}
-        >
-          <SelectTrigger className="h-8 min-w-[110px] bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]">
-            <SelectValue>{strategyVersion !== undefined ? `v${strategyVersion}` : "All versions"}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All versions</SelectItem>
-            {versions.map((v) => (
-              <SelectItem key={v} value={String(v)}>
-                v{v}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SelectPill label="Chọn phiên bản chiến lược"
+          value={strategyVersion !== undefined ? String(strategyVersion) : ALL}
+          onChange={(v) => onStrategyVersionChange(v === ALL ? undefined : Number(v))}
+          options={[{ value: ALL, label: "Mọi phiên bản" }, ...versions.map((v) => ({ value: String(v), label: `Phiên bản v${v}` }))]} />
       )}
-
-      {/* Signal timeframe filter */}
       {onTimeframeChange && (
-        <Select
-          value={timeframe ?? "All"}
-          onValueChange={(val) => {
-            if (!val) return;
-            onTimeframeChange(val === "All" ? undefined : (val as TimeframeFilter));
-          }}
-        >
-          <SelectTrigger className="h-8 min-w-[110px] bg-[var(--bg-elevated)] border-[var(--border-subtle)] rounded-lg text-[13px]">
-            <SelectValue>{timeframe ?? "All timeframes"}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All timeframes</SelectItem>
-            {TIMEFRAME_OPTIONS.map((tf) => (
-              <SelectItem key={tf} value={tf}>
-                {tf}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SelectPill label="Chọn khung thời gian tín hiệu" value={timeframe ?? ALL}
+          onChange={(v) => onTimeframeChange(v === ALL ? undefined : (v as TimeframeFilter))}
+          options={[{ value: ALL, label: "Mọi khung giờ" }, ...timeframes.map((t) => ({ value: t, label: `Khung ${t}` }))]} />
       )}
     </div>
   );

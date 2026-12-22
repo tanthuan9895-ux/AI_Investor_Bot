@@ -64,7 +64,7 @@ export function OpenPositionsTable() {
             text="Khi chiến lược vào một lệnh giả lập (sau khi tín hiệu được duyệt), vị thế sẽ hiện ở đây cùng giá vào, dừng lỗ và chốt lời." />
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className="fx-table">
             <thead>
               <tr>

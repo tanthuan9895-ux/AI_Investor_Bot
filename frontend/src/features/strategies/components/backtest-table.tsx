@@ -127,7 +127,7 @@ export function BacktestTable({ strategyVersion, limit = 20 }: BacktestTableProp
           <div className="mt-4"><Empty title="Chưa có backtest nào" text="Chạy backtest ở trên để xem kết quả mô phỏng trên dữ liệu quá khứ tại đây." /></div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="fx-table">
                 <thead>
                   <tr>
