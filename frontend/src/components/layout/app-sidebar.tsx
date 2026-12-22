@@ -41,6 +41,7 @@ import {
   Settings,
   ChevronDown,
   CalendarDays,
+  TrendingUp,
   type LucideIcon,
 } from "lucide-react";
 
@@ -72,59 +73,49 @@ function isExpandable(
 
 const navigation: NavGroup[] = [
   {
-    groupLabel: "GENERAL",
+    groupLabel: "Tổng quan",
+    items: [{ label: "Tổng quan", icon: LayoutDashboard, href: "/" }],
+  },
+  {
+    groupLabel: "Hiệu suất",
     items: [
-      { label: "Dashboard", icon: LayoutDashboard, href: "/" },
-      { label: "Monthly Analytics", icon: CalendarDays, href: "/analytics" },
-      { label: "Market Intelligence", icon: BarChart3, href: "/market" },
+      { label: "Lời / lỗ theo kỳ", icon: BarChart3, href: "/performance" },
+      { label: "Phân tích tháng", icon: CalendarDays, href: "/analytics" },
     ],
   },
   {
-    groupLabel: "TRADING",
+    groupLabel: "AI Brain",
+    items: [
+      { label: "Learning", icon: Brain, href: "/learning" },
+      { label: "Reports", icon: FileText, href: "/learning/reports" },
+      { label: "Patterns", icon: Search, href: "/learning/patterns" },
+      { label: "Insights", icon: Lightbulb, href: "/learning/insights" },
+      { label: "Proposals", icon: FlaskConical, href: "/learning/proposals" },
+    ],
+  },
+  {
+    groupLabel: "Strategy Lab",
+    items: [
+      { label: "Lab", icon: FlaskConical, href: "/strategy-lab" },
+      { label: "Versions", icon: GitBranch, href: "/strategy-lab/versions" },
+      { label: "Experiments", icon: TestTube2, href: "/strategy-lab/experiments" },
+      { label: "Backtests", icon: History, href: "/strategy-lab/backtests" },
+      { label: "Quality Gate", icon: Shield, href: "/strategy-lab/quality-gate" },
+    ],
+  },
+  {
+    groupLabel: "Giao dịch",
     items: [
       { label: "Signals", icon: Zap, href: "/signals" },
       { label: "Approvals", icon: CheckCircle, href: "/approvals" },
       { label: "Portfolio", icon: Wallet, href: "/portfolio" },
       { label: "Trades", icon: ArrowLeftRight, href: "/trades" },
-    ],
-  },
-  {
-    groupLabel: "AI ENGINE",
-    items: [
-      { label: "Learning", icon: Brain, href: "/learning", badge: "AI" },
-      { label: "Reports", icon: FileText, href: "/learning/reports" },
-      { label: "Patterns", icon: Search, href: "/learning/patterns", badge: "AI" },
-      { label: "Insights", icon: Lightbulb, href: "/learning/insights", badge: "AI" },
-      { label: "Proposals", icon: FlaskConical, href: "/learning/proposals" },
-    ],
-  },
-  {
-    groupLabel: "STRATEGY",
-    items: [
-      { label: "Lab", icon: FlaskConical, href: "/strategy-lab" },
-      { label: "Versions", icon: GitBranch, href: "/strategy-lab/versions" },
-      {
-        label: "Experiments",
-        icon: TestTube2,
-        href: "/strategy-lab/experiments",
-        badge: "BETA",
-      },
-      { label: "Backtests", icon: History, href: "/strategy-lab/backtests" },
-      {
-        label: "Quality Gate",
-        icon: Shield,
-        href: "/strategy-lab/quality-gate",
-      },
-    ],
-  },
-  {
-    groupLabel: "TOOLS",
-    items: [
+      { label: "Market", icon: TrendingUp, href: "/market" },
       { label: "Decision Replay", icon: Play, href: "/replay" },
     ],
   },
   {
-    groupLabel: "SUPPORT",
+    groupLabel: "Hệ thống",
     items: [
       { label: "Health", icon: Activity, href: "/system/health" },
       { label: "Data Sources", icon: Database, href: "/system/data-sources" },
@@ -293,7 +284,7 @@ function SidebarNav({ collapsed }: { collapsed: boolean }) {
                       onClick={() => toggleGroupCollapse(group.groupLabel)}
                       className="flex w-full items-center justify-between px-3 mb-1 mt-4 first:mt-2"
                     >
-                      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
+                      <span className="text-[12px] font-medium text-[var(--text-muted)]">
                         {group.groupLabel}
                       </span>
                       <ChevronDown

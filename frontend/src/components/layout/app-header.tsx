@@ -1,11 +1,10 @@
 "use client";
 
-import { PanelLeft, Bell, Settings, Search, User } from "lucide-react";
+import { PanelLeft } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
-import {
-  useDashboardFreshness,
-  useDashboardHealth,
-} from "@/features/dashboard/hooks/use-dashboard";
+import { useDashboardHealth } from "@/features/dashboard/hooks/use-dashboard";
+import { useSystemStatus } from "@/features/overview/executive-overview";
+import { hhmm } from "@/features/overview/model";
 
 type PillTone = "ok" | "bad" | "unknown";
 
@@ -27,7 +26,8 @@ function StatusPill({ tone, label }: { tone: PillTone; label: string }) {
 /* ── Route -> title map (for future breadcrumb / page-title display) ── */
 
 const pathnameToTitle: Record<string, string> = {
-  "/": "Dashboard",
+  "/": "Tổng quan",
+  "/performance": "Hiệu suất",
   "/market": "Market Intelligence",
   "/signals": "Signals",
   "/approvals": "Approvals",
@@ -54,7 +54,8 @@ const pathnameToTitle: Record<string, string> = {
 
 const pathnameToGroup: Record<string, string> = {
   "/": "Overview",
-  "/analytics": "Overview",
+  "/analytics": "Performance",
+  "/performance": "Performance",
   "/market": "Markets",
   "/signals": "Trading",
   "/approvals": "Trading",
@@ -93,108 +94,64 @@ export function getPageGroup(pathname: string): string | null {
 export function AppHeader() {
   const { toggleSidebar, toggleSidebarCollapsed } = useUiStore();
   const health = useDashboardHealth();
-  const freshness = useDashboardFreshness();
+  const status = useSystemStatus();
+  const st = status.data;
+
+  const dataTone: PillTone = st ? (st.data.all_fresh ? "ok" : "bad") : status.isError ? "bad" : "unknown";
+  const dataLabel = st
+    ? st.data.all_fresh
+      ? "Dữ liệu mới"
+      : `Dữ liệu cũ: ${st.data.stale.length} chuỗi`
+    : status.isError
+      ? "Không rõ trạng thái dữ liệu"
+      : "Đang kiểm tra dữ liệu…";
+  const sysTone: PillTone = health.data ? (health.data.status === "ok" ? "ok" : "bad") : health.isError ? "bad" : "unknown";
+  const sysLabel = health.data
+    ? health.data.status === "ok"
+      ? "Hệ thống ổn định"
+      : "Hệ thống có lỗi"
+    : health.isError
+      ? "Không kết nối được API"
+      : "Đang kiểm tra…";
 
   return (
-    <header className="glass-panel-strong flex h-[56px] shrink-0 items-center gap-3 border-b border-[var(--glass-border)] px-4 !rounded-none">
-      {/* Mobile hamburger */}
+    <header className="flex h-[56px] shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-deepest)] px-4">
       <button
         type="button"
         className="flex size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)] lg:hidden"
         onClick={toggleSidebar}
-        aria-label="Toggle sidebar"
+        aria-label="Mở menu"
       >
         <PanelLeft className="size-[18px]" />
       </button>
-
-      {/* Desktop collapse toggle */}
       <button
         type="button"
         className="hidden size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)] lg:flex"
         onClick={toggleSidebarCollapsed}
-        aria-label="Collapse sidebar"
+        aria-label="Thu gọn menu"
       >
         <PanelLeft className="size-[18px]" />
       </button>
 
-      {/* Search input */}
-      <div className="hidden md:flex items-center gap-2 rounded-lg border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1.5 text-[13px] text-[var(--text-muted)] transition-colors focus-within:border-[var(--glass-border-hover)]">
-        <Search className="size-4 shrink-0" />
-        <input
-          type="text"
-          placeholder="Search..."
-          className="bg-transparent outline-none placeholder:text-[var(--text-muted)] text-[var(--text-secondary)] w-40 lg:w-56"
-        />
-      </div>
+      <span className="rounded-md bg-[var(--caution-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--caution)]"
+        title="Giao dịch giấy: tiền ảo, không có lệnh thật nào được gửi lên sàn">
+        PAPER
+      </span>
 
-      {/* Spacer */}
       <div className="flex-1" />
 
-      {/* Center-right status pills */}
-      <div className="hidden sm:flex items-center gap-3">
-        {/* Market data freshness (from /api/data/freshness) */}
-        <StatusPill
-          tone={freshness.data ? (freshness.data.all_fresh ? "ok" : "bad") : "unknown"}
-          label={
-            freshness.data
-              ? freshness.data.all_fresh
-                ? "Market data fresh"
-                : "Market data stale"
-              : freshness.isError
-                ? "Data status unavailable"
-                : "Checking data…"
-          }
-        />
-
-        {/* API / database health (from /health) */}
-        <StatusPill
-          tone={health.data ? (health.data.status === "ok" ? "ok" : "bad") : health.isError ? "bad" : "unknown"}
-          label={
-            health.data
-              ? health.data.status === "ok"
-                ? "Healthy"
-                : `Degraded (${health.data.database})`
-              : health.isError
-                ? "API unreachable"
-                : "Checking API…"
-          }
-        />
-      </div>
-
-      {/* Right cluster */}
-      <div className="flex items-center gap-2">
-        {/* Vertical divider */}
-        <div className="hidden sm:block h-6 w-px bg-[var(--border-subtle)]" />
-
-        {/* Paper badge */}
-        <span className="text-[9px] uppercase tracking-wider font-bold text-[var(--caution)] bg-[var(--caution-muted)] px-2 py-0.5 rounded-md">
-          PAPER
+      <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+        <StatusPill tone={sysTone} label={sysLabel} />
+        <span className="hidden sm:inline-flex"><StatusPill tone={dataTone} label={dataLabel} /></span>
+        <span className="hidden md:inline text-[12px] text-[var(--text-muted)]"
+          title="Lần quét chiến lược thành công gần nhất (từ lần khởi động API gần nhất)">
+          Phân tích lúc {hhmm(st?.last_analysis)}
         </span>
-
-        {/* Notification bell */}
-        <button
-          type="button"
-          className="relative flex size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)]"
-          aria-label="Notifications"
-        >
-          <Bell className="size-[18px]" />
-        </button>
-
-        {/* Settings */}
-        <button
-          type="button"
-          className="flex size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)]"
-          aria-label="Settings"
-        >
-          <Settings className="size-[18px]" />
-        </button>
-
-        {/* User avatar */}
-        <div className="hidden sm:flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[var(--accent-violet)] to-[var(--accent-blue)] p-[2px]">
-          <div className="flex size-full items-center justify-center rounded-full bg-[var(--bg-deepest)]">
-            <User className="size-3.5 text-[var(--text-secondary)]" />
-          </div>
-        </div>
+        {st?.strategy && (
+          <span className="hidden lg:inline text-[12px] text-[var(--text-secondary)]" title={st.strategy.name}>
+            Chiến lược v{st.strategy.version}
+          </span>
+        )}
       </div>
     </header>
   );
