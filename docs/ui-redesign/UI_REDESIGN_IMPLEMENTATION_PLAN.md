@@ -42,7 +42,9 @@ Until a gap is approved, the page shows "Chưa có dữ liệu từ hệ thống
 |---|---|---|
 | 0 ✅ | Audit, 10 docs, `/design-system` preview, `geist` 1.10 | Owner approval |
 | 1 ✅ | Tokens into `globals.css` + Tailwind; Geist; `lang="vi"`; remove glass/glow/ambient and the Tailwind-v4 imports; new AppShell, sidebar (4 sections), header; shared components (Button, Input, Select, Tabs, Segmented, Badge, StatusDot, Metric, HeroMetric, Table, Tooltip, Dialog, Menu, Toast, Skeleton, Empty/Error/Stale states); remove dead code and unused packages; favicon | All pages still work (old content inside the new shell); screenshots; tests |
-| 2 | Dashboard: hero + 5 KPIs, P&L charts (cumulative + per-period, day/week/month), coin table, AI summary, activity (`/api/system/events`) | 10-second check on screenshots; data matches API |
+| 0 v2 ⏳ | Reference-image analysis; 2-page prototype (Tổng quan, Thí nghiệm) at `/design-system/prototype/*` with labelled sample data; desktop + mobile screenshots | **Owner approval of the v2 direction** |
+| 1 v2 | Re-skin the Stage 1 shell with the v2 tokens: frame, icon rail + section sub-nav, header pills, mobile bottom bar; update shared components | All routes still work; screenshots |
+| 2 | Dashboard (v2 layout: balance + AI card / PnL chart, metric strip, activity, market): hero + 5 KPIs, P&L charts (cumulative + per-period, day/week/month), coin table, AI summary, activity (`/api/system/events`) | 10-second check on screenshots; data matches API |
 | 3 | Trading: signals (+ Chờ duyệt tab), open positions, history, market chart restyle | Write actions tested (approve, reject, close) |
 | 4 | AI Intelligence: 9 pages; learning landing = what is being researched / tested / learned / failed / promising / validated | Copy reviewed in Vietnamese |
 | 5 | System: health, data sources, scheduler, audit, settings | No hardcoded statuses left |

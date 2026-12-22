@@ -24,8 +24,8 @@ describe("navigation", () => {
     expect(NAV_SECTIONS.map((s) => s.label)).toEqual(["Tổng quan", "Giao dịch", "Trí tuệ AI", "Hệ thống"]);
   });
 
-  it("keeps every existing page reachable (except the internal design preview)", () => {
-    const routes = appRoutes().filter((r) => r !== "/design-system");
+  it("keeps every existing page reachable (except the internal design preview and prototypes)", () => {
+    const routes = appRoutes().filter((r) => r !== "/design-system" && !r.startsWith("/design-system/"));
     expect(routes.length).toBeGreaterThan(20);
     const lost = routes.filter((r) => activeItem(r) === null);
     expect(lost).toEqual([]);

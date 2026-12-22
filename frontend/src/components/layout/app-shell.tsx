@@ -7,7 +7,7 @@ import { AppHeader } from "@/components/layout/app-header";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   // the internal design-system preview renders full screen, without the app chrome
-  if (pathname === "/design-system") return <>{children}</>;
+  if (pathname === "/design-system" || pathname.startsWith("/design-system/")) return <>{children}</>;
 
   return (
     <div className="flex h-screen overflow-hidden bg-bg">

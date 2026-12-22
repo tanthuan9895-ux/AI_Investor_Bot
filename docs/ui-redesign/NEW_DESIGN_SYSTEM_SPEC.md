@@ -3,6 +3,16 @@
 Live reference: `/design-system` (sample data only). Source of truth for values:
 `frontend/src/features/design-system/tokens.css` (Stage 1 moves them to `globals.css` + `tailwind.config.ts`).
 
+> **Stage 0 v2 (2026-12-22): visual direction revised.** The owner chose a reference dashboard as the primary visual benchmark after reviewing Stage 1. The principles, data rules, type family (Geist), icon set and chart libraries below still apply. The **surfaces, navigation, title scale and chart treatment** are superseded by the v2 language in [REFERENCE_IMAGE_DESIGN_ANALYSIS.md](REFERENCE_IMAGE_DESIGN_ANALYSIS.md):
+> - a navy-black app frame inside a blue-violet backdrop;
+> - a white-active icon rail;
+> - 52 px light titles;
+> - radius-24 navy cards;
+> - a single gradient AI card;
+> - a white primary chart line on a dotted grid.
+>
+> The prototype lives at `/design-system/prototype/dashboard` and `/design-system/prototype/experiments` (tokens in `frontend/src/features/prototype/fx.css`). Once it is approved, these tokens replace the Stage 1 values in `globals.css` and `tailwind.config.ts`.
+
 ## Principles
 1. **Hierarchy over decoration.** Net P&L is the loudest element on a page. Everything else steps down.
 2. **Not everything is a card.** Use whitespace, type and 1px dividers. A surface (card) only groups a chart or a table that needs a boundary.
