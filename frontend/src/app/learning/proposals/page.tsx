@@ -40,8 +40,8 @@ export default function ProposalsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Strategy Proposals"
-        subtitle="AI-generated experiment recommendations"
+        title="Đề xuất chiến lược"
+        subtitle="Thí nghiệm do AI đề xuất"
       />
 
       {/* Safety banner */}

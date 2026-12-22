@@ -9,8 +9,8 @@ export default function DataSourcesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Data Sources"
-        subtitle="Binance market data status"
+        title="Nguồn dữ liệu"
+        subtitle="Trạng thái dữ liệu thị trường công khai từ Binance"
       />
       <DataFreshnessTable />
       <DataStatsTable />

@@ -12,8 +12,8 @@ export default function PortfolioPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Paper Portfolio"
-        subtitle="Simulated Trading Account"
+        title="Vị thế đang mở"
+        subtitle="Tài khoản giả lập (tiền ảo)"
       />
 
       <PortfolioSummary />

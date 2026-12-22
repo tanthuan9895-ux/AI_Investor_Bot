@@ -48,8 +48,8 @@ export default function ReplayDetailPage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader
-          title="Decision Replay"
-          subtitle={`Signal ${signalUid}`}
+          title="Xem lại quyết định"
+          subtitle={`Tín hiệu ${signalUid}`}
         />
         <div className="glass-panel p-5">
           <ErrorState
@@ -66,7 +66,7 @@ export default function ReplayDetailPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Decision Replay"
+        title="Xem lại quyết định"
         subtitle={`${signal.symbol} ${signal.direction}`}
         actions={
           <div className="flex items-center gap-2">

@@ -1,22 +1,15 @@
-"use client";
-
 import { cn } from "@/lib/utils";
 
-interface PaperModeBadgeProps {
-  className?: string;
-  compact?: boolean;
-}
-
-export function PaperModeBadge({ className, compact }: PaperModeBadgeProps) {
+/** The one PAPER badge: always visible in the header. */
+export function PaperModeBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 bg-[var(--caution-muted)] text-[var(--caution)] uppercase tracking-wider font-semibold rounded-md",
-        compact ? "text-[9px] px-1.5 py-0.5" : "text-[10px] px-2 py-0.5",
+        "inline-flex h-[22px] flex-none items-center rounded-full bg-warn-soft px-2 text-[12px] font-semibold tracking-[0.04em] text-warn",
         className,
       )}
+      title="Giao dịch giả lập: tiền ảo, không có lệnh thật nào được gửi lên sàn"
     >
-      <span className="size-1.5 rounded-full bg-[var(--caution)] animate-pulse-soft" />
       PAPER
     </span>
   );

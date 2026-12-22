@@ -42,8 +42,8 @@ export default function AnalyticsPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Monthly Analytics"
-        subtitle="Closed paper trades by UTC calendar month, after simulated costs"
+        title="Phân tích theo tháng"
+        subtitle="Lệnh giả lập đã đóng theo tháng (UTC), đã trừ chi phí mô phỏng"
         actions={
           <MonthSelector
             year={year}

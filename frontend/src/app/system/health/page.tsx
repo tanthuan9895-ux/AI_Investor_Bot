@@ -10,8 +10,8 @@ export default function SystemHealthPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="System Health"
-        subtitle="Service status and monitoring"
+        title="Tình trạng hệ thống"
+        subtitle="Trạng thái các dịch vụ"
       />
       <ServiceHealthCards />
       <DataFreshnessTable />

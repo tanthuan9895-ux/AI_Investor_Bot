@@ -7,8 +7,8 @@ export default function LearningReportsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Learning Reports"
-        subtitle="Daily, weekly, and monthly analysis runs"
+        title="Báo cáo học máy"
+        subtitle="Các lần phân tích hằng ngày, hằng tuần, hằng tháng"
       />
       <LearningRunTable />
     </div>

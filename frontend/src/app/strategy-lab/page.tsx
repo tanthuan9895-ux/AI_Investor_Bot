@@ -23,8 +23,8 @@ export default function StrategyLabPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Strategy Lab"
-        subtitle="Strategy configuration, backtesting, and quality gate validation"
+        title="Khám phá chiến lược"
+        subtitle="Cấu hình chiến lược, backtest, cổng chất lượng và chạy thử tiền ảo"
       />
 
       <StrategyConfigCard />

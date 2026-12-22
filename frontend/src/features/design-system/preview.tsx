@@ -21,7 +21,7 @@ const AXIS = { fontSize: 12, fill: "#7e8696" } as const;
 const GRID = "rgba(161,167,179,0.08)";
 const axisMoney = (v: number) => money(v, { sign: false, d: 0 });
 
-export function DesignSystemPreview({ fontClass }: { fontClass: string }) {
+export function DesignSystemPreview({ fontClass = "" }: { fontClass?: string }) {
   const portal = useRef<HTMLDivElement>(null);
   return (
     <div className={`ds ${fontClass} fixed inset-0 z-50 overflow-y-auto`}>

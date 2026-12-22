@@ -1,287 +1,237 @@
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Premium Minimal Fintech — dark only.
+ * Spec: docs/ui-redesign/NEW_DESIGN_SYSTEM_SPEC.md
+ *
+ * 1. New tokens (use these, via Tailwind names: bg, surface, line, fg, gain, loss, warn, brand, ai).
+ * 2. Legacy names, kept so pages not yet rebuilt (stages 3-5) pick up the new look.
+ *    They point at the new palette; do not use them in new code.
+ */
 @layer base {
   :root {
-    /* ── Backgrounds (deep midnight navy with purple tint) ── */
-    --bg-deepest: #080B18;
-    --bg-base: #0C0E1F;
-    --bg-raised: #100F26;
-    --bg-elevated: #15142D;
-    --sidebar-bg: #0A0C1C;
+    color-scheme: dark;
 
-    /* ── Glass Surfaces ── */
-    --glass-bg: rgba(16, 15, 38, 0.60);
-    --glass-bg-strong: rgba(16, 15, 38, 0.80);
-    --glass-border: rgba(139, 92, 246, 0.12);
-    --glass-border-hover: rgba(139, 92, 246, 0.25);
-    --glass-highlight: rgba(255, 255, 255, 0.03);
-    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-    --glass-blur: 16px;
+    /* ── 1. design tokens ── */
+    --ds-bg: #0b0d12;
+    --ds-bg-2: #10141c;
+    --ds-bg-elevated: #171c26;
+    --ds-surface: #151a23;
+    --ds-surface-2: #1b2230;
+    --ds-surface-hover: #202938;
+    --ds-line: rgba(161, 167, 179, 0.1);
+    --ds-line-strong: rgba(161, 167, 179, 0.18);
+    --ds-fg: #f3f4f6;
+    --ds-fg-2: #a1a7b3;
+    --ds-fg-3: #7e8696; /* 4.8:1 on surface (brief's #737B8A was 4.1:1) */
+    --ds-brand: #668cff;
+    --ds-brand-hover: #7d9dff;
+    --ds-brand-soft: rgba(102, 140, 255, 0.14);
+    --ds-ai: #9b87f5; /* AI identity only, never a data series */
+    --ds-ai-soft: rgba(155, 135, 245, 0.14);
+    --ds-warn: #fbbf24;
+    --ds-warn-soft: rgba(251, 191, 36, 0.12);
+    --ds-gain: #34d399; /* text */
+    --ds-gain-soft: rgba(52, 211, 153, 0.12);
+    --ds-gain-fill: #0fa57a; /* chart fills (validated pair) */
+    --ds-loss: #f87171;
+    --ds-loss-soft: rgba(248, 113, 113, 0.12);
+    --ds-loss-fill: #f0605d;
+    --ds-grid: rgba(161, 167, 179, 0.08);
+    --ds-shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.45);
 
-    /* ── Borders ── */
-    --border-subtle: rgba(163, 169, 194, 0.08);
-    --border-default: rgba(163, 169, 194, 0.12);
-    --border-strong: rgba(163, 169, 194, 0.20);
-    --border-glow: rgba(128, 87, 245, 0.30);
+    /* ── 2. legacy names → new palette ── */
+    --bg-deepest: var(--ds-bg);
+    --bg-base: var(--ds-bg-2);
+    --bg-raised: var(--ds-surface);
+    --bg-elevated: var(--ds-bg-elevated);
+    --sidebar-bg: var(--ds-bg);
 
-    /* ── Text ── */
-    --text-primary: #F3F4FF;
-    --text-secondary: #A3A9C2;
-    --text-tertiary: #747D9A;
-    --text-muted: #4D5571;
+    --glass-bg: var(--ds-surface);
+    --glass-bg-strong: var(--ds-bg-elevated);
+    --glass-border: var(--ds-line);
+    --glass-border-hover: var(--ds-line-strong);
+    --glass-highlight: transparent;
+    --glass-shadow: none;
+    --glass-blur: 0px;
 
-    /* ── Brand / AI ── */
-    --accent-violet: #8057F5;
-    --accent-violet-bright: #A477FF;
-    --accent-violet-muted: rgba(128, 87, 245, 0.15);
-    --accent-violet-glow: rgba(128, 87, 245, 0.25);
-    --accent-blue: #4C8DFF;
-    --accent-blue-muted: rgba(76, 141, 255, 0.15);
-    --accent-cyan: #39D5D0;
-    --accent-cyan-muted: rgba(57, 213, 208, 0.15);
-    --accent-teal: #36CDB5;
+    --border-subtle: rgba(161, 167, 179, 0.08);
+    --border-default: var(--ds-line);
+    --border-strong: var(--ds-line-strong);
+    --border-glow: var(--ds-line-strong);
 
-    /* ── Financial ── */
-    --profit: #35D49A;
-    --profit-muted: rgba(53, 212, 154, 0.12);
-    --loss: #FF647C;
-    --loss-muted: rgba(255, 100, 124, 0.12);
-    --caution: #F5B94F;
-    --caution-muted: rgba(245, 185, 79, 0.12);
-    --neutral: #A6B1C8;
+    --text-primary: var(--ds-fg);
+    --text-secondary: var(--ds-fg-2);
+    --text-tertiary: var(--ds-fg-3);
+    --text-muted: var(--ds-fg-3);
 
-    /* ── Chart ── */
-    --chart-violet: #8057F5;
-    --chart-blue: #4C8DFF;
-    --chart-cyan: #39D5D0;
-    --chart-teal: #36CDB5;
-    --chart-profit: #35D49A;
-    --chart-loss: #FF647C;
-    --chart-amber: #F5B94F;
-    --chart-candle-up: #35D49A;
-    --chart-candle-down: #FF647C;
-    --chart-volume: rgba(76, 141, 255, 0.18);
-    --chart-grid: rgba(163, 169, 194, 0.06);
+    /* violet was the old generic accent: it becomes the brand blue */
+    --accent-violet: var(--ds-brand);
+    --accent-violet-bright: var(--ds-brand-hover);
+    --accent-violet-muted: var(--ds-brand-soft);
+    --accent-violet-glow: var(--ds-brand-soft);
+    --accent-blue: var(--ds-brand);
+    --accent-blue-muted: var(--ds-brand-soft);
+    --accent-cyan: var(--ds-brand);
+    --accent-cyan-muted: var(--ds-brand-soft);
+    --accent-teal: var(--ds-gain);
 
-    /* ── Gradients ── */
-    --gradient-ai: linear-gradient(135deg, #8057F5 0%, #4C8DFF 100%);
-    --gradient-profit: linear-gradient(135deg, #35D49A 0%, #36CDB5 100%);
-    --gradient-loss: linear-gradient(135deg, #FF647C 0%, #FF8A6B 100%);
-    --gradient-surface: linear-gradient(180deg, rgba(128, 87, 245, 0.05) 0%, transparent 100%);
+    --profit: var(--ds-gain);
+    --profit-muted: var(--ds-gain-soft);
+    --loss: var(--ds-loss);
+    --loss-muted: var(--ds-loss-soft);
+    --caution: var(--ds-warn);
+    --caution-muted: var(--ds-warn-soft);
+    --neutral: var(--ds-fg-2);
 
-    /* ── Shadows ── */
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
-    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4);
-    --shadow-glow-violet: 0 0 24px rgba(128, 87, 245, 0.2);
-    --shadow-glow-blue: 0 0 24px rgba(76, 141, 255, 0.15);
-    --shadow-glow-profit: 0 0 20px rgba(53, 212, 154, 0.15);
+    --chart-violet: var(--ds-brand);
+    --chart-blue: var(--ds-brand);
+    --chart-cyan: var(--ds-fg-2);
+    --chart-teal: var(--ds-gain-fill);
+    --chart-profit: var(--ds-gain-fill);
+    --chart-loss: var(--ds-loss-fill);
+    --chart-amber: var(--ds-warn);
+    --chart-candle-up: var(--ds-gain-fill);
+    --chart-candle-down: var(--ds-loss-fill);
+    --chart-volume: rgba(102, 140, 255, 0.18);
+    --chart-grid: var(--ds-grid);
+    --chart-1: var(--ds-brand);
+    --chart-2: var(--ds-gain-fill);
+    --chart-3: var(--ds-loss-fill);
+    --chart-4: var(--ds-warn);
+    --chart-5: var(--ds-fg-2);
 
-    /* ── Radius ── */
-    --radius: 8px;
+    --gradient-ai: linear-gradient(0deg, var(--ds-brand), var(--ds-brand));
+    --gradient-profit: linear-gradient(0deg, var(--ds-gain), var(--ds-gain));
+    --gradient-loss: linear-gradient(0deg, var(--ds-loss), var(--ds-loss));
+    --gradient-surface: linear-gradient(0deg, var(--ds-surface), var(--ds-surface));
+
+    --shadow-sm: none;
+    --shadow-md: none;
+    --shadow-lg: var(--ds-shadow-pop);
+    --shadow-glow-violet: none;
+    --shadow-glow-blue: none;
+    --shadow-glow-profit: none;
+
+    --radius: 10px;
     --radius-sm: 6px;
-    --radius-lg: 12px;
-    --radius-xl: 16px;
+    --radius-lg: 14px;
+    --radius-xl: 14px;
 
-    /* ── shadcn compatibility ── */
-    --background: #080B18;
-    --foreground: #F3F4FF;
-    --card: rgba(16, 15, 38, 0.60);
-    --card-foreground: #F3F4FF;
-    --popover: #15142D;
-    --popover-foreground: #F3F4FF;
-    --primary: #8057F5;
-    --primary-foreground: #FFFFFF;
-    --secondary: #15142D;
-    --secondary-foreground: #F3F4FF;
-    --muted: #100F26;
-    --muted-foreground: #A3A9C2;
-    --accent: #15142D;
-    --accent-foreground: #F3F4FF;
-    --destructive: #FF647C;
-    --border: rgba(163, 169, 194, 0.12);
-    --input: rgba(163, 169, 194, 0.12);
-    --ring: rgba(128, 87, 245, 0.5);
-    --sidebar: #0A0C1C;
-    --sidebar-foreground: #F3F4FF;
-    --sidebar-primary: #8057F5;
-    --sidebar-primary-foreground: #FFFFFF;
-    --sidebar-accent: rgba(128, 87, 245, 0.10);
-    --sidebar-accent-foreground: #F3F4FF;
-    --sidebar-border: rgba(163, 169, 194, 0.08);
-    --sidebar-ring: rgba(128, 87, 245, 0.5);
-
-    /* ── shadcn numbered chart slots ── */
-    --chart-1: #8057F5;
-    --chart-2: #4C8DFF;
-    --chart-3: #39D5D0;
-    --chart-4: #F5B94F;
-    --chart-5: #FF647C;
+    /* shadcn names */
+    --background: var(--ds-bg);
+    --foreground: var(--ds-fg);
+    --card: var(--ds-surface);
+    --card-foreground: var(--ds-fg);
+    --popover: var(--ds-bg-elevated);
+    --popover-foreground: var(--ds-fg);
+    --primary: var(--ds-brand);
+    --primary-foreground: var(--ds-bg);
+    --secondary: var(--ds-surface-2);
+    --secondary-foreground: var(--ds-fg);
+    --muted: var(--ds-surface-2);
+    --muted-foreground: var(--ds-fg-2);
+    --accent: var(--ds-surface-hover);
+    --accent-foreground: var(--ds-fg);
+    --destructive: var(--ds-loss);
+    --border: var(--ds-line);
+    --input: var(--ds-line-strong);
+    --ring: var(--ds-brand);
+    --sidebar: var(--ds-bg);
+    --sidebar-foreground: var(--ds-fg-2);
+    --sidebar-primary: var(--ds-brand);
+    --sidebar-primary-foreground: var(--ds-bg);
+    --sidebar-accent: var(--ds-surface-2);
+    --sidebar-accent-foreground: var(--ds-fg);
+    --sidebar-border: var(--ds-line);
+    --sidebar-ring: var(--ds-brand);
   }
 
-  * {
-    border-color: var(--border-default);
-  }
-
+  /* 14px root kept until every page is rebuilt (stage 6); new components size text in px */
   html {
     font-size: 14px;
-    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--ds-bg);
+    color: var(--ds-fg);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  body {
-    background: var(--bg-deepest);
-    color: var(--text-secondary);
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum", "lnum";
-  }
-
-  /* Selection */
-  ::selection {
-    background: rgba(128, 87, 245, 0.3);
-    color: #F3F4FF;
-  }
-
-  /* Focus */
   :focus-visible {
-    outline: 1.5px solid var(--accent-violet);
+    outline: 2px solid var(--ds-brand);
     outline-offset: 2px;
   }
 
-  /* Scrollbar — WebKit */
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(163, 169, 194, 0.15); border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(163, 169, 194, 0.25); }
+  ::selection { background: rgba(102, 140, 255, 0.3); }
 
-  /* Scrollbar — Firefox */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(163, 169, 194, 0.15) transparent;
+    scrollbar-color: rgba(161, 167, 179, 0.18) transparent;
   }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(161, 167, 179, 0.18); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(161, 167, 179, 0.3); }
 }
 
 @layer components {
-  /* ── Glass Panel ── */
-  .glass-panel {
-    background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur));
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--glass-shadow);
-    transition: border-color 200ms ease, box-shadow 200ms ease;
-  }
-  .glass-panel:hover {
-    border-color: var(--glass-border-hover);
-  }
-
-  /* ── Glass Panel Strong (more opaque) ── */
-  .glass-panel-strong {
-    background: var(--glass-bg-strong);
-    backdrop-filter: blur(var(--glass-blur));
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--glass-shadow);
-  }
-
-  /* ── Glass KPI Card ── */
+  /* One quiet surface. Legacy glass classes render as this flat surface. */
+  .surface,
+  .glass-panel,
+  .glass-panel-strong,
   .glass-kpi {
-    background: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur));
-    -webkit-backdrop-filter: blur(var(--glass-blur));
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-lg);
-    padding: 1.25rem;
-    position: relative;
-    overflow: hidden;
-    transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
-  }
-  .glass-kpi:hover {
-    border-color: var(--glass-border-hover);
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-glow-violet);
-  }
-  .glass-kpi::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
+    background: var(--ds-surface);
+    border: 1px solid var(--ds-line);
+    border-radius: 14px;
   }
 
-  /* ── Gradient Text ── */
-  .gradient-text-ai {
-    background: var(--gradient-ai);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
+  /* legacy KPI tile kept its own padding */
+  .glass-kpi { padding: 20px; position: relative; overflow: hidden; }
 
-  /* ── Glow effects ── */
-  .glow-violet { box-shadow: var(--shadow-glow-violet); }
-  .glow-blue { box-shadow: var(--shadow-glow-blue); }
-  .glow-profit { box-shadow: var(--shadow-glow-profit); }
+  /* legacy decoration, neutralised */
+  .gradient-text-ai { color: var(--ds-brand); }
+  .glow-violet, .glow-blue, .glow-profit { box-shadow: none; }
+  .ambient-bg { display: none; }
 
-  /* ── Ambient Background ── */
-  .ambient-bg {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    pointer-events: none;
-    z-index: 0;
-    background:
-      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(128, 87, 245, 0.06) 0%, transparent 60%),
-      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(76, 141, 255, 0.04) 0%, transparent 60%),
-      radial-gradient(ellipse 50% 30% at 50% 50%, rgba(57, 213, 208, 0.02) 0%, transparent 60%);
-  }
+  .data-value { font-variant-numeric: tabular-nums; }
 
-  /* ── Data value ── */
-  .data-value {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums lining-nums;
-    color: var(--text-primary);
-    letter-spacing: -0.01em;
-  }
-
-  /* ── Label ── */
+  /* labels: sentence case, never uppercase */
   .label-text {
-    font-size: 0.6875rem;
+    font-size: 12px;
+    line-height: 16px;
     font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-tertiary);
+    color: var(--ds-fg-2);
+    text-transform: none;
+    letter-spacing: 0;
   }
 
-  /* ── Status dot with pulse ── */
   .status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    position: relative;
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: currentColor;
   }
-  .status-dot::after {
-    content: "";
-    position: absolute;
-    inset: -3px;
-    border-radius: 50%;
-    animation: pulse-ring 2s ease-out infinite;
-  }
-  @keyframes pulse-ring {
-    0% { box-shadow: 0 0 0 0 currentColor; opacity: 0.4; }
-    100% { box-shadow: 0 0 0 8px currentColor; opacity: 0; }
-  }
+
+  .num { font-variant-numeric: tabular-nums; }
 }
 
 @layer utilities {
   .text-balance { text-wrap: balance; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

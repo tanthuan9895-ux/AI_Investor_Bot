@@ -15,8 +15,8 @@ export default function TradesPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Trade History"
-        subtitle="All Paper Trades"
+        title="Lịch sử lệnh"
+        subtitle="Mọi lệnh giả lập đã đóng"
       />
 
       {/* Inline filter bar */}

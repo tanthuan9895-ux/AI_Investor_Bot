@@ -7,32 +7,15 @@ interface PageHeaderProps {
   className?: string;
 }
 
-export function PageHeader({
-  title,
-  subtitle,
-  actions,
-  className,
-}: PageHeaderProps) {
+/** One page-title style for every page. */
+export function PageHeader({ title, subtitle, actions, className }: PageHeaderProps) {
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between mb-1",
-        className,
-      )}
-    >
-      <div>
-        <h1 className="text-page-title font-semibold text-[var(--text-primary)] tracking-tight">
-          {title}
-        </h1>
-        {subtitle && (
-          <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
-            {subtitle}
-          </p>
-        )}
+    <div className={cn("mb-2 flex flex-wrap items-end justify-between gap-4", className)}>
+      <div className="min-w-0">
+        <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.01em] text-fg sm:text-page">{title}</h1>
+        {subtitle && <p className="mt-1 text-small text-fg-2">{subtitle}</p>}
       </div>
-      {actions && (
-        <div className="flex items-center gap-2">{actions}</div>
-      )}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

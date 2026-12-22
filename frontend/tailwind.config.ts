@@ -12,6 +12,17 @@ const config: Config = {
     extend: {
       /* ══ Colors ══ */
       colors: {
+        /* ── design tokens (new code uses only these) ── */
+        bg: { DEFAULT: "var(--ds-bg)", 2: "var(--ds-bg-2)", elevated: "var(--ds-bg-elevated)" },
+        surface: { DEFAULT: "var(--ds-surface)", 2: "var(--ds-surface-2)", hover: "var(--ds-surface-hover)" },
+        line: { DEFAULT: "var(--ds-line)", strong: "var(--ds-line-strong)" },
+        fg: { DEFAULT: "var(--ds-fg)", 2: "var(--ds-fg-2)", 3: "var(--ds-fg-3)" },
+        brand: { DEFAULT: "var(--ds-brand)", hover: "var(--ds-brand-hover)", soft: "var(--ds-brand-soft)" },
+        ai: { DEFAULT: "var(--ds-ai)", soft: "var(--ds-ai-soft)" },
+        warn: { DEFAULT: "var(--ds-warn)", soft: "var(--ds-warn-soft)" },
+        gain: { DEFAULT: "var(--ds-gain)", soft: "var(--ds-gain-soft)", fill: "var(--ds-gain-fill)" },
+
+        /* ── legacy names (pages not yet rebuilt) ── */
         /* Backgrounds */
         background: "var(--background)",
         foreground: "var(--foreground)",
@@ -64,8 +75,10 @@ const config: Config = {
           muted: "var(--profit-muted)",
         },
         loss: {
-          DEFAULT: "var(--loss)",
+          DEFAULT: "var(--ds-loss)",
           muted: "var(--loss-muted)",
+          soft: "var(--ds-loss-soft)",
+          fill: "var(--ds-loss-fill)",
         },
         caution: {
           DEFAULT: "var(--caution)",
@@ -134,49 +147,28 @@ const config: Config = {
 
       /* ══ Font Families ══ */
       fontFamily: {
-        sans: ["var(--font-sans)", "Inter", "system-ui", "sans-serif"],
-        mono: [
-          "var(--font-mono)",
-          "JetBrains Mono",
-          "Fira Code",
-          "ui-monospace",
-          "monospace",
-        ],
+        sans: ["var(--font-geist-sans)", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
       },
 
       /* ══ Font Sizes (professional scale) ══ */
       fontSize: {
-        /* Display — hero numbers, page titles */
-        display: [
-          "2rem",
-          { lineHeight: "2.5rem", fontWeight: "600", letterSpacing: "-0.025em" },
-        ],
-        /* Page title — section-level headings */
-        "page-title": [
-          "1.25rem",
-          { lineHeight: "1.75rem", fontWeight: "600", letterSpacing: "-0.015em" },
-        ],
-        /* Section title — card headers */
-        "section-title": [
-          "1.125rem",
-          { lineHeight: "1.5rem", fontWeight: "500", letterSpacing: "-0.01em" },
-        ],
-        /* Body — standard reading text (at 14px base) */
-        body: ["1rem", { lineHeight: "1.5rem" }],
-        /* Body small — dense UI */
-        "body-sm": ["0.875rem", { lineHeight: "1.25rem" }],
-        /* Caption — metadata, timestamps */
-        caption: ["0.846rem", { lineHeight: "1.125rem" }],
-        /* Metadata — smallest readable */
-        metadata: [
-          "0.692rem",
-          { lineHeight: "1rem", letterSpacing: "0.025em" },
-        ],
-        /* Financial value — large numeric displays */
-        "fin-value": [
-          "1.5rem",
-          { lineHeight: "2rem", fontWeight: "600", letterSpacing: "-0.02em" },
-        ],
+        /* px scale from FONT_AND_TYPOGRAPHY_SPEC.md (independent of the 14px root) */
+        display: ["40px", { lineHeight: "44px", fontWeight: "600", letterSpacing: "-0.02em" }],
+        hero: ["36px", { lineHeight: "40px", fontWeight: "600", letterSpacing: "-0.02em" }],
+        page: ["24px", { lineHeight: "32px", fontWeight: "600", letterSpacing: "-0.01em" }],
+        section: ["16px", { lineHeight: "24px", fontWeight: "600" }],
+        metric: ["22px", { lineHeight: "28px", fontWeight: "600", letterSpacing: "-0.01em" }],
+        body: ["14px", { lineHeight: "22px" }],
+        small: ["13px", { lineHeight: "20px" }],
+        label: ["12px", { lineHeight: "16px", fontWeight: "500" }],
+        caption: ["12px", { lineHeight: "16px" }],
+        /* legacy keys */
+        "page-title": ["24px", { lineHeight: "32px", fontWeight: "600", letterSpacing: "-0.01em" }],
+        "section-title": ["16px", { lineHeight: "24px", fontWeight: "600" }],
+        "body-sm": ["13px", { lineHeight: "20px" }],
+        metadata: ["12px", { lineHeight: "16px" }],
+        "fin-value": ["22px", { lineHeight: "28px", fontWeight: "600", letterSpacing: "-0.01em" }],
       },
 
       /* ══ Spacing ══ */
@@ -231,10 +223,6 @@ const config: Config = {
           from: { opacity: "0", transform: "scale(0.95)" },
           to: { opacity: "1", transform: "scale(1)" },
         },
-        float: {
-          "0%, 100%": { transform: "translateY(0)" },
-          "50%": { transform: "translateY(-4px)" },
-        },
       },
 
       /* ══ Animations ══ */
@@ -242,10 +230,10 @@ const config: Config = {
         fadeIn: "fadeIn 200ms ease-out",
         slideUp: "slideUp 250ms ease-out",
         slideDown: "slideDown 250ms ease-out",
-        shimmer: "shimmer 2s linear infinite",
-        "pulse-soft": "pulse-soft 3s ease-in-out infinite",
+        shimmer: "shimmer 1.6s linear infinite",
+        /* no pulsing in the new design */
+        "pulse-soft": "none",
         scaleIn: "scaleIn 200ms ease-out",
-        float: "float 3s ease-in-out infinite",
       },
 
       /* ══ Transition Durations ══ */

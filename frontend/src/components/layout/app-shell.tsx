@@ -1,28 +1,21 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
-import { cn } from "@/lib/utils";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  // the internal design-system preview renders full screen, without the app chrome
+  if (pathname === "/design-system") return <>{children}</>;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[var(--bg-deepest)]">
-      {/* Sidebar — fixed left */}
+    <div className="flex h-screen overflow-hidden bg-bg">
       <AppSidebar />
-
-      {/* Main area */}
-      <div
-        className={cn(
-          "relative flex flex-1 flex-col overflow-hidden transition-[margin-left] duration-200 ease-out",
-        )}
-      >
-        {/* Header — sticky at top */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <AppHeader />
-
-        {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6 lg:p-6 md:p-4 max-sm:p-3">
-          <div className="mx-auto max-w-[1600px]">{children}</div>
+        <main id="main" className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1280px] px-4 pb-16 pt-6 sm:px-6 md:pt-8 lg:px-8">{children}</div>
         </main>
       </div>
     </div>

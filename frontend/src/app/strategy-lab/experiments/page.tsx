@@ -270,7 +270,7 @@ export default function ExperimentsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Experiments"
+        title="Thí nghiệm"
         subtitle={
           data
             ? `Auto-approved backtest experiments · ${data.experiments_tried} tried so far`

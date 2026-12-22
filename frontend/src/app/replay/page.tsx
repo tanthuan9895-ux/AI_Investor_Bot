@@ -24,8 +24,8 @@ export default function ReplayPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Decision Replay"
-        subtitle="Reconstruct historical signal decisions"
+        title="Xem lại quyết định"
+        subtitle="Dựng lại lý do bot ra từng quyết định"
         actions={
           <div className="relative w-56">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[var(--text-muted)]" />

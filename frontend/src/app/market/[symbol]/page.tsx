@@ -42,8 +42,8 @@ export default function MarketSymbolPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Market Intelligence"
-        subtitle={`Analysis for ${symbol}`}
+        title="Thị trường"
+        subtitle={`Phân tích ${symbol}`}
       />
 
       <MarketControls

@@ -28,8 +28,8 @@ export default function QualityGatePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Quality Gate"
-        subtitle="PASS / FAIL / INCONCLUSIVE strategy evaluation"
+        title="Cổng chất lượng"
+        subtitle="Đánh giá chiến lược: đạt / không đạt / chưa kết luận"
         actions={
           <Button
             size="sm"

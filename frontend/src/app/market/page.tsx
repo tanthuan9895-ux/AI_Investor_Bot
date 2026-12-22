@@ -31,8 +31,8 @@ export default function MarketPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Market Intelligence"
-        subtitle="BTC, ETH, SOL & BNB multi-timeframe analysis"
+        title="Thị trường"
+        subtitle="BTC, ETH, SOL, BNB theo nhiều khung thời gian"
       />
 
       <MarketControls

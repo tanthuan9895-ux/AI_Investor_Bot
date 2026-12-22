@@ -7,8 +7,8 @@ export default function StrategyVersionsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Strategy Versions"
-        subtitle="Active strategy configuration and parameter details"
+        title="Phiên bản chiến lược"
+        subtitle="Cấu hình và tham số của chiến lược đang chạy"
       />
       <StrategyConfigCard />
     </div>

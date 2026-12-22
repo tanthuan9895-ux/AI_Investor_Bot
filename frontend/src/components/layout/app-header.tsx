@@ -1,158 +1,54 @@
 "use client";
 
 import { PanelLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
-import { useDashboardHealth } from "@/features/dashboard/hooks/use-dashboard";
-import { useSystemStatus } from "@/features/overview/executive-overview";
+import { useHealthCheck, useSystemStatus } from "@/features/system/hooks/use-system";
 import { hhmm } from "@/features/overview/model";
+import { PaperModeBadge } from "@/components/common/paper-mode-badge";
+import { StatusDot, type StatusTone } from "@/components/common/status-dot";
 
-type PillTone = "ok" | "bad" | "unknown";
-
-const PILL_DOT: Record<PillTone, string> = {
-  ok: "bg-[var(--profit)] text-[var(--profit)]",
-  bad: "bg-[var(--loss)] text-[var(--loss)]",
-  unknown: "bg-[var(--text-muted)] text-[var(--text-muted)]",
-};
-
-function StatusPill({ tone, label }: { tone: PillTone; label: string }) {
-  return (
-    <div className="flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1">
-      <span className={`status-dot ${PILL_DOT[tone]}`} />
-      <span className="text-[11px] font-medium text-[var(--text-secondary)]">{label}</span>
-    </div>
-  );
-}
-
-/* ── Route -> title map (for future breadcrumb / page-title display) ── */
-
-const pathnameToTitle: Record<string, string> = {
-  "/": "Tổng quan",
-  "/performance": "Hiệu suất",
-  "/market": "Market Intelligence",
-  "/signals": "Signals",
-  "/approvals": "Approvals",
-  "/portfolio": "Portfolio",
-  "/trades": "Trades",
-  "/learning": "AI Learning",
-  "/learning/reports": "AI Reports",
-  "/learning/patterns": "Patterns",
-  "/learning/insights": "Insights",
-  "/learning/proposals": "Proposals",
-  "/strategy-lab": "Strategy Lab",
-  "/strategy-lab/versions": "Versions",
-  "/strategy-lab/experiments": "Experiments",
-  "/strategy-lab/backtests": "Backtests",
-  "/strategy-lab/quality-gate": "Quality Gate",
-  "/replay": "Decision Replay",
-  "/analytics": "Monthly Analytics",
-  "/system/health": "System Health",
-  "/system/data-sources": "Data Sources",
-  "/system/scheduler": "Scheduler",
-  "/system/audit": "Audit Log",
-  "/system/settings": "Settings",
-};
-
-const pathnameToGroup: Record<string, string> = {
-  "/": "Overview",
-  "/analytics": "Performance",
-  "/performance": "Performance",
-  "/market": "Markets",
-  "/signals": "Trading",
-  "/approvals": "Trading",
-  "/portfolio": "Trading",
-  "/trades": "Trading",
-  "/learning": "AI Engine",
-  "/learning/reports": "AI Engine",
-  "/learning/patterns": "AI Engine",
-  "/learning/insights": "AI Engine",
-  "/learning/proposals": "AI Engine",
-  "/strategy-lab": "Strategy",
-  "/strategy-lab/versions": "Strategy",
-  "/strategy-lab/experiments": "Strategy",
-  "/strategy-lab/backtests": "Strategy",
-  "/strategy-lab/quality-gate": "Strategy",
-  "/replay": "Replay",
-  "/system/health": "System",
-  "/system/data-sources": "System",
-  "/system/scheduler": "System",
-  "/system/audit": "System",
-  "/system/settings": "System",
-};
-
-export function getPageTitle(pathname: string): string {
-  if (pathnameToTitle[pathname]) return pathnameToTitle[pathname];
-  if (pathname.startsWith("/market/")) return "Market Detail";
-  return "AI Investor Bot";
-}
-
-export function getPageGroup(pathname: string): string | null {
-  if (pathnameToGroup[pathname]) return pathnameToGroup[pathname];
-  if (pathname.startsWith("/market/")) return "Markets";
-  return null;
-}
-
+/** Compact status strip: PAPER, system, data freshness, last analysis, active strategy. */
 export function AppHeader() {
   const { toggleSidebar, toggleSidebarCollapsed } = useUiStore();
-  const health = useDashboardHealth();
+  const health = useHealthCheck();
   const status = useSystemStatus();
   const st = status.data;
 
-  const dataTone: PillTone = st ? (st.data.all_fresh ? "ok" : "bad") : status.isError ? "bad" : "unknown";
-  const dataLabel = st
-    ? st.data.all_fresh
-      ? "Dữ liệu mới"
-      : `Dữ liệu cũ: ${st.data.stale.length} chuỗi`
-    : status.isError
-      ? "Không rõ trạng thái dữ liệu"
-      : "Đang kiểm tra dữ liệu…";
-  const sysTone: PillTone = health.data ? (health.data.status === "ok" ? "ok" : "bad") : health.isError ? "bad" : "unknown";
-  const sysLabel = health.data
-    ? health.data.status === "ok"
-      ? "Hệ thống ổn định"
-      : "Hệ thống có lỗi"
-    : health.isError
-      ? "Không kết nối được API"
-      : "Đang kiểm tra…";
+  const sys: [StatusTone, string] = health.data
+    ? health.data.status === "ok" ? ["ok", "Hệ thống ổn định"] : ["error", "Hệ thống có lỗi"]
+    : health.isError ? ["error", "Không kết nối được API"] : ["unknown", "Đang kiểm tra…"];
+
+  const data: [StatusTone, string] = st
+    ? st.data.all_fresh ? ["ok", "Dữ liệu mới"] : ["warn", `Dữ liệu trễ: ${st.data.stale.length} chuỗi`]
+    : status.isError ? ["unknown", "Không rõ dữ liệu"] : ["unknown", "Đang kiểm tra dữ liệu…"];
+
+  const iconBtn = "flex size-[32px] flex-none items-center justify-center rounded-[8px] text-fg-2 transition-colors hover:bg-surface hover:text-fg";
 
   return (
-    <header className="flex h-[56px] shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-deepest)] px-4">
-      <button
-        type="button"
-        className="flex size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)] lg:hidden"
-        onClick={toggleSidebar}
-        aria-label="Mở menu"
-      >
-        <PanelLeft className="size-[18px]" />
+    <header className="flex h-[56px] flex-none items-center gap-3 border-b border-line bg-bg px-4 md:px-6">
+      <button type="button" className={cn(iconBtn, "lg:hidden")} onClick={toggleSidebar} aria-label="Mở menu">
+        <PanelLeft size={18} strokeWidth={1.75} />
       </button>
-      <button
-        type="button"
-        className="hidden size-8 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-highlight)] hover:text-[var(--text-primary)] lg:flex"
-        onClick={toggleSidebarCollapsed}
-        aria-label="Thu gọn menu"
-      >
-        <PanelLeft className="size-[18px]" />
+      <button type="button" className={cn(iconBtn, "hidden lg:flex")} onClick={toggleSidebarCollapsed} aria-label="Thu gọn hoặc mở rộng menu">
+        <PanelLeft size={18} strokeWidth={1.75} />
       </button>
 
-      <span className="rounded-md bg-[var(--caution-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--caution)]"
-        title="Giao dịch giấy: tiền ảo, không có lệnh thật nào được gửi lên sàn">
-        PAPER
-      </span>
+      <PaperModeBadge />
 
-      <div className="flex-1" />
-
-      <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-        <StatusPill tone={sysTone} label={sysLabel} />
-        <span className="hidden sm:inline-flex"><StatusPill tone={dataTone} label={dataLabel} /></span>
-        <span className="hidden md:inline text-[12px] text-[var(--text-muted)]"
-          title="Lần quét chiến lược thành công gần nhất (từ lần khởi động API gần nhất)">
-          Phân tích lúc {hhmm(st?.last_analysis)}
+      <div className="flex min-w-0 flex-1 items-center gap-x-5 overflow-hidden text-[13px] text-fg-2">
+        <StatusDot tone={sys[0]} label={sys[1]} />
+        <span className="hidden sm:inline-flex"><StatusDot tone={data[0]} label={data[1]} /></span>
+        <span className="hidden whitespace-nowrap md:inline" title="Lần quét chiến lược thành công gần nhất (tính từ lần khởi động API gần nhất)">
+          Phân tích lúc <span className="num text-fg">{hhmm(st?.last_analysis)}</span>
         </span>
-        {st?.strategy && (
-          <span className="hidden lg:inline text-[12px] text-[var(--text-secondary)]" title={st.strategy.name}>
-            Chiến lược v{st.strategy.version}
-          </span>
-        )}
       </div>
+
+      {st?.strategy && (
+        <span className="hidden whitespace-nowrap text-[13px] text-fg-2 lg:inline" title={st.strategy.name}>
+          Chiến lược <span className="font-medium text-fg">v{st.strategy.version}</span>
+        </span>
+      )}
     </header>
   );
 }

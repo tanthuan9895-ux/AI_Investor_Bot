@@ -1,77 +1,106 @@
-"use client";
-
 import { cn } from "@/lib/utils";
 
-type StatusBadgeSize = "sm" | "md";
+type Tone = "gain" | "loss" | "warn" | "info" | "ai" | "neutral";
+
+/** Backend status codes → tone + Vietnamese label. Unknown codes fall back to a readable form. */
+const STATUS: Record<string, [Tone, string]> = {
+  // health / data
+  HEALTHY: ["gain", "Ổn định"],
+  OK: ["gain", "Ổn định"],
+  FRESH: ["gain", "Dữ liệu mới"],
+  ACTIVE: ["gain", "Đang chạy"],
+  DEGRADED: ["warn", "Suy giảm"],
+  STALE: ["warn", "Dữ liệu trễ"],
+  WARNING: ["warn", "Cảnh báo"],
+  ERROR: ["loss", "Lỗi"],
+  // quality gate / experiments
+  PASS: ["gain", "Đạt"],
+  FAIL: ["loss", "Không đạt"],
+  VALIDATED: ["gain", "Đã kiểm định"],
+  INCONCLUSIVE: ["warn", "Chưa kết luận"],
+  ACCEPTED: ["gain", "Chấp nhận"],
+  PROMOTED: ["gain", "Đã nâng cấp"],
+  // decisions
+  APPROVED: ["gain", "Đã duyệt"],
+  AUTO_APPROVED: ["gain", "Tự duyệt"],
+  REJECTED: ["loss", "Bị loại"],
+  RISK_REJECTED: ["loss", "Loại do rủi ro"],
+  AUTO_REJECTED: ["loss", "Tự loại"],
+  PENDING: ["warn", "Chờ duyệt"],
+  EXPIRED: ["neutral", "Hết hạn"],
+  SUPERSEDED: ["neutral", "Bị thay thế"],
+  DISCARDED: ["neutral", "Đã bỏ"],
+  CANCELLED: ["neutral", "Đã huỷ"],
+  // runs
+  COMPLETED: ["gain", "Hoàn tất"],
+  FAILED: ["loss", "Thất bại"],
+  QUEUED: ["neutral", "Đang chờ"],
+  RUNNING: ["info", "Đang chạy"],
+  TESTING: ["info", "Đang thử"],
+  // signals
+  WATCHLIST: ["neutral", "Theo dõi"],
+  NOT_ACTIONABLE: ["neutral", "Không vào lệnh"],
+  NO_TRADE: ["neutral", "Không vào lệnh"],
+  PROPOSAL: ["info", "Đề xuất"],
+  TRADE_PROPOSAL: ["info", "Đề xuất vào lệnh"],
+  STRONG_PROPOSAL: ["info", "Đề xuất mạnh"],
+  // trades
+  OPEN: ["info", "Đang mở"],
+  CLOSED: ["neutral", "Đã đóng"],
+  CLOSED_TP: ["gain", "Chốt lời"],
+  CLOSED_SL: ["loss", "Cắt lỗ"],
+  CLOSED_SIGNAL: ["neutral", "Đóng theo tín hiệu"],
+  CLOSED_TIME: ["neutral", "Đóng do hết thời gian"],
+  CLOSED_MANUAL: ["neutral", "Đóng tay"],
+  LONG: ["info", "Long giả lập"],
+  SHORT: ["ai", "Short giả định"],
+  // labels
+  LEARNING: ["ai", "Học máy"],
+  AI: ["ai", "AI"],
+  BETA: ["neutral", "Thử nghiệm"],
+};
+
+const TONE: Record<Tone, string> = {
+  gain: "bg-gain-soft text-gain",
+  loss: "bg-loss-soft text-loss",
+  warn: "bg-warn-soft text-warn",
+  info: "bg-brand-soft text-brand",
+  ai: "bg-ai-soft text-ai",
+  neutral: "bg-surface-2 text-fg-2",
+};
+
+export function statusKey(status: string): string {
+  return status.trim().toUpperCase().replace(/[\s-]+/g, "_");
+}
+
+/** Vietnamese label for a status code; unknown codes become sentence case ("SOME_CODE" -> "Some code"). */
+export function statusLabel(status: string): string {
+  const known = STATUS[statusKey(status)];
+  if (known) return known[1];
+  const words = status.replace(/_/g, " ").trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 interface StatusBadgeProps {
-  status: string;
-  size?: StatusBadgeSize;
+  status: string | null | undefined;
+  size?: "sm" | "md";
   className?: string;
 }
 
-const STATUS_MAP: Record<string, { bg: string; text: string }> = {
-  // Green -- healthy / pass / approved / fresh
-  HEALTHY: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
-  PASS: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
-  APPROVED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
-  AUTO_APPROVED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
-  VALIDATED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
-  FRESH: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
-  ACTIVE: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
-  COMPLETED: { bg: "bg-[var(--profit-muted)]", text: "text-[var(--profit)]" },
-  // Amber -- degraded / stale / warning / inconclusive / pending / watchlist
-  DEGRADED: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
-  STALE: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
-  WARNING: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
-  INCONCLUSIVE: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
-  PENDING: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
-  WATCHLIST: { bg: "bg-[var(--caution-muted)]", text: "text-[var(--caution)]" },
-  EXPIRED: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
-  SUPERSEDED: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
-  DISCARDED: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
-  QUEUED: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
-  NOT_ACTIONABLE: { bg: "bg-[var(--glass-bg)]", text: "text-[var(--text-tertiary)]" },
-  // Red -- error / fail / rejected
-  ERROR: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
-  FAIL: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
-  REJECTED: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
-  FAILED: { bg: "bg-[var(--loss-muted)]", text: "text-[var(--loss)]" },
-  // Blue -- proposals
-  PROPOSAL: { bg: "bg-[var(--accent-blue-muted)]", text: "text-[var(--accent-blue)]" },
-  STRONG_PROPOSAL: { bg: "bg-[var(--accent-blue-muted)]", text: "text-[var(--accent-blue)]" },
-  TRADE_PROPOSAL: { bg: "bg-[var(--accent-blue-muted)]", text: "text-[var(--accent-blue)]" },
-  // AI / violet -- testing / learning
-  TESTING: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
-  RUNNING: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
-  LEARNING: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
-  AI: { bg: "bg-[var(--accent-violet-muted)]", text: "text-[var(--accent-violet)]" },
-  BETA: { bg: "bg-[var(--accent-cyan-muted)]", text: "text-[var(--accent-cyan)]" },
-};
-
-const DEFAULT_STYLE = {
-  bg: "bg-[var(--glass-bg)]",
-  text: "text-[var(--text-secondary)]",
-};
-
 export function StatusBadge({ status, size = "md", className }: StatusBadgeProps) {
   if (!status) return null;
-  const normalized = status.toUpperCase().replace(/\s+/g, "_");
-  const style = STATUS_MAP[normalized] ?? DEFAULT_STYLE;
-
+  const [tone] = STATUS[statusKey(status)] ?? ["neutral"];
   return (
     <span
+      title={status}
       className={cn(
-        "inline-flex items-center rounded-md font-semibold uppercase tracking-wide",
-        style.bg,
-        style.text,
-        size === "sm"
-          ? "px-2 py-0.5 text-[10px]"
-          : "px-2.5 py-1 text-[11px]",
+        "inline-flex items-center whitespace-nowrap rounded-full font-medium",
+        TONE[tone],
+        size === "sm" ? "h-[20px] px-2 text-[12px]" : "h-[22px] px-2.5 text-[12px]",
         className,
       )}
     >
-      {status}
+      {statusLabel(status)}
     </span>
   );
 }

@@ -17,8 +17,8 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Settings"
-        subtitle="Application configuration"
+        title="Cài đặt"
+        subtitle="Cấu hình ứng dụng"
       />
 
       {/* API Configuration */}

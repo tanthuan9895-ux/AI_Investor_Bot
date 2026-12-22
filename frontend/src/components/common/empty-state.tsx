@@ -9,37 +9,16 @@ interface EmptyStateProps {
   className?: string;
 }
 
-export function EmptyState({
-  icon: Icon = Inbox,
-  title,
-  description,
-  action,
-  className,
-}: EmptyStateProps) {
+/** Quiet empty state: says what is missing and when it will appear. Never shows fake data. */
+export function EmptyState({ icon: Icon = Inbox, title, description, action, className }: EmptyStateProps) {
   return (
-    <div
-      className={cn(
-        "glass-panel flex flex-col items-center justify-center py-16 px-6 text-center",
-        className,
-      )}
-    >
-      <div className="flex size-14 items-center justify-center rounded-xl bg-[var(--accent-violet-muted)]">
-        <Icon className="size-7 gradient-text-ai" />
-      </div>
-      <span className="text-[15px] font-medium text-[var(--text-primary)] mt-5">
-        {title}
-      </span>
-      {description && (
-        <span className="text-[13px] text-[var(--text-tertiary)] mt-2 max-w-sm mx-auto leading-relaxed">
-          {description}
-        </span>
-      )}
+    <div className={cn("flex flex-col items-center justify-center gap-2 rounded-[14px] border border-line bg-surface px-6 py-12 text-center", className)}>
+      <Icon size={20} strokeWidth={1.5} aria-hidden className="text-fg-3" />
+      <p className="text-[14px] font-medium text-fg">{title}</p>
+      {description && <p className="max-w-[420px] text-[13px] leading-5 text-fg-2">{description}</p>}
       {action && (
-        <button
-          type="button"
-          onClick={action.onClick}
-          className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-2 text-[13px] font-medium text-[var(--text-primary)] transition-all hover:border-[var(--glass-border-hover)] hover:bg-[var(--glass-bg-strong)]"
-        >
+        <button type="button" onClick={action.onClick}
+          className="mt-3 inline-flex h-[32px] items-center rounded-[8px] border border-line bg-surface-2 px-3 text-[13px] font-medium text-fg transition-colors hover:bg-surface-hover">
           {action.label}
         </button>
       )}

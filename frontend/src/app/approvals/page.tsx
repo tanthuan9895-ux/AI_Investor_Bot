@@ -55,8 +55,8 @@ export default function ApprovalsPage() {
     return (
       <div className="flex flex-col gap-5">
         <PageHeader
-          title="Approval Queue"
-          subtitle="Pending trade proposals requiring review"
+          title="Chờ duyệt"
+          subtitle="Đề xuất vào lệnh đang chờ quyết định"
         />
         <div className="glass-panel p-4 space-y-px">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -70,8 +70,8 @@ export default function ApprovalsPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Approval Queue"
-        subtitle="Pending trade proposals requiring review"
+        title="Chờ duyệt"
+        subtitle="Đề xuất vào lệnh đang chờ quyết định"
       />
 
       {isError ? (

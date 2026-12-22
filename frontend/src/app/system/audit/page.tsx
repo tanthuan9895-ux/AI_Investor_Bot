@@ -7,8 +7,8 @@ export default function AuditPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Audit Log"
-        subtitle="System events and approvals"
+        title="Nhật ký"
+        subtitle="Sự kiện hệ thống và các quyết định duyệt"
       />
       <AuditLogPlaceholder />
     </div>

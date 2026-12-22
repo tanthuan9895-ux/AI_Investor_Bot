@@ -9,12 +9,24 @@ import {
   triggerCollect,
   triggerComputeIndicators,
 } from "../api/system-api";
+import { apiGet } from "@/lib/api/client";
+import type { SystemStatus } from "@/features/overview/model";
 
 // ---------- Queries ----------
 
+/** Paper mode, scheduler, data freshness, last analysis, active strategy (header + dashboard). */
+export function useSystemStatus() {
+  return useQuery({
+    queryKey: ["system", "status"],
+    queryFn: () => apiGet<SystemStatus>("/api/system/status"),
+    refetchInterval: 60_000,
+  });
+}
+
 export function useHealthCheck() {
   return useQuery({
-    queryKey: ["system", "health"],
+    // one key for /health app-wide (header + system pages share the cache)
+    queryKey: ["health"],
     queryFn: fetchHealthCheck,
     refetchInterval: 30_000,
   });

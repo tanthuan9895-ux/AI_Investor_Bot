@@ -27,8 +27,8 @@ export default function LearningPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="AI Learning Center"
-        subtitle="Evidence-based strategy analysis"
+        title="Tổng quan học máy"
+        subtitle="Phân tích chiến lược dựa trên bằng chứng"
       />
 
       <Tabs defaultValue="overview">

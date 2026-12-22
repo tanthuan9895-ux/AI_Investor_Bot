@@ -8,8 +8,8 @@ export default function BacktestsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Backtests"
-        subtitle="Historical validation and walk-forward analysis"
+        title="Backtest"
+        subtitle="Kiểm tra trên dữ liệu quá khứ và walk-forward"
       />
       <BacktestForm />
       <BacktestTable />

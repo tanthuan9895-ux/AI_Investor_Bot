@@ -38,8 +38,8 @@ export default function SignalsPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Signal Center"
-        subtitle="Trade signal proposals and history"
+        title="Tín hiệu"
+        subtitle="Tín hiệu là đề xuất, chưa phải lệnh đã vào"
       />
 
       <SignalFiltersBar filters={filters} onChange={setFilters} />

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -17,6 +19,7 @@ import {
 } from "recharts";
 import { Info } from "lucide-react";
 import { apiGet } from "@/lib/api/client";
+import { useSystemStatus } from "@/features/system/hooks/use-system";
 import { ErrorState } from "@/components/common/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -34,7 +37,6 @@ import {
   type Overview,
   type PnlSeries,
   type RangeKey,
-  type SystemStatus,
 } from "./model";
 
 const PROFIT = "var(--profit)";
@@ -73,13 +75,7 @@ function useOverview(range: RangeKey, symbol: string, start: string | undefined)
   });
 }
 
-export function useSystemStatus() {
-  return useQuery({
-    queryKey: ["system", "status"],
-    queryFn: () => apiGet<SystemStatus>("/api/system/status"),
-    refetchInterval: 60_000,
-  });
-}
+export { useSystemStatus };
 
 /* ── building blocks ───────────────────────────────────── */
 
@@ -360,6 +356,10 @@ export function ExecutiveOverview() {
             </div>
 
             <ProfitChart series={series.data} />
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-[13px]">
+              <Link href="/performance" className="text-brand hover:underline">Xem báo cáo lời/lỗ chi tiết →</Link>
+              <Link href="/analytics" className="text-brand hover:underline">Phân tích theo tháng →</Link>
+            </div>
           </>
         )}
       </div>

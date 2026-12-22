@@ -37,8 +37,8 @@ export default function InsightsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Learning Insights"
-        subtitle="Evidence-backed observations from trade analysis"
+        title="Nhận định"
+        subtitle="Nhận xét có bằng chứng từ kết quả giao dịch"
       />
 
       <div className="flex flex-wrap items-center gap-2">
