@@ -204,8 +204,11 @@ def _evaluate_trading_performance(
     net_pnl = sum(o.net_pnl or 0 for o in outcomes)
     total_fees = sum(o.total_fees or 0 for o in outcomes)
 
-    # Maximum drawdown over the whole portfolio history (not the latest snapshot)
-    max_dd = portfolio_max_drawdown_pct(db) or 0.0
+    # Maximum drawdown over this version's paper ledger (not the latest snapshot, and not
+    # earlier ledgers: a version with ledger_start restarted from its own paper equity)
+    from app.strategy.risk_manager import ledger_start
+    cfg = db.query(StrategyConfig).filter_by(version=strategy_version).first()
+    max_dd = portfolio_max_drawdown_pct(db, since=ledger_start(cfg)) or 0.0
 
     # Forward paper duration
     earliest_trade = min((o.created_at for o in outcomes), default=datetime.now(timezone.utc))

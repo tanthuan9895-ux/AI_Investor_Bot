@@ -13,7 +13,7 @@ from app.collector.indicator_engine import (
     _compute_rsi,
     compute_indicators,
 )
-from app.database.models import Indicator
+from app.database.models import Indicator, OHLCVCandle
 from tests.conftest import make_candles
 
 
@@ -96,23 +96,52 @@ def test_forming_candle_gets_no_indicator_row(db):
     assert rows == 260, "one row per CLOSED candle only"
 
 
-def test_complete_rows_are_frozen_incomplete_rows_refilled(db):
+def test_incremental_update_keeps_complete_rows_frozen(db):
     make_candles(db, "ETHUSDT", "1h", [100 + i * 0.5 for i in range(260)])
     compute_indicators("ETHUSDT", "1h")
-
-    rows = (
-        db.query(Indicator).filter_by(symbol="ETHUSDT", timeframe="1h")
-        .order_by(Indicator.open_time).all()
-    )
+    rows = (db.query(Indicator).filter_by(symbol="ETHUSDT", timeframe="1h")
+            .order_by(Indicator.open_time).all())
     complete, warm = rows[-1], rows[0]
-    assert complete.ema_200 is not None
-    assert warm.ema_200 is None
+    assert complete.ema_200 is not None and warm.ema_200 is None
 
-    complete.ema_20 = -1.0  # sentinel: must survive a recompute
-    warm.ema_20 = -1.0      # warm-up row: may be refilled
+    complete.ema_20 = -1.0  # sentinel: an incremental window must not overwrite it
     db.commit()
-
-    compute_indicators("ETHUSDT", "1h")
+    compute_indicators("ETHUSDT", "1h", lookback=250)
     db.expire_all()
     assert db.get(Indicator, complete.id).ema_20 == -1.0
+
+
+def test_full_recompute_repairs_rows_that_differ_from_full_history(db):
+    make_candles(db, "ETHUSDT", "1h", [100 + i * 0.5 for i in range(260)])
+    compute_indicators("ETHUSDT", "1h")
+    rows = (db.query(Indicator).filter_by(symbol="ETHUSDT", timeframe="1h")
+            .order_by(Indicator.open_time).all())
+    complete, warm = rows[-1], rows[0]
+    good = complete.ema_20
+    complete.ema_20 = -1.0
+    warm.ema_20 = -1.0
+    db.commit()
+
+    out = compute_indicators("ETHUSDT", "1h")
+    db.expire_all()
+    assert db.get(Indicator, complete.id).ema_20 == good
     assert db.get(Indicator, warm.id).ema_20 != -1.0
+    assert out["repaired"] == 1
+    assert compute_indicators("ETHUSDT", "1h")["computed"] == 0   # nothing left to change
+
+
+def test_backfilling_older_history_reseeds_frozen_rows(db):
+    """Rows computed before older candles arrived were seeded later; a full recompute fixes them."""
+    closes = [100 + 20 * math.sin(i / 9) for i in range(600)]
+    make_candles(db, "SOLUSDT", "1d", closes[300:])           # recent half first
+    compute_indicators("SOLUSDT", "1d")
+    db.query(OHLCVCandle).filter_by(symbol="SOLUSDT", timeframe="1d").delete()
+    db.commit()
+    make_candles(db, "SOLUSDT", "1d", closes)                 # then the full history
+    compute_indicators("SOLUSDT", "1d")
+
+    stored = pd.Series({r.open_time: r.ema_200 for r in
+                        db.query(Indicator).filter_by(symbol="SOLUSDT", timeframe="1d")}).sort_index()
+    expected = _compute_ema(pd.Series(closes), 200).round(8).to_numpy()
+    np.testing.assert_allclose(stored.to_numpy(dtype=float)[199:], expected[199:], rtol=1e-9)
+

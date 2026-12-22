@@ -129,7 +129,10 @@ def compute_indicators(symbol: str, timeframe: str, lookback: int | None = None)
     """
     Compute all indicators for a symbol/timeframe and store in the database.
     With `lookback`, only the latest `lookback` closed candles are used (incremental
-    update; complete rows outside the window are untouched). Returns a summary.
+    update; complete rows are frozen, since a window's first values are only approximate).
+    Without it, the whole history is the ground truth: any stored row that differs from it
+    is rewritten. That repairs rows computed before older history was backfilled (a
+    recursive EMA seeded later gives different values). Returns a summary.
     """
     db = SessionLocal()
     try:
@@ -164,15 +167,16 @@ def compute_indicators(symbol: str, timeframe: str, lookback: int | None = None)
 
         ind = compute_indicator_frame(df)
 
-        # Rows that are already complete are frozen; skip them entirely.
-        complete_rows = {
-            r[0]
-            for r in db.query(Indicator.open_time)
+        # Incremental: complete rows are frozen. Full history: keep only rows that already
+        # hold the full-history values (compared after the same rounding as stored).
+        stored = {
+            r[0]: r[1:]
+            for r in db.query(Indicator.open_time, *[getattr(Indicator, c) for c in INDICATOR_COLUMNS])
             .filter_by(symbol=symbol, timeframe=timeframe)
             .filter(Indicator.open_time >= candles[0].open_time)
-            .filter(*[getattr(Indicator, col).isnot(None) for col in INDICATOR_COLUMNS])
             .all()
         }
+        complete_rows = {t for t, vals in stored.items() if all(v is not None for v in vals)}
         if lookback:
             # warm-up rows of the window are not real NULLs: never write them
             ind = ind.dropna(subset=INDICATOR_COLUMNS)
@@ -184,29 +188,37 @@ def compute_indicators(symbol: str, timeframe: str, lookback: int | None = None)
             return float(round(float(val), decimals))
 
         decimals = {"rsi_14": 4, "atr_percent": 4, "volume_ratio": 4}
-        rows = []
+        def same(a, b) -> bool:
+            if a is None or b is None:
+                return a is b
+            return abs(float(a) - b) <= 1e-9 * max(1.0, abs(b))
+
+        rows, repaired = [], 0
         for open_time, row in ind.iterrows():
-            if open_time in complete_rows:
-                continue
-            rows.append({
-                "symbol": symbol,
-                "timeframe": timeframe,
-                "open_time": open_time,
-                **{col: to_float(row[col], decimals.get(col, 8)) for col in INDICATOR_COLUMNS},
-            })
+            values = {col: to_float(row[col], decimals.get(col, 8)) for col in INDICATOR_COLUMNS}
+            if lookback:
+                if open_time in complete_rows:
+                    continue
+            elif open_time in stored:
+                if all(same(v, values[c]) for c, v in zip(INDICATOR_COLUMNS, stored[open_time])):
+                    continue          # already holds the full-history values
+                if open_time in complete_rows:
+                    repaired += 1
+            rows.append({"symbol": symbol, "timeframe": timeframe, "open_time": open_time, **values})
 
         if rows:
             chunk_size = 500
             for i in range(0, len(rows), chunk_size):
                 chunk = rows[i : i + chunk_size]
                 stmt = pg_insert(Indicator).values(chunk)
-                incomplete = " OR ".join(f"indicators.{col} IS NULL" for col in INDICATOR_COLUMNS)
-                stmt = stmt.on_conflict_do_update(
-                    constraint="uq_indicator",
-                    set_={col: getattr(stmt.excluded, col) for col in INDICATOR_COLUMNS},
-                    # never overwrite a complete (frozen) row
-                    where=text(incomplete),
-                )
+                set_ = {col: getattr(stmt.excluded, col) for col in INDICATOR_COLUMNS}
+                if lookback:
+                    incomplete = " OR ".join(f"indicators.{col} IS NULL" for col in INDICATOR_COLUMNS)
+                    # incremental: never overwrite a complete (frozen) row
+                    stmt = stmt.on_conflict_do_update(constraint="uq_indicator", set_=set_,
+                                                      where=text(incomplete))
+                else:
+                    stmt = stmt.on_conflict_do_update(constraint="uq_indicator", set_=set_)
                 db.execute(stmt)
 
             db.commit()
@@ -216,6 +228,7 @@ def compute_indicators(symbol: str, timeframe: str, lookback: int | None = None)
             "timeframe": timeframe,
             "candles": len(candles),
             "computed": len(rows),
+            "repaired": repaired,
         }
         logger.info("Indicators computed", **summary)
         return summary

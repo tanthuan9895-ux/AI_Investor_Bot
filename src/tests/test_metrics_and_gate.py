@@ -91,3 +91,17 @@ def test_stale_signal_check_uses_stored_signals(db):
     # created 3h after its trigger bar closed -> generated on stale data
     make_signal(db, signal_uid="stale", trigger_open_time=now - timedelta(hours=4), created_at=now)
     assert _check_stale_data_blocks_signals(db, gate.id)["status"] == "FAIL"
+
+
+def test_gate_drawdown_counts_only_the_versions_own_ledger(db):
+    from app.quality_gate.quality_gate import _evaluate_trading_performance
+    start = datetime.now(timezone.utc) - timedelta(days=2)
+    make_config(db, ledger_start=start)
+    for at, dd in [(start - timedelta(days=5), 40.0), (start + timedelta(hours=1), 2.0)]:
+        db.add(PortfolioState(equity=10000, cash=10000, peak_equity=10000, max_drawdown_pct=dd,
+                              snapshot_at=at))
+    db.commit()
+    winning_outcomes(db)
+    outcomes = db.query(TradeOutcome).all()
+    _, details = _evaluate_trading_performance(outcomes, db, strategy_version=1)
+    assert details["max_drawdown_pct"] == 2.0      # the 40% of an earlier ledger is not counted
