@@ -24,7 +24,7 @@ describe("describeEvent", () => {
 
   it("explains risk rejections in Vietnamese", () => {
     const r = describeEvent(ev("signal_risk_rejected", "BTCUSDT SHORT: Insufficient virtual cash: position 2505.00 > available 1744.26"));
-    expect(r.detail).toBe("BTC/USDT · SHORT · không đủ tiền ảo");
+    expect(r.detail).toBe("BTC/USDT · Short giả định · không đủ tiền ảo");
     expect(r.value).toBeNull();
   });
 

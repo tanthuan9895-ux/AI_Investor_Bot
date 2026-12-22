@@ -1,16 +1,7 @@
 "use client";
 
-import { PageHeader } from "@/components/layout/page-header";
-import { SchedulerStatus } from "@/features/system/components/scheduler-status";
+import { SchedulerView } from "@/features/system/components/scheduler-view";
 
-export default function SchedulerPage() {
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Lịch chạy"
-        subtitle="Lịch và trạng thái các tác vụ tự động"
-      />
-      <SchedulerStatus />
-    </div>
-  );
+export default function Page() {
+  return <SchedulerView />;
 }

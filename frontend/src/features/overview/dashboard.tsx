@@ -6,8 +6,7 @@ import {
   Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
 import {
-  AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, CircleCheck, CircleDashed, CircleX, Clock, Database,
-  Eye, EyeOff, FlaskConical, Info, ShieldAlert, Sparkles, TrendingUp, Zap, type LucideIcon,
+  AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Eye, EyeOff, FlaskConical, Info, Sparkles,
 } from "lucide-react";
 import { ICON_STROKE } from "@/config/icons";
 import { CHART } from "@/lib/chart-theme";
@@ -19,8 +18,9 @@ import {
   COIN_SYMBOLS, useActivity, useExperiments, useMarket, useOverview, usePortfolio, useSeries, useTradingConfig,
 } from "./api";
 import {
-  VERDICT, criterionLabel, describeEvent, firstFailure, hypothesisOf, passed, type ActivityIcon, type Tone,
+  VERDICT, criterionLabel, describeEvent, firstFailure, hypothesisOf, passed,
 } from "./describe";
+import { ACT_ICON, STATUS_CLS, STATUS_ICON } from "./activity-icons";
 import { MIN_SAMPLE, RANGES, bucketText, profitFactorText, sampleNote, shortDay, type RangeKey, type SeriesBucket } from "./model";
 
 const S = ICON_STROKE;
@@ -340,14 +340,6 @@ function MetricsStrip({ range }: { range: RangeKey }) {
 }
 
 /* ---------- activity ---------- */
-
-const ACT_ICON: Record<ActivityIcon, LucideIcon> = {
-  close: CircleCheck, open: TrendingUp, signal: Zap, blocked: ShieldAlert, experiment: FlaskConical, data: Database, error: AlertTriangle,
-};
-const STATUS_ICON: Record<Tone, LucideIcon> = {
-  gain: CircleCheck, loss: CircleX, warn: AlertTriangle, muted: CircleDashed, neutral: Clock, ai: Sparkles,
-};
-const STATUS_CLS: Record<Tone, string> = { gain: "c-gain", loss: "c-loss", warn: "c-warn", muted: "fx-muted", neutral: "fx-muted-2", ai: "c-ai" };
 
 function ActivityCard() {
   const q = useActivity(6);

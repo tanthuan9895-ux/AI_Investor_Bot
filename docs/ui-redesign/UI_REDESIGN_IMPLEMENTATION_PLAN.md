@@ -129,3 +129,17 @@ Each stage is deployed and verified live, then committed on `develop` and merged
   - Forward-paper snapshots do not name their strategy version, and they report 0 instead of null when there are no trades.
   - Learning runs and forward paper return 0 instead of null for ratios with 0 trades.
   - `types/learning.ts` and `types/strategy.ts` lack fields the API sends; they are extended locally in the features.
+
+## Stage 5 notes (2026-12-22)
+- **Hệ thống** has five pages in the v2 design, all Vietnamese:
+  - **Tình trạng**: services (API, database, scheduler, market data, signal generation), the PAPER-only mode with the active strategy, key jobs, and freshness per coin and timeframe.
+  - **Nguồn dữ liệu**: totals, every series with staleness, allowed staleness, candles, gaps and first date, and the three data actions (backfill asks for confirmation).
+  - **Lịch chạy**: real last-run times from `/api/system/status` (`last_success`, `cron_last_run`) for the 15 scheduler jobs, which mirror `INTERVAL_JOBS` / `CRON_JOBS`. The status is "on schedule", "late", "not recorded" or "stopped". The old page had placeholder rows.
+  - **Nhật ký**: real events from `/api/system/events?activity_only=false`, grouped and filterable, with the original text on click. The old page was a placeholder.
+  - **Cài đặt**: read-only trading settings from `/api/trading/config`, the safety rules, display conventions and connection.
+- Event descriptions now label shorts "Short giả định" everywhere (dashboard included), and describe `backfill_complete`.
+- **Backend gaps found (not changed; each needs approval):**
+  - Only `strategy_scan`, `exit_check` and `auto_approval` record their last success. The other interval jobs show "Chưa ghi nhận", and the record resets when the API restarts.
+  - `/api/system/events` returns at most 100 events and has no paging or type filter.
+  - The scheduler job list is not exposed by an endpoint; the frontend mirrors it and must be updated when jobs change.
+  - `POST /api/data/backfill` runs synchronously and can keep the request open for minutes.

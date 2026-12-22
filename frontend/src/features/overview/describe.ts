@@ -27,6 +27,7 @@ const pair = (msg: string) => {
 };
 
 const side = (msg: string) => (/\bSHORT\b/.test(msg) ? "SHORT" : /\bLONG\b/.test(msg) ? "LONG" : null);
+const sideLabel = (msg: string) => ({ SHORT: "Short giả định", LONG: "Long" } as Record<string, string>)[side(msg) ?? ""] ?? null;
 
 export function describeEvent(e: SystemEvent): ActivityRow {
   const p = pair(e.message);
@@ -51,14 +52,14 @@ export function describeEvent(e: SystemEvent): ActivityRow {
     case "paper_order_rejected":
       return { ...base, icon: "blocked", tone: "warn", status: "Bị từ chối", title: "Lệnh giả lập bị từ chối", detail: join(p) || "—" };
     case "signal_approved":
-      return { ...base, icon: "signal", tone: "neutral", status: "Đã duyệt", title: "Tín hiệu được duyệt", detail: join(p, side(e.message)) || "—" };
+      return { ...base, icon: "signal", tone: "neutral", status: "Đã duyệt", title: "Tín hiệu được duyệt", detail: join(p, sideLabel(e.message)) || "—" };
     case "signal_rejected":
     case "signal_auto_rejected":
-      return { ...base, icon: "signal", tone: "muted", status: "Bỏ qua", title: "Tín hiệu không vào lệnh", detail: join(p, side(e.message)) || "—" };
+      return { ...base, icon: "signal", tone: "muted", status: "Bỏ qua", title: "Tín hiệu không vào lệnh", detail: join(p, sideLabel(e.message)) || "—" };
     case "signal_risk_rejected": {
       const why = /insufficient virtual cash/i.test(e.message) ? "không đủ tiền ảo"
         : /max.*position|concurrent/i.test(e.message) ? "đã đủ số vị thế tối đa" : "vượt giới hạn rủi ro";
-      return { ...base, icon: "blocked", tone: "warn", status: "Bị chặn", title: "Quản lý rủi ro chặn tín hiệu", detail: join(p, side(e.message), why) };
+      return { ...base, icon: "blocked", tone: "warn", status: "Bị chặn", title: "Quản lý rủi ro chặn tín hiệu", detail: join(p, sideLabel(e.message), why) };
     }
     case "experiments_run":
       return { ...base, icon: "experiment", tone: "ai", status: "Hoàn tất", title: "Chạy thí nghiệm", detail: "Học máy" };
@@ -70,6 +71,12 @@ export function describeEvent(e: SystemEvent): ActivityRow {
       return { ...base, icon: "experiment", tone: "warn", status: "Chưa kết luận", title: "Thí nghiệm chưa kết luận", detail: "Học máy" };
     case "strategy_rewrite_proposed":
       return { ...base, icon: "experiment", tone: "ai", status: "Chờ bạn duyệt", title: "Đề xuất đổi chiến lược", detail: "Học máy" };
+    case "backfill_complete": {
+      const m = e.message.match(/\/(\w+): (\d+) candles stored/);
+      const tf = m ? ({ "1h": "nến 1 giờ", "4h": "nến 4 giờ", "1d": "nến ngày" } as Record<string, string>)[m[1]] ?? m[1] : null;
+      return { ...base, icon: "data", tone: "muted", status: "Hoàn tất", title: "Lưu nến lịch sử",
+        detail: join(p, tf, m ? `${Number(m[2]).toLocaleString("vi-VN")} nến` : null) || "Dữ liệu" };
+    }
     case "history_backfill":
       return { ...base, icon: "data", tone: "muted", status: "Hoàn tất", title: "Bổ sung dữ liệu lịch sử", detail: "Dữ liệu" };
     case "backfill_error":
