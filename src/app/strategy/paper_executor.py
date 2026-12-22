@@ -66,14 +66,15 @@ from app.strategy.exit_rules import exit_hit, price_hit
 from app.strategy.marks import mark_price, settle_funding
 from app.strategy.risk_manager import available_cash, update_portfolio_snapshot
 from app.strategy.rules import time_exit_due
-from app.strategy.sma_trend import find_sma_exit, is_sma_trend
+from app.strategy.sma_trend import find_short_signal_exit, find_sma_exit, is_sma_trend
 
 logger = structlog.get_logger()
 
 PAPER_COST_SCENARIO = "NORMAL"
 IMPACT_LOOKBACK_BARS = 20
 EXIT_STATUS = {"SL": "CLOSED_SL", "SL_GAP": "CLOSED_SL", "TP": "CLOSED_TP", "TP_GAP": "CLOSED_TP",
-               "MANUAL": "CLOSED_MANUAL", "TIME": "CLOSED_TIME", "SIGNAL": "CLOSED_SIGNAL"}
+               "MANUAL": "CLOSED_MANUAL", "TIME": "CLOSED_TIME", "SIGNAL": "CLOSED_SIGNAL",
+               "REGIME": "CLOSED_SIGNAL"}
 MID_AT_TRIGGER = "MID_AT_TRIGGER_PRICE"
 MARK_FROM_CANDLE = "MID_FROM_LAST_1H_CANDLE"
 PERP_SHAPE_ON_SPOT_MID = "PERP_BOOK_SHAPE_ON_SPOT_REFERENCE"
@@ -449,6 +450,25 @@ def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: s
 
 
 def find_exit(db: Session, trade: PaperTrade, now: datetime, config: StrategyConfig | None = None):
+    """First exit of `trade`: (reference_price, reason, time) or None.
+
+    SMA_TREND versions: LONG trades exit on the daily SMA signal; SHORT trades (RS-1 short
+    book) on their stop/target, or on a daily-close signal (time limit, regime turned bull),
+    whichever comes first (a stop/target at the same time wins). Other versions: stop/target,
+    plus the optional time stop.
+    """
+    if is_sma_trend(config):
+        if trade.direction == "LONG":
+            return find_sma_exit(db, trade, config, now)
+        level = _find_level_exit(db, trade, now, None)
+        signal = find_short_signal_exit(db, trade, config, now)
+        if level and signal:
+            return level if level[2] <= signal[2] else signal
+        return level or signal
+    return _find_level_exit(db, trade, now, config)
+
+
+def _find_level_exit(db: Session, trade: PaperTrade, now: datetime, config: StrategyConfig | None = None):
     """First stop/target hit after entry: (reference_price, reason, time) or None.
 
     With a time stop on the trade's strategy version (`config.max_hold_hours`), a closed
@@ -459,8 +479,6 @@ def find_exit(db: Session, trade: PaperTrade, now: datetime, config: StrategyCon
     every 1h bar opening at/after the entry (closed or still forming). The part of the
     entry bar before the entry is never used (it happened before the position existed).
     """
-    if is_sma_trend(config):
-        return find_sma_exit(db, trade, config, now)
     if trade.stop_loss is None or trade.take_profit is None:
         return None
     entry = _utc(trade.entry_time)

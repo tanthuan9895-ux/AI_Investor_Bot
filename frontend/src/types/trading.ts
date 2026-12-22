@@ -56,6 +56,9 @@ export interface StrategyConfig {
   strategy_type?: "PULLBACK" | "SMA_TREND";
   sma_length?: number | null;
   vol_target_pct?: number | null;
+  allow_short?: boolean;
+  short_module?: string | null;
+  regime_sma_length?: number | null;
   max_concurrent_positions: number;
   min_reward_risk_ratio: number;
   maker_fee_pct: number;

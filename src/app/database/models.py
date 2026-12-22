@@ -202,6 +202,11 @@ class StrategyConfig(Base):
                                                server_default="PULLBACK")
     sma_length: Mapped[int | None] = mapped_column(Integer, nullable=True)
     vol_target_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # SMA_TREND short add-on (RS-1): FAILED_RALLY or NULL; BTC regime SMA, target in R, max days
+    short_module: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    regime_sma_length: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    short_target_r: Mapped[float | None] = mapped_column(Float, nullable=True)
+    short_max_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     role: Mapped[str] = mapped_column(String(12), nullable=False, default="LIVE",
                                       server_default="LIVE")

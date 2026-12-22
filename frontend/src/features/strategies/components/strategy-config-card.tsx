@@ -92,7 +92,9 @@ export function StrategyConfigCard() {
               config.strategy_type === "SMA_TREND"
                 ? {
                     label: "Rule",
-                    value: `Daily close vs SMA${config.sma_length ?? 50}, size ${formatPercent(config.vol_target_pct ?? 10)} / vol`,
+                    value:
+                      `Daily close vs SMA${config.sma_length ?? 50}, size ${formatPercent(config.vol_target_pct ?? 10)} / vol` +
+                      (config.short_module ? ` + short when BTC < SMA${config.regime_sma_length ?? 100}` : ""),
                   }
                 : { label: "Risk Per Trade", value: formatPercent(config.risk_per_trade_pct) },
               {
