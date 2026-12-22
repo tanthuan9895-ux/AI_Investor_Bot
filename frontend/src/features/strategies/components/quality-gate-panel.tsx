@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CircleCheck, CircleHelp, CircleX, Loader2, Lock, MessageSquare, ShieldCheck } from "lucide-react";
 import { ICON_STROKE } from "@/config/icons";
-import { dayTime, money, pct, rMultiple, toneClass } from "@/lib/num";
+import { dayTime, money, pct, toneClass } from "@/lib/num";
 import { formatRelativeTime } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { QualityGateDetail } from "@/types";
 import { useGateReportDetail, useReviewGateReport } from "../hooks/use-strategies";
 import {
-  assessmentLabel, categoryLabel, checkDetailLabel, checkNameLabel, decisionLabel, parseReportText, regimeLabel,
+  assessmentLabel, categoryLabel, checkDetailLabel, checkNameLabel, criterionRow, decisionLabel, reportAssessment,
 } from "../lib/labels";
 import { Card, Criterion, Empty, Failed, type CheckState } from "./fx-bits";
 
@@ -36,32 +36,21 @@ export function VerdictChip({ status }: { status: string | null | undefined }) {
 
 /* ---------- trading track ---------- */
 
+const KIND_TITLE = {
+  sample: "Đủ mẫu — thiếu điều kiện nào thì kết luận “Chưa kết luận”",
+  performance: "Hiệu quả — trượt điều kiện nào thì kết luận “Không đạt”",
+} as const;
+
 function TradingCard({ r }: { r: QualityGateDetail }) {
   const tm = r.trading_metrics;
-  const { thresholds: t } = parseReportText(r.report_text);
   const regimes = tm.regimes_covered ? tm.regimes_covered.split(",").map((x) => x.trim()).filter(Boolean) : [];
   const noTrades = tm.closed_trades === 0;
-  const st = (ok: boolean | null): CheckState => (ok == null ? "open" : ok ? "pass" : "fail");
-  const nd = "Chưa có lệnh đóng";
-
-  const rows: { label: string; state: CheckState; value: string; required: string; reason?: string }[] = [
-    { label: "Lệnh đã đóng", state: st(tm.closed_trades >= t.minTrades), value: String(tm.closed_trades),
-      required: `cần ≥ ${t.minTrades}`, reason: tm.closed_trades < t.minTrades ? `Thiếu ${t.minTrades - tm.closed_trades} lệnh để mẫu đủ lớn` : undefined },
-    { label: "Profit Factor", state: st(tm.profit_factor == null ? null : tm.profit_factor >= t.minProfitFactor),
-      value: money(tm.profit_factor, { sign: false }), required: `cần ≥ ${money(t.minProfitFactor, { sign: false, d: 1 })}`,
-      reason: tm.profit_factor == null ? nd : undefined },
-    { label: "Sụt giảm lớn nhất", state: st(tm.max_drawdown_pct == null || noTrades ? null : Math.abs(tm.max_drawdown_pct) <= t.maxDrawdownPct),
-      value: tm.max_drawdown_pct == null || noTrades ? "—" : pct(Math.abs(tm.max_drawdown_pct), { d: 2 }),
-      required: `cần ≤ ${pct(t.maxDrawdownPct, { d: 0 })}`, reason: tm.max_drawdown_pct == null || noTrades ? nd : undefined },
-    { label: "Kỳ vọng mỗi lệnh", state: st(tm.expectancy_r == null || noTrades ? null : tm.expectancy_r > 0),
-      value: noTrades ? "—" : rMultiple(tm.expectancy_r, true), required: "cần > 0R", reason: noTrades ? nd : undefined },
-    { label: "Số ngày chạy thử PAPER", state: st(tm.forward_paper_days >= t.minForwardDays), value: `${tm.forward_paper_days} ngày`,
-      required: `cần ≥ ${t.minForwardDays} ngày` },
-    { label: "Trạng thái thị trường đã gặp", state: st(regimes.length >= t.minRegimes), value: String(regimes.length),
-      required: `cần ≥ ${t.minRegimes}`, reason: regimes.length ? regimes.map(regimeLabel).join(", ") : undefined },
-    { label: "Mẫu đủ lớn", state: tm.sample_sufficient ? "pass" : "fail", value: tm.sample_sufficient ? "Có" : "Không",
-      required: "theo đánh giá của hệ thống" },
-  ];
+  // pass / fail and thresholds come from the API (`criteria`); nothing is judged here
+  const criteria = r.criteria ?? [];
+  const groups = (["sample", "performance"] as const).map((kind) => ({
+    kind, rows: criteria.filter((c) => c.kind === kind).map((c) => criterionRow(c, regimes)),
+  })).filter((g) => g.rows.length);
+  const sample: CheckState = tm.sample_sufficient ? "pass" : "fail";
 
   return (
     <Card label="Hiệu quả giao dịch PAPER">
@@ -70,8 +59,18 @@ function TradingCard({ r }: { r: QualityGateDetail }) {
         <VerdictChip status={r.trading_status} />
       </div>
       <div className="fx-caption mt-1">Lệnh giả lập đã đóng của v{r.strategy_version} · ngưỡng tạm thời của hệ thống</div>
-      <div className="fx-criteria" role="list" aria-label="Điều kiện giao dịch">
-        {rows.map((x) => <Criterion key={x.label} {...x} />)}
+      {groups.length === 0 ? (
+        <div className="mt-4"><Empty title="Báo cáo này không có danh sách điều kiện" text="Xem báo cáo gốc bên dưới." /></div>
+      ) : groups.map((g) => (
+        <div key={g.kind} className="mt-4">
+          <div className="fx-caption">{KIND_TITLE[g.kind]}</div>
+          <div className="fx-criteria" role="list" aria-label={KIND_TITLE[g.kind]}>
+            {g.rows.map(({ key, ...x }) => <Criterion key={key} {...x} />)}
+          </div>
+        </div>
+      ))}
+      <div className="fx-criteria" role="list" aria-label="Đánh giá mẫu của hệ thống">
+        <Criterion state={sample} label="Mẫu đủ lớn" value={tm.sample_sufficient ? "Có" : "Không"} required="theo đánh giá của hệ thống" />
       </div>
       <div className="mt-3">
         <div className="fx-kv"><span>Tỉ lệ thắng</span><span className="num">{noTrades || tm.win_rate == null ? "—" : pct(tm.win_rate)}</span></div>
@@ -226,7 +225,7 @@ export function QualityGatePanel({ gateId }: QualityGatePanelProps) {
   if (isError || !r) return <Card><Failed what={`báo cáo #${gateId}`} retry={() => refetch()} /></Card>;
 
   const v = verdictOf(r.overall_status as Verdict);
-  const { assessment } = parseReportText(r.report_text);
+  const assessment = reportAssessment(r.report_text);
 
   return (
     <div className="flex flex-col gap-6">

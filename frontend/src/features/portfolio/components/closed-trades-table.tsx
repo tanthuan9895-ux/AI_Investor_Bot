@@ -43,7 +43,8 @@ export function ClosedTradesTable({ limit = 200 }: { limit?: number }) {
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [shown, setShown] = useState(PAGE);
 
-  const all = useMemo(() => q.data?.trades ?? [], [q.data]);
+  const all = useMemo(() => q.data?.pages.flatMap((p) => p.trades) ?? [], [q.data]);
+  const total = q.data?.pages[0]?.total ?? null;
   const coins = useMemo(() => coinsOf(all), [all]);
 
   const trades = useMemo(() => {
@@ -170,11 +171,19 @@ export function ClosedTradesTable({ limit = 200 }: { limit?: number }) {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className="fx-caption">
               Đang hiện {Math.min(shown, trades.length)} / {trades.length} lệnh
-              {all.length >= limit && ` · chỉ tải ${limit} lệnh gần nhất`}
+              {q.hasNextPage && total != null && ` · đã tải ${all.length} / ${total} lệnh (bộ lọc chỉ áp dụng trên lệnh đã tải)`}
             </span>
-            {shown < trades.length && (
-              <button type="button" className="fx-select" onClick={() => setShown((n) => n + PAGE)}>Hiện thêm {PAGE} lệnh</button>
-            )}
+            <span className="flex flex-wrap gap-2">
+              {shown < trades.length && (
+                <button type="button" className="fx-select" onClick={() => setShown((n) => n + PAGE)}>Hiện thêm {PAGE} lệnh</button>
+              )}
+              {q.hasNextPage && (
+                <button type="button" className="fx-select" disabled={q.isFetchingNextPage}
+                  onClick={() => q.fetchNextPage()}>
+                  {q.isFetchingNextPage ? "Đang tải…" : `Tải thêm ${limit} lệnh cũ hơn`}
+                </button>
+              )}
+            </span>
           </div>
         </>
       )}

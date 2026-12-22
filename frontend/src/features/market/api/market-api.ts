@@ -28,6 +28,22 @@ export function fetchIndicators(
   );
 }
 
+/** SMA of closed candles (GET /api/data/sma), the same average the SMA trend strategy uses. */
+export interface SmaResponse {
+  symbol: string;
+  timeframe: string;
+  length: number;
+  count: number;
+  points: { open_time: string; sma: number }[];
+}
+
+export function fetchSma(symbol: string, timeframe: string, length = 50, limit = 200): Promise<SmaResponse> {
+  return apiGet<SmaResponse>(`/api/data/sma/${symbol}/${timeframe}`, {
+    length: String(length),
+    limit: String(limit),
+  });
+}
+
 export function fetchSymbolFreshness(
   symbol: string,
   timeframe: string,

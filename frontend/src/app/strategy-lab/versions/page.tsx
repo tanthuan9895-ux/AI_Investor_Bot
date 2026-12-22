@@ -9,7 +9,7 @@ export default function StrategyVersionsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Phiên bản chiến lược"
-        subtitle="Tham số của phiên bản đang chạy và các phiên bản đã được backtest hoặc thí nghiệm."
+        subtitle="Tham số của phiên bản đang chạy và mọi phiên bản đã lưu, với số lần backtest và thí nghiệm."
       />
       <StrategyConfigCard />
       <VersionHistoryCard />

@@ -33,7 +33,9 @@ export function GateHistoryTable({ reports, selectedId, onSelect, isLoading, isE
                 <tr>
                   <th>Báo cáo</th><th>Kết luận</th><th className="fx-hide-sm">Hệ thống</th><th className="fx-hide-sm">Giao dịch</th>
                   <th className="num">Lệnh</th><th className="num fx-hide-sm">Profit Factor</th><th className="num fx-hide-sm">Kỳ vọng</th>
-                  <th className="num fx-hide-sm">Sụt giảm</th><th className="fx-hide-sm">Quyết định</th>
+                  <th className="num fx-hide-sm">Sụt giảm</th>
+                  <th className="num fx-hide-sm" title="Số điều kiện của cổng đã đạt, theo hệ thống">Điều kiện đạt</th>
+                  <th className="fx-hide-sm">Quyết định</th>
                 </tr>
               </thead>
               <tbody>
@@ -56,6 +58,8 @@ export function GateHistoryTable({ reports, selectedId, onSelect, isLoading, isE
                       <td className="num fx-hide-sm">{r.profit_factor == null ? <span className="fx-muted">—</span> : money(r.profit_factor, { sign: false })}</td>
                       <td className="num fx-hide-sm">{none || r.expectancy_r == null ? <span className="fx-muted">—</span> : rMultiple(r.expectancy_r, true)}</td>
                       <td className="num fx-hide-sm">{none || r.max_drawdown_pct == null ? <span className="fx-muted">—</span> : <span className="c-loss">{pct(-Math.abs(r.max_drawdown_pct), { sign: true })}</span>}</td>
+                      <td className="num fx-hide-sm">{r.criteria?.length
+                        ? `${r.criteria.filter((c) => c.met === true).length} / ${r.criteria.length}` : <span className="fx-muted">—</span>}</td>
                       <td className="fx-hide-sm fx-muted-2">{r.review_decision ? decisionLabel(r.review_decision) : "Chưa xem xét"}</td>
                     </tr>
                   );

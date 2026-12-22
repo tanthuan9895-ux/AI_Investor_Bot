@@ -6,8 +6,9 @@ import { ICON_STROKE } from "@/config/icons";
 import { dayTime, money, pct } from "@/lib/num";
 import { strategyLong } from "@/lib/strategy-label";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { StrategyConfig } from "@/types";
+import type { StrategyConfigWithRules } from "../api/strategy-api";
 import { useStrategyConfig } from "../hooks/use-strategies";
+import { shortRuleText } from "../lib/labels";
 import { Card, Failed } from "./fx-bits";
 
 const S = ICON_STROKE;
@@ -37,11 +38,11 @@ const usd = (v: number | null | undefined) => (v == null ? "—" : `${money(v, {
 const pc = (v: number | null | undefined, d = 2) => (v == null ? "—" : pct(v, { d }));
 const n1 = (v: number | null | undefined) => (v == null ? "—" : money(v, { sign: false, d: 0 }));
 
-function groups(c: StrategyConfig): { title: string; note?: string; rows: Row[] }[] {
+function groups(c: StrategyConfigWithRules): { title: string; note?: string; rows: Row[] }[] {
   const sma = c.strategy_type === "SMA_TREND";
   const smaLen = c.sma_length ?? null;
   const short = sma && !!c.allow_short && !!c.short_module;
-  const regime = c.regime_sma_length ?? null;
+  const rs1 = short ? shortRuleText(c.short_rules) : null;
 
   const risk: Row[] = [
     ["Vốn ảo ban đầu", usd(c.paper_equity)],
@@ -57,7 +58,7 @@ function groups(c: StrategyConfig): { title: string; note?: string; rows: Row[] 
     ? [
       ["Khung thời gian", "Nến ngày, chốt lúc 00:00 UTC"],
       ["Long", smaLen == null ? "—" : `Giá đóng cửa ngày trên SMA${smaLen}`],
-      ["Short giả định", short ? `RS-1: BTC ≤ SMA${regime ?? "—"} và nhịp hồi lên SMA${smaLen ?? "—"} thất bại` : "Không dùng"],
+      ["Short giả định", !short ? "Không dùng" : rs1 ? rs1.entry : "—", rs1?.entryDetail],
       ["Mỗi coin", "Một vị thế; Long và Short không cùng lúc"],
     ]
     : [
@@ -71,9 +72,9 @@ function groups(c: StrategyConfig): { title: string; note?: string; rows: Row[] 
       ["Long", smaLen == null ? "—" : `Giá đóng cửa ngày ≤ SMA${smaLen}`],
       ["Cắt lỗ / chốt lời cố định cho Long", "Không có"],
       ...(short ? [
-        ["Short giả định: cắt lỗ", "Đỉnh cao nhất 5 ngày gần nhất"] as Row,
-        ["Short giả định: chốt lời", "2R"] as Row,
-        ["Short giả định: đóng sớm", `BTC lên lại trên SMA${regime ?? "—"} hoặc sau 15 phiên`] as Row,
+        ["Short giả định: cắt lỗ", rs1?.stop ?? "—"] as Row,
+        ["Short giả định: chốt lời", rs1?.target ?? "—"] as Row,
+        ["Short giả định: đóng sớm", rs1?.early ?? "—"] as Row,
       ] : []),
     ]
     : [["Thoát lệnh", "Theo cắt lỗ / chốt lời của kế hoạch lệnh"]];
@@ -98,7 +99,7 @@ function groups(c: StrategyConfig): { title: string; note?: string; rows: Row[] 
   return [
     { title: "Rủi ro và vốn", rows: risk },
     { title: "Điều kiện vào lệnh", rows: entry, note: sma ? "Quyết định trên nến ngày đã đóng; không dùng dữ liệu nến chưa đóng." : undefined },
-    { title: "Điều kiện thoát lệnh", rows: exit, note: short ? "Số ngày và mục tiêu R của Short theo đặc tả RS-1 trong mã chiến lược." : undefined },
+    { title: "Điều kiện thoát lệnh", rows: exit, note: short ? "Luật Short đọc thẳng từ mã chiến lược qua API, chỉ để xem." : undefined },
     { title: "Chi phí giả định", rows: costs, note: "Dùng để trừ phí khi tính lời/lỗ ròng của lệnh giả lập và backtest." },
     { title: "Ngưỡng điểm tín hiệu", rows: score,
       note: sma ? "Chỉ áp dụng cho chiến lược chấm điểm (PULLBACK). Chiến lược SMA50 hiện tại không dùng các ngưỡng này." : undefined },

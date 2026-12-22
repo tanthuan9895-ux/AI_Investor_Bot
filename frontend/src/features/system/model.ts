@@ -3,10 +3,6 @@
  * for the audit log, and small display helpers. No trading metric is computed here.
  */
 
-import type { SystemStatus } from "@/features/overview/model";
-
-export type SystemStatusFull = SystemStatus & { cron_last_run?: Record<string, string | null> };
-
 export type JobGroup = "data" | "trading" | "learning";
 
 export interface Job {
@@ -22,7 +18,8 @@ export interface Job {
   periodH?: number;
 }
 
-/** Same jobs, intervals and cron times as INTERVAL_JOBS / CRON_JOBS in the backend scheduler. */
+/** Vietnamese descriptions of the backend jobs. The job list, cadence and run times come from
+ *  GET /api/system/jobs; a job missing here still shows, under its backend name. */
 export const JOBS: Job[] = [
   { id: "collect_1h", group: "data", title: "Thu thập nến 1 giờ", what: "Lấy nến mới từ Binance (dữ liệu công khai) và tính chỉ báo", schedule: "Mỗi 5 phút", everyMin: 5 },
   { id: "collect_4h", group: "data", title: "Thu thập nến 4 giờ", what: "Lấy nến mới và tính chỉ báo", schedule: "Mỗi 15 phút", everyMin: 15 },
@@ -47,26 +44,68 @@ export const GROUP_LABEL: Record<JobGroup, string> = {
   learning: "Học máy",
 };
 
-export type JobState = "ok" | "late" | "unknown" | "stopped";
+export type JobState = "ok" | "late" | "failed" | "unknown" | "stopped";
+
+/** One job from GET /api/system/jobs (last runs survive API restarts). */
+export interface ApiJob {
+  id: string;
+  name: string;
+  kind: "interval" | "cron";
+  every_seconds: number | null;
+  cron: string | null;
+  next_run_at: string | null;
+  last_success_at: string | null;
+  last_failure_at: string | null;
+  last_error: string | null;
+}
+
+export interface JobsResponse {
+  scheduler_running: boolean;
+  jobs: ApiJob[];
+}
+
+export interface JobRow {
+  job: Job;
+  api: ApiJob;
+  run: JobRun & { next: string | null; error: string | null };
+}
+
+/** Merge the backend job list with the Vietnamese descriptions and judge each job's state. */
+export function jobRows(res: JobsResponse, now = Date.now()): JobRow[] {
+  const meta = new Map(JOBS.map((j) => [j.id, j]));
+  const rows = res.jobs.map((api) => {
+    const job: Job = meta.get(api.id) ?? {
+      id: api.id, group: api.kind === "cron" ? "learning" : "data", title: api.name, what: "",
+      schedule: api.every_seconds ? `Mỗi ${duration(api.every_seconds)}` : "Theo lịch cố định",
+    };
+    const t = (x: string | null) => (x ? new Date(x).getTime() : null);
+    const last = api.last_success_at;
+    const failedLast = api.last_failure_at != null && (t(last) == null || t(api.last_failure_at)! > t(last)!);
+    let state: JobState;
+    if (!res.scheduler_running) state = "stopped";
+    else if (failedLast) state = "failed";
+    else if (!last) state = "unknown";
+    else {
+      const allowed = api.every_seconds != null
+        ? api.every_seconds * 3 * 1000
+        : (job.periodH ?? 24) * 3_600_000 + 3 * 3_600_000;
+      state = now - t(last)! <= allowed ? "ok" : "late";
+    }
+    return { job, api, run: { last, state, next: api.next_run_at, error: failedLast ? api.last_error : null } };
+  });
+  const order = new Map(JOBS.map((j, i) => [j.id, i]));
+  return rows.sort((a, b) => (order.get(a.job.id) ?? 99) - (order.get(b.job.id) ?? 99));
+}
 
 export interface JobRun {
   last: string | null;
   state: JobState;
 }
 
-/** Last run of a job from /api/system/status, and whether it is on schedule. */
-export function jobRun(job: Job, status: SystemStatusFull | undefined, now = Date.now()): JobRun {
-  const last = status?.last_success?.[job.id] ?? status?.cron_last_run?.[job.id] ?? null;
-  if (status && !status.scheduler_running) return { last, state: "stopped" };
-  if (!last) return { last: null, state: "unknown" };
-  const age = now - new Date(last).getTime();
-  const allowed = job.everyMin != null ? job.everyMin * 3 * 60_000 : (job.periodH ?? 24) * 3_600_000 + 3 * 3_600_000;
-  return { last, state: age <= allowed ? "ok" : "late" };
-}
-
 export const JOB_STATE: Record<JobState, { label: string; tone: "gain" | "warn" | "muted" | "loss" }> = {
   ok: { label: "Đúng lịch", tone: "gain" },
   late: { label: "Trễ lịch", tone: "warn" },
+  failed: { label: "Lỗi lần gần nhất", tone: "loss" },
   unknown: { label: "Chưa ghi nhận", tone: "muted" },
   stopped: { label: "Đã dừng", tone: "loss" },
 };
@@ -113,3 +152,10 @@ export const SOURCE_LABEL: Record<string, string> = {
   scheduler: "Lịch chạy",
   learning: "Học máy",
 };
+
+/** Path for one page of /api/system/events over the whole log, optionally limited to some types. */
+export function eventsQuery(offset: number, limit: number, types: string[] | null): string {
+  const p = new URLSearchParams({ limit: String(limit), offset: String(offset), activity_only: "false" });
+  for (const t of types ?? []) p.append("type", t);
+  return `/api/system/events?${p.toString()}`;
+}

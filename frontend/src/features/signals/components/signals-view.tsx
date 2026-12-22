@@ -182,7 +182,7 @@ function HistoryTab() {
                     <StatusBadge status={s.approval_status} size="sm" />
                     {s.rejection_reason && (
                       <div className="mt-1 max-w-[260px] text-[12px] leading-snug fx-muted" title={s.rejection_reason}>
-                        {reasonLabel(s.rejection_reason)}
+                        {reasonLabel(s.rejection_reason, s.rejection_code)}
                       </div>
                     )}
                   </td>

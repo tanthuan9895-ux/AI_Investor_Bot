@@ -38,8 +38,28 @@ export function exitReasonLabel(r: string | null | undefined): string {
 }
 
 /** Backend rejection/risk reasons (English) → Vietnamese; unknown text is kept as written. */
-export function reasonLabel(r: string | null | undefined): string {
+/** Vietnamese label per backend reason code (`rejection_code`, app/api/reason_codes.py). */
+export const REASON_CODE_LABEL: Record<string, string> = {
+  MAX_POSITIONS: "Đã đủ số vị thế tối đa",
+  RISK_PER_TRADE: "Rủi ro mỗi lệnh vượt giới hạn",
+  AGGREGATE_RISK: "Tổng rủi ro vượt giới hạn",
+  INSUFFICIENT_CASH: "Không đủ tiền ảo",
+  LOW_REWARD_RISK: "Tỷ lệ lời/lỗ (R) quá thấp",
+  DUPLICATE_POSITION: "Đã có vị thế cùng coin",
+  SHORT_DISABLED: "Short giả định đang tắt",
+  SCORE_NOT_APPROVABLE: "Điểm tín hiệu chưa đủ để duyệt",
+  SUPERSEDED: "Có tín hiệu mới hơn thay thế",
+  ENTRY_REJECTED: "Lệnh vào bị từ chối khi khớp",
+  EXPIRED: "Tín hiệu đã hết hạn",
+};
+
+/** Reason shown to the owner: the detailed cash message keeps its amounts; otherwise the
+ *  backend code decides; text matching is the fallback for rows without a code. */
+export function reasonLabel(r: string | null | undefined, code?: string | null): string {
   if (!r) return "—";
+  const cash = r.match(/insufficient virtual cash: position ([\d.]+) > available ([\d.]+)/i);
+  if (cash) return `Không đủ tiền ảo: lệnh cần ${cash[1]} USDT, còn ${cash[2]} USDT`;
+  if (code && REASON_CODE_LABEL[code]) return REASON_CODE_LABEL[code];
   const rules: [RegExp, (m: RegExpMatchArray) => string][] = [
     [/insufficient virtual cash: position ([\d.]+) > available ([\d.]+)/i,
       (m) => `Không đủ tiền ảo: lệnh cần ${m[1]} USDT, còn ${m[2]} USDT`],

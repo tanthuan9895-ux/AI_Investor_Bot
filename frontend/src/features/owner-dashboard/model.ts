@@ -24,12 +24,16 @@ export interface PnlMetrics {
   gross: number;
   funding: number;
   costs: CostBreakdown;
+  /** Total costs ÷ trades, from the API; null when there is no closed trade. */
+  avg_cost_per_trade?: number | null;
 }
 
 export interface PnlBucket {
   bucket: string;
   all: PnlMetrics;
   by_symbol: Record<string, PnlMetrics>;
+  /** Running net P&L of the period up to this bucket (API); null for buckets not started yet. */
+  cumulative_net?: number | null;
 }
 
 export interface ClosedTradeRow {

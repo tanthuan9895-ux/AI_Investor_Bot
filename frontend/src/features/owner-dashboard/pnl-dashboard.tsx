@@ -25,6 +25,7 @@ import {
 const S = ICON_STROKE;
 const AXIS = { fill: "#80869c", fontSize: 12 };
 const NET_LINE = "#f3f4f8";
+const CUM_LINE = CHART.line;
 const PERIODS = [
   { value: "day", label: "Ngày" },
   { value: "month", label: "Tháng" },
@@ -161,9 +162,10 @@ function OverTime({ q }: { q: Q }) {
     profit: b.all.trades ? b.all.profit : null,
     loss: b.all.trades ? b.all.loss : null,
     net: b.all.trades ? b.all.net : null,
+    cum: b.cumulative_net ?? null,
     m: b.all,
   }));
-  const ticks = niceTicks(rows.flatMap((r) => [r.profit ?? 0, r.loss ?? 0, r.net ?? 0]));
+  const ticks = niceTicks(rows.flatMap((r) => [r.profit ?? 0, r.loss ?? 0, r.net ?? 0, r.cum ?? 0]));
   const unit = d ? BUCKET_NAME[d.granularity] : "kỳ";
   return (
     <Card className="flex flex-col" label="Lời và lỗ theo thời gian">
@@ -174,6 +176,7 @@ function OverTime({ q }: { q: Q }) {
         <span><Swatch color={CHART.gain} />Lợi nhuận (lệnh thắng)</span>
         <span><Swatch color={CHART.loss} />Lỗ (lệnh thua)</span>
         <span><Swatch color={NET_LINE} line />Ròng</span>
+        <span><Swatch color={CUM_LINE} line />Lũy kế trong kỳ</span>
       </div>
       <div className="mt-4" style={{ height: 260 }}>
         {q.isLoading ? <Skeleton className="h-full w-full rounded-[18px]" /> :
@@ -193,12 +196,15 @@ function OverTime({ q }: { q: Q }) {
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const r = payload[0].payload as (typeof rows)[number];
-                    if (!r.m.trades) return <Tip title={bucketTitle(r.bucket, d.granularity)} rows={[["Lệnh đóng", "0"]]} />;
+                    const cum: [string, ReactNode, string?] =
+                      ["Lũy kế", r.cum == null ? "—" : money(r.cum), r.cum == null ? undefined : toneClass(r.cum)];
+                    if (!r.m.trades) return <Tip title={bucketTitle(r.bucket, d.granularity)} rows={[["Lệnh đóng", "0"], cum]} />;
                     return (
                       <Tip title={`${bucketTitle(r.bucket, d.granularity)} · ${r.m.trades} lệnh`} rows={[
                         ["Lợi nhuận", money(r.m.profit), "c-gain"],
                         ["Lỗ", money(r.m.loss), "c-loss"],
                         ["Ròng", money(r.m.net), toneClass(r.m.net)],
+                        cum,
                       ]} />
                     );
                   }} />
@@ -206,6 +212,9 @@ function OverTime({ q }: { q: Q }) {
                 <Bar dataKey="loss" stackId="pl" fill={CHART.loss} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
                 <Line dataKey="net" stroke={NET_LINE} strokeWidth={2} type="monotone" connectNulls
                   dot={{ r: 2.5, fill: NET_LINE, strokeWidth: 0 }} activeDot={{ r: 5, fill: "#07080e", stroke: NET_LINE, strokeWidth: 2 }}
+                  isAnimationActive={false} />
+                <Line dataKey="cum" stroke={CUM_LINE} strokeWidth={2} strokeDasharray="5 4" type="monotone"
+                  dot={false} activeDot={{ r: 4, fill: "#07080e", stroke: CUM_LINE, strokeWidth: 2 }}
                   isAnimationActive={false} />
               </ComposedChart>
             </ResponsiveContainer>
@@ -247,6 +256,10 @@ function Costs({ q }: { q: Q }) {
             <div>
               <div className="fx-kv"><span style={{ color: "var(--fx-fg)" }}>Tổng chi phí</span><span className="num">{money(t.costs.total, { sign: false })}</span></div>
               <div className="fx-kv">
+                <span title="Tổng chi phí chia cho số lệnh đóng trong kỳ (hệ thống tính)">Chi phí trung bình mỗi lệnh</span>
+                <span className="num">{t.avg_cost_per_trade == null ? <Dash /> : money(t.avg_cost_per_trade, { sign: false })}</span>
+              </div>
+              <div className="fx-kv">
                 <span title="Phí funding của Short giả định: dương là nhận, âm là trả">Phí giữ vị thế (Short giả định)</span>
                 <span className={`num ${toneClass(t.funding)}`}>{money(t.funding)}</span>
               </div>
@@ -275,7 +288,8 @@ function CoinTable({ q, coins }: { q: Q; coins: readonly string[] }) {
                 <tr>
                   <th>Coin</th><th className="num">Lệnh</th><th className="num fx-hide-sm">Thắng / Thua</th>
                   <th className="num">Tỉ lệ thắng</th><th className="num fx-hide-sm">Lợi nhuận</th><th className="num fx-hide-sm">Lỗ</th>
-                  <th className="num fx-hide-sm">Chi phí</th><th className="num fx-hide-sm" title="Phí funding của Short giả định">Phí giữ vị thế</th>
+                  <th className="num fx-hide-sm">Chi phí</th><th className="num fx-hide-sm" title="Tổng chi phí chia cho số lệnh">Chi phí / lệnh</th>
+                  <th className="num fx-hide-sm" title="Phí funding của Short giả định">Phí giữ vị thế</th>
                   <th className="num">Ròng</th>
                 </tr>
               </thead>
@@ -298,6 +312,7 @@ function CoinTable({ q, coins }: { q: Q; coins: readonly string[] }) {
                       <td className={`num fx-hide-sm ${ok ? toneClass(m.profit) : ""}`}>{ok ? money(m.profit) : <Dash />}</td>
                       <td className={`num fx-hide-sm ${ok ? toneClass(m.loss) : ""}`}>{ok ? money(m.loss) : <Dash />}</td>
                       <td className="num fx-hide-sm">{ok ? money(m.costs.total, { sign: false }) : <Dash />}</td>
+                      <td className="num fx-hide-sm">{ok && m.avg_cost_per_trade != null ? money(m.avg_cost_per_trade, { sign: false }) : <Dash />}</td>
                       <td className={`num fx-hide-sm ${ok ? toneClass(m.funding) : ""}`}>{ok ? money(m.funding) : <Dash />}</td>
                       <td className={`num ${ok ? toneClass(m.net) : ""}`}>{ok ? money(m.net) : <Dash />}</td>
                     </tr>

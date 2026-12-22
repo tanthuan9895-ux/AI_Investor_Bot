@@ -87,6 +87,8 @@ export interface MonthlyBreakdown {
   trades_closed: number;
   signals_generated: number;
   period_status: PeriodStatus;
+  /** Trades opened ÷ signals of the month, %, from the API; null when there was no signal. */
+  signal_to_execution_rate?: number | null;
 }
 
 export interface SymbolFrequency {
@@ -105,6 +107,8 @@ export interface TradingFrequency {
   signal_to_execution_rate: number | null;
   monthly_breakdown: MonthlyBreakdown[];
   frequency_by_symbol: Record<string, SymbolFrequency>;
+  /** Stable code for `note` (e.g. LOW_FREQUENCY_BY_DESIGN); the UI shows Vietnamese text for it. */
+  note_code?: string;
   note: string;
 }
 

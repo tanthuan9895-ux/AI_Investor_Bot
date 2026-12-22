@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHead, Dash, Empty, Failed } from "@/features/learning/components/ui";
 import { Hint } from "./monthly-signal-metrics";
 import type { TradingFrequency } from "@/types";
+import { frequencyNote } from "../model";
 
 const AXIS = { fill: "#80869c", fontSize: 12 };
 const SIGNALS = "#80869c";
@@ -27,7 +28,10 @@ export function FrequencyChart({ data, loading, error, retry }: {
       signals: m.signals_generated,
       opened: m.trades_opened,
       closed: m.trades_closed,
+      rate: m.signal_to_execution_rate ?? null,
     }));
+  const note = frequencyNote(data?.note_code);
+  const monthsDesc = rows.slice().reverse();
   const symbols = Object.entries(data?.frequency_by_symbol ?? {}).sort(([a], [b]) => a.localeCompare(b));
   const excluded = data?.months_excluded_before_first_activity ?? 0;
 
@@ -86,6 +90,7 @@ export function FrequencyChart({ data, loading, error, retry }: {
                                 <div className="flex justify-between gap-4"><span>Tín hiệu đã tạo</span><span>{r.signals}</span></div>
                                 <div className="flex justify-between gap-4"><span>Lệnh đã mở</span><span>{r.opened}</span></div>
                                 <div className="flex justify-between gap-4"><span>Lệnh đã đóng</span><span>{r.closed}</span></div>
+                                <div className="flex justify-between gap-4"><span>Tín hiệu thành lệnh</span><span>{pct(r.rate)}</span></div>
                               </div>
                             );
                           }} />
@@ -101,7 +106,8 @@ export function FrequencyChart({ data, loading, error, retry }: {
               </div>
             </div>
 
-            <div>
+            <div className="space-y-6">
+              <div>
               <div className="fx-label text-[14px]">Theo coin</div>
               {loading ? <Skeleton className="mt-3 h-[160px] w-full rounded-[18px]" /> :
                 symbols.length === 0 ? <div className="mt-3"><Empty title="Chưa có lệnh theo coin" /></div> : (
@@ -120,13 +126,35 @@ export function FrequencyChart({ data, loading, error, retry }: {
                     </table>
                   </div>
                 )}
+              </div>
+              <div>
+                <div className="fx-label text-[14px]">Tín hiệu thành lệnh theo tháng</div>
+                {loading ? <Skeleton className="mt-3 h-[120px] w-full rounded-[18px]" /> :
+                  monthsDesc.length === 0 ? <div className="mt-3"><Empty title="Chưa có tháng hoạt động" /></div> : (
+                    <div className="max-h-[220px] overflow-auto" tabIndex={0}>
+                      <table className="fx-table">
+                        <thead><tr><th>Tháng</th><th className="num">Tín hiệu</th><th className="num">Lệnh mở</th><th className="num">Tỉ lệ</th></tr></thead>
+                        <tbody>
+                          {monthsDesc.map((r) => (
+                            <tr key={r.label}>
+                              <td>{r.title}{!r.complete && <span className="fx-caption"> · đang diễn ra</span>}</td>
+                              <td className="num">{r.signals}</td>
+                              <td className="num">{r.opened}</td>
+                              <td className="num">{r.rate == null ? <Dash /> : pct(r.rate)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+              </div>
             </div>
           </div>
 
           <p className="fx-caption mt-4 leading-relaxed">
             Tính từ hoạt động đầu tiên của hệ thống
             {excluded > 0 && <> ({excluded} tháng trước đó không tính vì hệ thống chưa chạy)</>}.
-            Ít lệnh là bình thường khi thị trường không thỏa điều kiện chiến lược; ngưỡng chất lượng tín hiệu không bao giờ bị hạ để tăng số lệnh.
+            {note && <> {note}</>}
           </p>
         </>
       )}

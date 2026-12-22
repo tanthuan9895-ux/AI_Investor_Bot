@@ -5,12 +5,12 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import { Info } from "lucide-react";
 import { ICON_STROKE } from "@/config/icons";
 import { CHART } from "@/lib/chart-theme";
-import { money, pct, toneClass } from "@/lib/num";
+import { money, pct, rMultiple, toneClass } from "@/lib/num";
 import { chronological } from "@/lib/series";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ForwardPaperSnapshot } from "@/types";
-import { useForwardPaper, useStrategyConfig } from "../hooks/use-strategies";
-import { GATE_DEFAULTS, regimeLabel } from "../lib/labels";
+import { useForwardPaper, useGateReports, useStrategyConfig } from "../hooks/use-strategies";
+import { regimeLabel, thresholdsFromCriteria } from "../lib/labels";
 import { Card, Empty, Failed, niceTicks } from "./fx-bits";
 
 const S = ICON_STROKE;
@@ -29,7 +29,7 @@ function EquityTip({ active, payload }: { active?: boolean; payload?: { payload:
   return (
     <div className="fx-tip num">
       <b>{money(d.equity, { sign: false })} USDT</b>
-      {day(d.date)} · ngày thứ {d.days_running}<br />
+      {day(d.date)} · ngày thứ {d.days_running}{d.strategy_version != null && <> · v{d.strategy_version}</>}<br />
       {d.total_trades > 0
         ? <>Lời/lỗ ròng <span className={toneClass(d.net_pnl)}>{money(d.net_pnl)}</span> · {d.total_trades} lệnh</>
         : "Chưa có lệnh đóng"}
@@ -46,6 +46,7 @@ interface ForwardPaperChartProps {
 export function ForwardPaperChart({ strategyVersion, limit = 90 }: ForwardPaperChartProps) {
   const q = useForwardPaper(strategyVersion, limit);
   const cfg = useStrategyConfig();
+  const gate = thresholdsFromCriteria(useGateReports(10).data?.reports[0]?.criteria);
   // API returns newest first; charts and "latest" need chronological order.
   const snaps = useMemo(() => chronological(q.data?.snapshots, (s) => s.date), [q.data]);
   const last = snaps.length ? snaps[snaps.length - 1] : null;
@@ -56,10 +57,13 @@ export function ForwardPaperChart({ strategyVersion, limit = 90 }: ForwardPaperC
   const hasTrades = !!last && last.total_trades > 0;
 
   const stats = last ? [
-    { label: "Số ngày chạy thử", value: `${last.days_running}`, sub: `Cần tối thiểu ${GATE_DEFAULTS.minForwardDays} ngày` },
-    { label: "Lệnh đã đóng", value: String(last.total_trades), sub: `Cần ${GATE_DEFAULTS.minTrades} lệnh để đánh giá` },
+    { label: "Số ngày chạy thử", value: `${last.days_running}`, sub: `Cần tối thiểu ${gate.minForwardDays} ngày` },
+    { label: "Lệnh đã đóng", value: String(last.total_trades), sub: `Cần ${gate.minTrades} lệnh để đánh giá` },
     { label: "Lời/lỗ ròng", value: hasTrades ? money(last.net_pnl) : "—", cls: hasTrades ? toneClass(last.net_pnl) : "",
       sub: hasTrades ? "USDT · sau phí" : "Chưa có lệnh đóng" },
+    { label: "Tỉ lệ thắng", value: pct(last.win_rate), sub: last.win_rate == null ? "Chưa có lệnh đóng" : "Lệnh đã đóng" },
+    { label: "Kỳ vọng mỗi lệnh", value: rMultiple(last.expectancy_r, true), cls: toneClass(last.expectancy_r),
+      sub: last.expectancy_r == null ? "Chưa có lệnh đóng" : `Profit Factor ${money(last.profit_factor, { sign: false })}` },
     { label: "Sụt giảm lớn nhất", value: last.max_drawdown_pct == null ? "—" : pct(-Math.abs(last.max_drawdown_pct), { sign: true, d: 2 }),
       cls: last.max_drawdown_pct ? "c-loss" : "", sub: "Từ đỉnh vốn ảo xuống đáy" },
   ] : [];
@@ -74,7 +78,8 @@ export function ForwardPaperChart({ strategyVersion, limit = 90 }: ForwardPaperC
         </div>
       </div>
       <div className="fx-caption mt-2">
-        Kết quả thật của chiến lược đang chạy trên dữ liệu mới, bằng tiền ảo — không phải mô phỏng quá khứ · USDT · giờ UTC
+        Kết quả thật của chiến lược đang chạy trên dữ liệu mới, bằng tiền ảo — không phải mô phỏng quá khứ
+        {last?.strategy_version != null && <> · phiên bản v{last.strategy_version}</>} · USDT · giờ UTC
       </div>
 
       {q.isLoading ? <Skeleton className="mt-4 h-[260px] w-full rounded-[18px]" /> :
@@ -84,7 +89,7 @@ export function ForwardPaperChart({ strategyVersion, limit = 90 }: ForwardPaperC
             text="Hệ thống ghi lại vốn ảo mỗi ngày khi chiến lược chạy. Biểu đồ sẽ hiện sau lần ghi đầu tiên." /></div>
         ) : (
           <>
-            <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-4">
+            <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
               {stats.map((s) => (
                 <div key={s.label}>
                   <div className="fx-metric-label">{s.label}</div>

@@ -101,12 +101,12 @@ Each stage is deployed and verified live, then committed on `develop` and merged
 - **Shared:**
   - `lib/trading-labels.ts`: direction, pair, exit reason, and Vietnamese risk/rejection reasons;
   - `components/common/direction-chip.tsx`: one neutral chip with an arrow; violet stays AI-only.
-- **Backend gaps found (not changed; each needs approval):**
-  - an exposure field;
-  - `signal_uid` on `/api/trading/positions`;
-  - offset paging on `/api/trading/trades`;
-  - SMA50 in `/api/data/indicators`;
-  - structured reason codes instead of English free text.
+- **Backend gaps found (all fixed 2026-12-22, owner-approved backend fixes):**
+  - an exposure field → fixed: `/api/trading/portfolio` returns `open_notional_usdt` and `exposure_pct`; "Vốn đang dùng" shows them.
+  - `signal_uid` on `/api/trading/positions` → fixed (the tables already link through `/api/trading/trades`).
+  - offset paging on `/api/trading/trades` → fixed: `offset`, `total`; Lịch sử lệnh loads older trades 200 at a time.
+  - SMA50 in `/api/data/indicators` → fixed with `GET /api/data/sma/{symbol}/{timeframe}?length=50`; the market chart draws SMA50.
+  - structured reason codes → fixed: signals carry `rejection_code`; `reasonLabel` maps it to Vietnamese.
 
 ## Stage 4 notes (2026-12-22)
 - **Trí tuệ AI** has nine pages in the v2 design, all Vietnamese:
@@ -122,13 +122,13 @@ Each stage is deployed and verified live, then committed on `develop` and merged
   - **Cổng chất lượng**: the verdict, trading and system checks, the owner review and the history.
 - Backend-written English (insights, proposals, approval notes) is translated by sentence patterns in `features/learning/lib/translate.ts`; unmatched sentences stay in English.
 - **Backend gaps found (not changed; each needs approval):**
-  - `/api/learning/experiments` is about 4 MB because it includes `dev_results.entries`; a summary endpoint would help.
-  - The backtest endpoint simulates PULLBACK only, so the form cannot backtest SMA_TREND v12.
-  - No endpoint lists strategy versions.
-  - The quality-gate report has no per-criterion pass/fail or thresholds; the frontend reads them from the report text.
-  - Forward-paper snapshots do not name their strategy version, and they report 0 instead of null when there are no trades.
-  - Learning runs and forward paper return 0 instead of null for ratios with 0 trades.
-  - `types/learning.ts` and `types/strategy.ts` lack fields the API sends; they are extended locally in the features.
+  - `/api/learning/experiments` is about 4 MB because it includes `dev_results.entries`; a summary endpoint would help. → fixed: the list drops per-trade `entries` unless `include_entries=true`; `/experiments/{id}` keeps them. No list consumer used them.
+  - The backtest endpoint simulates PULLBACK only, so the form cannot backtest SMA_TREND v12. **Still open:** it needs a new SMA_TREND / RS-1 simulator, which touches how strategies are judged; owner decision.
+  - No endpoint lists strategy versions. → fixed: `GET /api/trading/strategy-versions` (role, parent, ledger start, backtest and experiment counts); **Phiên bản chiến lược** lists every stored version from it.
+  - The quality-gate report has no per-criterion pass/fail or thresholds; the frontend reads them from the report text. → fixed: reports carry `criteria` (value, operator, threshold, `met`); the page shows them grouped as sample vs performance, and the trial meters take thresholds from the latest report. Report-text parsing is kept only for the assessment line.
+  - Forward-paper snapshots do not name their strategy version, and they report 0 instead of null when there are no trades. → fixed: snapshots carry `strategy_version`; win rate, Profit Factor and expectancy are null before the first closed trade.
+  - Learning runs and forward paper return 0 instead of null for ratios with 0 trades. → fixed: both return null; the pages show "—" from the API value.
+  - `types/learning.ts` and `types/strategy.ts` lack fields the API sends; they are extended locally in the features. → fixed for the new fields (`criteria`, `strategy_version`, `StrategyVersion`, `ShortRules`). The RS-1 rules on the strategy pages now come from `short_rules` of `/api/trading/config` instead of hardcoded text.
 
 ## Stage 5 notes (2026-12-22)
 - **Hệ thống** has five pages in the v2 design, all Vietnamese:
@@ -138,11 +138,11 @@ Each stage is deployed and verified live, then committed on `develop` and merged
   - **Nhật ký**: real events from `/api/system/events?activity_only=false`, grouped and filterable, with the original text on click. The old page was a placeholder.
   - **Cài đặt**: read-only trading settings from `/api/trading/config`, the safety rules, display conventions and connection.
 - Event descriptions now label shorts "Short giả định" everywhere (dashboard included), and describe `backfill_complete`.
-- **Backend gaps found (not changed; each needs approval):**
-  - Only `strategy_scan`, `exit_check` and `auto_approval` record their last success. The other interval jobs show "Chưa ghi nhận", and the record resets when the API restarts.
-  - `/api/system/events` returns at most 100 events and has no paging or type filter.
-  - The scheduler job list is not exposed by an endpoint; the frontend mirrors it and must be updated when jobs change.
-  - `POST /api/data/backfill` runs synchronously and can keep the request open for minutes.
+- **Backend gaps found (all fixed 2026-12-22):**
+  - Only three jobs recorded their last success, in memory → fixed: every job records its last success and failure in `scheduler_job_runs` (migration 0015), kept across restarts.
+  - `/api/system/events` had no paging or type filter → fixed: `offset`, repeatable `type`, `total`, plus `GET /api/system/event-types`; Nhật ký pages 50 at a time and its group filter covers the whole log.
+  - The job list was mirrored in the frontend → fixed: `GET /api/system/jobs` (cadence, next run, last success/failure, last error); the frontend keeps only Vietnamese descriptions and shows unknown jobs by their backend name.
+  - `POST /api/data/backfill` was synchronous → fixed: it returns 202 and runs in the background; `GET /api/data/backfill/status` is polled every 3 s while it runs.
 
 ## Stage 6 notes (2026-12-22)
 - Root font size is now 16px (browser default).
@@ -161,7 +161,7 @@ Each stage is deployed and verified live, then committed on `develop` and merged
   - the 404 page is in Vietnamese.
 - **Final sweep:** no axe violations and no page-level overflow at any width. The only console message is the expected 404 on the 404 route. In one run, the ~4 MB `/api/learning/experiments` request failed once inside the test proxy and passed on rerun; this is the known payload-size gap.
 - **Backend gaps found (not changed; each needs approval):**
-  - `/api/analytics/pnl` has no cumulative series.
-  - `/api/analytics/pnl` returns 0 instead of null for periods with no trades.
-  - No average cost per trade, and no monthly signal conversion rate.
-  - The frequency note is English-only.
+  - `/api/analytics/pnl` has no cumulative series. → fixed: each bucket has `cumulative_net` (null for buckets not started); **Báo cáo lời/lỗ** draws it as a dashed line.
+  - `/api/analytics/pnl` returns 0 instead of null for periods with no trades. → handled: a 0 net for an empty bucket is a true 0; every ratio (win rate, average cost) is null without trades, and the page shows "—" for empty buckets.
+  - No average cost per trade, and no monthly signal conversion rate. → fixed: `avg_cost_per_trade` on totals, coins and buckets; `signal_to_execution_rate` per month in `/api/analytics/frequency`. Both are shown as sent.
+  - The frequency note is English-only. → fixed: `note_code` (`LOW_FREQUENCY_BY_DESIGN`) is shown in Vietnamese.

@@ -11,7 +11,7 @@ import {
 import { coinBase } from "@/lib/trading-labels";
 import { Card, CardHead, Failed, Meters, Rows } from "@/features/learning/components/ui";
 import {
-  useDataFreshness, useDataStats, useTriggerBackfill, useTriggerCollect, useTriggerComputeIndicators,
+  useBackfillStatus, useDataFreshness, useDataStats, useTriggerBackfill, useTriggerCollect, useTriggerComputeIndicators,
 } from "../hooks/use-system";
 import { TF_LABEL, duration } from "../model";
 import { Status } from "./bits";
@@ -116,16 +116,29 @@ function Result({ m, ok }: { m: { isPending: boolean; isSuccess: boolean; isErro
   return null;
 }
 
+/** The backfill runs in the background on the server: its state comes from the status poll. */
+function BackfillResult({ starting }: { starting: boolean }) {
+  const st = useBackfillStatus().data;
+  if (starting || st?.status === "running")
+    return <span className="inline-flex items-center gap-1 fx-caption"><Loader2 size={12} className="animate-spin" />Đang chạy nền…</span>;
+  if (st?.status === "complete")
+    return <span title={st.finished_at ? `Xong lúc ${new Date(st.finished_at).toLocaleString("vi-VN")}` : undefined}><Status tone="gain">Đã xong</Status></span>;
+  if (st?.status === "failed")
+    return <span title={st.error ?? undefined}><Status tone="loss">Không thành công</Status></span>;
+  return null;
+}
+
 function DataActions() {
   const [confirm, setConfirm] = useState(false);
   const backfill = useTriggerBackfill();
+  const backfillRunning = useBackfillStatus().data?.status === "running";
   const collect = useTriggerCollect();
   const compute = useTriggerComputeIndicators();
 
   const actions = [
     { key: "collect", Icon: RefreshCw, title: "Thu thập nến mới nhất", text: "Lấy ngay các nến vừa đóng thay vì chờ lịch chạy.", m: collect, ok: "Đã thu thập", run: () => collect.mutate() },
     { key: "compute", Icon: Calculator, title: "Tính lại chỉ báo", text: "Tính lại EMA, RSI, MACD, ATR từ nến đã lưu. Không đổi giá.", m: compute, ok: "Đã tính lại", run: () => compute.mutate() },
-    { key: "backfill", Icon: Download, title: "Bổ sung dữ liệu lịch sử", text: "Tải lịch sử nến của 4 coin × 3 khung từ Binance. Có thể mất vài phút.", m: backfill, ok: "Đã xong", run: () => setConfirm(true) },
+    { key: "backfill", Icon: Download, title: "Bổ sung dữ liệu lịch sử", text: "Tải lịch sử nến của 4 coin × 3 khung từ Binance. Chạy nền, có thể mất vài phút.", m: backfill, ok: "Đã xong", run: () => setConfirm(true), busy: backfillRunning },
   ];
 
   return (
@@ -143,10 +156,10 @@ function DataActions() {
               </div>
               <p className="text-[12px] leading-relaxed fx-muted-2">{a.text}</p>
               <div className="mt-auto flex flex-wrap items-center gap-3">
-                <Button variant="outline" size="sm" onClick={a.run} disabled={a.m.isPending}>
+                <Button variant="outline" size="sm" onClick={a.run} disabled={a.m.isPending || ("busy" in a && a.busy)}>
                   {a.m.isPending ? <Loader2 size={14} className="animate-spin" /> : <a.Icon size={14} strokeWidth={S} />}Chạy
                 </Button>
-                <Result m={a.m} ok={a.ok} />
+                {a.m === backfill ? <BackfillResult starting={backfill.isPending} /> : <Result m={a.m as typeof collect} ok={a.ok} />}
               </div>
             </div>
           ))}
@@ -158,8 +171,8 @@ function DataActions() {
           <DialogHeader>
             <DialogTitle>Bổ sung dữ liệu lịch sử?</DialogTitle>
             <DialogDescription>
-              Hệ thống sẽ tải lịch sử nến của 4 coin × 3 khung nến từ API công khai của Binance. Việc này có thể mất vài phút;
-              hãy giữ trang mở cho tới khi có kết quả.
+              Hệ thống sẽ tải lịch sử nến của 4 coin × 3 khung nến từ API công khai của Binance. Việc này chạy nền trên
+              máy chủ và có thể mất vài phút; trang sẽ tự cập nhật khi xong.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

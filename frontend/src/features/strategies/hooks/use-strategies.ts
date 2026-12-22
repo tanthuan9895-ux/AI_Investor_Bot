@@ -13,6 +13,7 @@ import {
   fetchForwardPaper,
   fetchEdgeStudy,
   fetchStrategyExperiments,
+  fetchStrategyVersions,
 } from "../api/strategy-api";
 import type {
   RunBacktestBody,
@@ -27,6 +28,15 @@ export function useStrategyConfig() {
     queryKey: ["strategy", "config"],
     queryFn: fetchStrategyConfig,
     staleTime: 5 * 60_000,
+  });
+}
+
+/** Every stored strategy version with its role and test counts (read-only). */
+export function useStrategyVersions() {
+  return useQuery({
+    queryKey: ["strategy", "versions"],
+    queryFn: fetchStrategyVersions,
+    staleTime: 60_000,
   });
 }
 

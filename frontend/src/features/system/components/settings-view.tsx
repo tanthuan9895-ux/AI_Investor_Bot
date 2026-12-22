@@ -24,6 +24,16 @@ interface Config {
   maker_fee_pct: number | null;
   taker_fee_pct: number | null;
   slippage_pct: number | null;
+  /** RS-1 short book as the strategy module applies it; null when the short book is off. */
+  short_rules: {
+    regime_symbol: string;
+    regime_sma_length: number;
+    sma_length: number;
+    stop_window_days: number;
+    min_stop_pct: number;
+    target_r: number;
+    max_days: number;
+  } | null;
 }
 
 const p2 = (v: number | null | undefined) => (v == null ? "—" : pct(v, { d: 2, sign: false }));
@@ -63,6 +73,16 @@ export function SettingsView() {
               <Kv k="Lệnh Short giả định" v={c.allow_short == null ? "—" : c.allow_short ? "Bật" : "Tắt"} />
               <Kv k="Phí giả định (maker / taker)" v={`${p2(c.maker_fee_pct)} / ${p2(c.taker_fee_pct)}`} />
               <Kv k="Trượt giá giả định" v={p2(c.slippage_pct)} />
+              {c.short_rules && (
+                <>
+                  <div className="fx-caption mt-4 mb-1">Luật Short giả định (RS-1)</div>
+                  <Kv k="Chỉ khi thị trường giảm" v={`${c.short_rules.regime_symbol.replace("USDT", "")} đóng cửa ≤ SMA${c.short_rules.regime_sma_length} ngày`} />
+                  <Kv k="Tín hiệu" v={`Hồi lên SMA${c.short_rules.sma_length} đang dốc xuống rồi thất bại`} />
+                  <Kv k="Dừng lỗ" v={`Đỉnh cao nhất ${c.short_rules.stop_window_days} ngày, cách giá vào ít nhất ${p2(c.short_rules.min_stop_pct)}`} />
+                  <Kv k="Chốt lời" v={`${c.short_rules.target_r.toLocaleString("vi-VN")}R`} />
+                  <Kv k="Giữ tối đa" v={`${c.short_rules.max_days} ngày`} />
+                </>
+              )}
               <div className="mt-4"><MoreLink href="/strategy-lab/versions">Phiên bản chiến lược</MoreLink></div>
             </>
           )}

@@ -1,8 +1,8 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { ICON_STROKE } from "@/config/icons";
 import { PageHeader } from "@/components/layout/page-header";
 import { apiGet } from "@/lib/api/client";
@@ -11,23 +11,44 @@ import { Card, CardHead, Empty, Failed, Rows, Seg } from "@/features/learning/co
 import type { SystemEvent } from "@/features/overview/api";
 import { describeEvent } from "@/features/overview/describe";
 import { ACT_ICON, STATUS_CLS, STATUS_ICON } from "@/features/overview/activity-icons";
-import { EVENT_GROUPS, SOURCE_LABEL, eventGroup, type EventGroup } from "../model";
+import { Button } from "@/components/ui/button";
+import { EVENT_GROUPS, SOURCE_LABEL, eventGroup, eventsQuery, type EventGroup } from "../model";
 
 const S = ICON_STROKE;
-const LIMIT = 100;
+const PAGE = 50;
+
+interface EventsPage { events: SystemEvent[]; total: number; offset: number; limit: number }
+interface EventTypes { types: { type: string; count: number }[] }
 
 export function AuditView() {
-  const q = useQuery({
-    queryKey: ["system", "events", "audit", LIMIT],
-    queryFn: () => apiGet<{ events: SystemEvent[] }>("/api/system/events", { limit: String(LIMIT), activity_only: "false" }),
-    refetchInterval: 60_000,
-  });
   const [group, setGroup] = useState<"all" | EventGroup>("all");
+  const [page, setPage] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
 
-  const events = q.data?.events ?? [];
-  const rows = events.filter((e) => group === "all" || eventGroup(e.type) === group).map((e) => ({ e, a: describeEvent(e) }));
-  const counts = Object.fromEntries(EVENT_GROUPS.map((g) => [g.value, g.value === "all" ? events.length : events.filter((e) => eventGroup(e.type) === g.value).length]));
+  // counts per group and the types inside each group, over the whole log
+  const types = useQuery({
+    queryKey: ["system", "event-types"],
+    queryFn: () => apiGet<EventTypes>("/api/system/event-types"),
+    refetchInterval: 60_000,
+  });
+  const typeRows = types.data?.types ?? [];
+  const groupTypes = group === "all" ? null : typeRows.filter((t) => eventGroup(t.type) === group).map((t) => t.type);
+  const q = useQuery({
+    queryKey: ["system", "events", "audit", group, groupTypes, page],
+    queryFn: () => apiGet<EventsPage>(eventsQuery(page * PAGE, PAGE, groupTypes)),
+    enabled: group === "all" || types.isSuccess,
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  });
+
+  const total = q.data?.total ?? 0;
+  const rows = (group !== "all" && groupTypes?.length === 0 ? [] : q.data?.events ?? []).map((e) => ({ e, a: describeEvent(e) }));
+  const counts: Record<string, number | undefined> = types.data
+    ? Object.fromEntries(EVENT_GROUPS.map((g) => [g.value, typeRows
+        .filter((t) => g.value === "all" || eventGroup(t.type) === g.value).reduce((n, t) => n + t.count, 0)]))
+    : {};
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const pick = (g: "all" | EventGroup) => { setGroup(g); setPage(0); setOpen(null); };
 
   return (
     <>
@@ -37,11 +58,15 @@ export function AuditView() {
       />
       <Card label="Sự kiện">
         <CardHead title="Sự kiện gần nhất">
-          <Seg value={group} onChange={setGroup} label="Lọc theo nhóm"
-            options={EVENT_GROUPS.map((g) => ({ value: g.value, label: `${g.label} (${counts[g.value] ?? 0})` }))} />
+          <Seg value={group} onChange={pick} label="Lọc theo nhóm"
+            options={EVENT_GROUPS.map((g) => ({ value: g.value, label: counts[g.value] == null ? g.label : `${g.label} (${counts[g.value]!.toLocaleString("vi-VN")})` }))} />
         </CardHead>
-        <div className="fx-caption mt-1">Tối đa {LIMIT} sự kiện mới nhất · giờ UTC</div>
-        {q.isLoading ? <Rows n={8} /> : q.isError ? <Failed what="nhật ký" retry={() => q.refetch()} /> : rows.length === 0 ? (
+        <div className="fx-caption mt-1">
+          {total ? `${(page * PAGE + 1).toLocaleString("vi-VN")}–${Math.min(total, (page + 1) * PAGE).toLocaleString("vi-VN")} / ${total.toLocaleString("vi-VN")} sự kiện` : "—"} · mới nhất trước · giờ UTC
+        </div>
+        {q.isLoading || (group !== "all" && types.isLoading) ? <Rows n={8} /> : q.isError || types.isError ? (
+          <Failed what="nhật ký" retry={() => { types.refetch(); q.refetch(); }} />
+        ) : rows.length === 0 ? (
           <div className="mt-4"><Empty title="Không có sự kiện nào trong nhóm này" /></div>
         ) : (
           <div className="overflow-x-auto" tabIndex={0}>
@@ -90,6 +115,17 @@ export function AuditView() {
               </tbody>
             </table>
           </div>
+        )}
+        {pages > 1 && (
+          <nav className="mt-4 flex items-center justify-end gap-3" aria-label="Phân trang nhật ký">
+            <span className="fx-caption">Trang {page + 1} / {pages}</span>
+            <Button variant="outline" size="sm" onClick={() => { setPage(page - 1); setOpen(null); }} disabled={page === 0}>
+              <ChevronLeft size={14} strokeWidth={S} />Mới hơn
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => { setPage(page + 1); setOpen(null); }} disabled={page + 1 >= pages}>
+              Cũ hơn<ChevronRight size={14} strokeWidth={S} />
+            </Button>
+          </nav>
         )}
       </Card>
     </>

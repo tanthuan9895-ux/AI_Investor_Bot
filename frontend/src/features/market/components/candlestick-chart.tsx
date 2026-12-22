@@ -3,14 +3,17 @@
 import { CANDLE, CHART } from "@/lib/chart-theme";
 import { price } from "@/lib/num";
 import { useEffect, useRef } from "react";
-import { createChart, CandlestickSeries, HistogramSeries } from "lightweight-charts";
-import type { CandlestickData, HistogramData, Time } from "lightweight-charts";
+import { createChart, CandlestickSeries, HistogramSeries, LineSeries } from "lightweight-charts";
+import type { CandlestickData, HistogramData, LineData, Time } from "lightweight-charts";
 import type { Candle } from "@/types";
 
 interface CandlestickChartProps {
   /** candles in any order; the chart sorts them by time */
   candles: Candle[];
   height?: number;
+  /** optional moving-average overlay (from the backend, any order) */
+  sma?: { open_time: string; sma: number }[];
+  smaLabel?: string;
 }
 
 function toChartTime(isoString: string): Time {
@@ -18,7 +21,7 @@ function toChartTime(isoString: string): Time {
 }
 
 /** Candles + volume, drawn on the card surface (transparent background). Times are UTC. */
-export function CandlestickChart({ candles, height = 420 }: CandlestickChartProps) {
+export function CandlestickChart({ candles, height = 420, sma, smaLabel = "SMA" }: CandlestickChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,9 +76,23 @@ export function CandlestickChart({ candles, height = 420 }: CandlestickChartProp
     }));
     volumeSeries.setData(volumeData);
 
+    if (sma && sma.length > 0) {
+      // only over the candles shown, so the overlay never stretches the time axis
+      const first = candleData[0]?.time as number | undefined;
+      const smaData: LineData[] = [...sma]
+        .sort((a, b) => new Date(a.open_time).getTime() - new Date(b.open_time).getTime())
+        .map((p) => ({ time: toChartTime(p.open_time), value: p.sma }))
+        .filter((p) => first == null || (p.time as number) >= first);
+      const smaSeries = chart.addSeries(LineSeries, {
+        color: CHART.sma, lineWidth: 2, title: smaLabel,
+        priceLineVisible: false, lastValueVisible: true, crosshairMarkerVisible: false,
+      });
+      smaSeries.setData(smaData);
+    }
+
     chart.timeScale().fitContent();
     return () => chart.remove();
-  }, [candles, height]);
+  }, [candles, height, sma, smaLabel]);
 
-  return <div ref={containerRef} className="w-full" style={{ height }} role="figure" aria-label="Biểu đồ nến giá và khối lượng" />;
+  return <div ref={containerRef} className="w-full" style={{ height }} role="figure" aria-label={sma?.length ? `Biểu đồ nến giá, khối lượng và đường ${smaLabel}` : "Biểu đồ nến giá và khối lượng"} />;
 }

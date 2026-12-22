@@ -1,3 +1,5 @@
+import type { GateCriterion } from "./strategy";
+
 export interface LearningRun {
   id: number;
   run_type: string;
@@ -58,6 +60,7 @@ export interface QualityGateReport {
   expectancy_r: number | null;
   forward_paper_days: number;
   sample_sufficient: boolean;
+  criteria?: GateCriterion[];
   review_decision: string | null;
   reviewed_by: string | null;
   created_at: string;

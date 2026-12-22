@@ -12,7 +12,9 @@ import type { StrategyExperiment } from "../api/strategy-api";
 import {
   useEdgeStudy, useForwardPaper, useGateReports, useStrategyConfig, useStrategyExperiments,
 } from "../hooks/use-strategies";
-import { EXPERIMENT_VERDICT, GATE_DEFAULTS, criterionLabel, edgeEventLabel, edgeVerdict, overrideChips } from "../lib/labels";
+import {
+  EXPERIMENT_VERDICT, criterionLabel, edgeEventLabel, edgeVerdict, overrideChips, shortRuleText, thresholdsFromCriteria,
+} from "../lib/labels";
 import { Card, Empty, Failed } from "./fx-bits";
 import { VerdictChip } from "./quality-gate-panel";
 
@@ -23,6 +25,7 @@ const bar = (v: number | null | undefined, max: number) => (v == null || !max ? 
 
 export function TrialMeters() {
   const q = useForwardPaper(undefined, 90);
+  const gate = thresholdsFromCriteria(useGateReports(10).data?.reports[0]?.criteria);
   const last = useMemo(() => {
     const s = chronological(q.data?.snapshots, (x) => x.date);
     return s.length ? s[s.length - 1] : null;
@@ -32,13 +35,13 @@ export function TrialMeters() {
   return (
     <div className="fx-meters" aria-label="Tiến độ chạy thử">
       <div className="fx-meter" title="Số ngày chạy thử PAPER / số ngày cổng chất lượng yêu cầu">
-        <div className="fx-meter-top"><span>Ngày chạy thử</span><span className="num">{days ?? "—"} / {GATE_DEFAULTS.minForwardDays}</span></div>
-        <div className="fx-meter-track"><div className="fx-meter-fill" style={{ width: `${bar(days, GATE_DEFAULTS.minForwardDays)}%` }} /></div>
+        <div className="fx-meter-top"><span>Ngày chạy thử</span><span className="num">{days ?? "—"} / {gate.minForwardDays}</span></div>
+        <div className="fx-meter-track"><div className="fx-meter-fill" style={{ width: `${bar(days, gate.minForwardDays)}%` }} /></div>
       </div>
       <div className="fx-meter-sep" />
       <div className="fx-meter" title="Lệnh giả lập đã đóng / số lệnh cổng chất lượng yêu cầu">
-        <div className="fx-meter-top"><span>Lệnh đã đóng</span><span className="num">{trades ?? "—"} / {GATE_DEFAULTS.minTrades}</span></div>
-        <div className="fx-meter-track"><div className="fx-meter-fill" style={{ width: `${bar(trades, GATE_DEFAULTS.minTrades)}%` }} /></div>
+        <div className="fx-meter-top"><span>Lệnh đã đóng</span><span className="num">{trades ?? "—"} / {gate.minTrades}</span></div>
+        <div className="fx-meter-track"><div className="fx-meter-fill" style={{ width: `${bar(trades, gate.minTrades)}%` }} /></div>
       </div>
     </div>
   );
@@ -73,7 +76,7 @@ export function ActiveStrategyCard() {
                 <>
                   <div className="fx-kv"><span>Long</span><span className="text-right">Đóng cửa ngày trên SMA{c.sma_length ?? "—"}, thoát khi về dưới</span></div>
                   <div className="fx-kv"><span>Short giả định</span>
-                    <span className="text-right">{short ? `RS-1 khi BTC ≤ SMA${c.regime_sma_length ?? "—"}` : "Không dùng"}</span></div>
+                    <span className="text-right">{!short ? "Không dùng" : `RS-1 khi ${shortRuleText(c.short_rules)?.regime ?? "—"}`}</span></div>
                 </>
               ) : (
                 <div className="fx-kv"><span>Loại</span><span>{c.strategy_type ?? "PULLBACK"}</span></div>

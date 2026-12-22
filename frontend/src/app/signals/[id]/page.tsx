@@ -165,7 +165,7 @@ export default function SignalDetailPage({ params }: { params: { id: string } })
                   <CircleX size={14} strokeWidth={S} />
                   {isProposal(s.status) ? "Tín hiệu này không thành lệnh." : "Điểm chưa đủ để đề xuất vào lệnh — không vào lệnh."}
                 </p>
-                {s.rejection_reason && <p className="mt-2 fx-muted" title={s.rejection_reason}>Lý do: {reasonLabel(s.rejection_reason)}</p>}
+                {s.rejection_reason && <p className="mt-2 fx-muted" title={s.rejection_reason}>Lý do: {reasonLabel(s.rejection_reason, s.rejection_code)}</p>}
               </div>
             )}
           </section>

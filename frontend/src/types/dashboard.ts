@@ -20,6 +20,10 @@ export interface DashboardData {
   historical_max_drawdown_pct: number | null;
   peak_equity: number | null;
   aggregate_risk_usdt: number | null;
+  /** Sum of the notional of open paper positions (USDT). */
+  open_notional_usdt: number | null;
+  /** open_notional_usdt as a percent of equity; null when equity is unknown. */
+  exposure_pct: number | null;
   snapshot_at: string | null;
   source: "PORTFOLIO_SNAPSHOT" | "INITIAL_PAPER_EQUITY" | "UNAVAILABLE";
 }

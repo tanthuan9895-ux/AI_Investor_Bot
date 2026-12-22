@@ -6,7 +6,16 @@ import {
   fetchIndicators,
   fetchSymbolFreshness,
   fetchDataStats,
+  fetchSma,
 } from "../api/market-api";
+
+export function useSma(symbol: string, timeframe: string, length = 50, limit = 200) {
+  return useQuery({
+    queryKey: ["sma", symbol, timeframe, length, limit],
+    queryFn: () => fetchSma(symbol, timeframe, length, limit),
+    enabled: !!symbol && !!timeframe,
+  });
+}
 
 export function useCandles(
   symbol: string,

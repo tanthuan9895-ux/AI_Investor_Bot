@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from "@/lib/api/client";
+import type { ShortRules, StrategyVersionsResponse } from "@/types/strategy";
 import type {
   StrategyConfig,
   BacktestRun,
@@ -8,6 +9,9 @@ import type {
 } from "@/types";
 
 // ---------- Response Types ----------
+
+/** /api/trading/config plus the read-only RS-1 short rules (null when the short book is off). */
+export type StrategyConfigWithRules = StrategyConfig & { short_rules?: ShortRules | null };
 
 /** BacktestRun plus the cost fields the API returns (cost engine); all computed by the backend. */
 export type BacktestRunWithCosts = BacktestRun & {
@@ -147,8 +151,12 @@ export function fetchStrategyExperiments(limit = 20): Promise<StrategyExperiment
   return apiGet<StrategyExperimentsResponse>("/api/learning/experiments", { limit: String(limit) });
 }
 
-export function fetchStrategyConfig(): Promise<StrategyConfig> {
-  return apiGet<StrategyConfig>("/api/trading/config");
+export function fetchStrategyConfig(): Promise<StrategyConfigWithRules> {
+  return apiGet<StrategyConfigWithRules>("/api/trading/config");
+}
+
+export function fetchStrategyVersions(): Promise<StrategyVersionsResponse> {
+  return apiGet<StrategyVersionsResponse>("/api/trading/strategy-versions");
 }
 
 export function fetchBacktests(

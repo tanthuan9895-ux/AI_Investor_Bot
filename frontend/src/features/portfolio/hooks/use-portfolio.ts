@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   fetchPortfolio,
   fetchPortfolioHistory,
@@ -43,10 +43,16 @@ export function useOpenPositionMarks() {
   });
 }
 
-export function useClosedTrades(limit?: number) {
-  return useQuery({
-    queryKey: ["trades", "closed", limit],
-    queryFn: () => fetchClosedTrades(limit),
+/** Closed trades, newest first, loaded `pageSize` at a time (fetchNextPage loads older ones). */
+export function useClosedTrades(pageSize = 200) {
+  return useInfiniteQuery({
+    queryKey: ["trades", "closed", pageSize],
+    queryFn: ({ pageParam }) => fetchClosedTrades(pageSize, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last) => {
+      const next = (last.offset ?? 0) + last.trades.length;
+      return last.total != null && next < last.total && last.trades.length > 0 ? next : undefined;
+    },
   });
 }
 

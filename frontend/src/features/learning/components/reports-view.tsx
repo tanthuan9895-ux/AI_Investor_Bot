@@ -168,9 +168,10 @@ function RunsCard() {
                         </td>
                         <td><span className={`fx-status ${toneText(st)}`}>{sl}</span></td>
                         <td className="num">{r.total_trades}{t && <div><SampleWarn trades={r.total_trades} short /></div>}</td>
-                        <td className="num">{t ? pct(r.win_rate) : <Dash />}</td>
-                        <td className="num fx-hide-sm">{t && r.profit_factor != null ? money(r.profit_factor, { sign: false, d: 2 }) : <Dash />}</td>
-                        <td className={`num fx-hide-sm ${t ? toneClass(r.expectancy_r) : ""}`}>{t ? rMultiple(r.expectancy_r, true) : <Dash />}</td>
+                        {/* ratios are null from the API when the run had no closed trade */}
+                        <td className="num">{r.win_rate == null ? <Dash /> : pct(r.win_rate)}</td>
+                        <td className="num fx-hide-sm">{r.profit_factor == null ? <Dash /> : money(r.profit_factor, { sign: false, d: 2 })}</td>
+                        <td className={`num fx-hide-sm ${toneClass(r.expectancy_r)}`}>{r.expectancy_r == null ? <Dash /> : rMultiple(r.expectancy_r, true)}</td>
                         <td className={`num fx-hide-sm ${t ? toneClass(r.net_pnl) : ""}`}>{t && r.net_pnl != null ? `${money(r.net_pnl)} USDT` : <Dash />}</td>
                         <td className="num fx-hide-sm">{r.insights_generated}</td>
                         <td className="num fx-hide-sm">{r.proposals_generated}</td>

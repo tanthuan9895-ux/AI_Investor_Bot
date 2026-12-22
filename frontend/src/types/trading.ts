@@ -25,6 +25,8 @@ export interface Signal {
   expires_at: string | null;
   approved_at: string | null;
   rejection_reason: string | null;
+  /** Stable reason code from the API (null when there is no reason). */
+  rejection_code?: string | null;
 }
 
 export interface PaperTrade {
@@ -96,6 +98,10 @@ export interface PortfolioHistoryResponse {
 
 export interface TradesResponse {
   count: number;
+  /** All trades matching the filters (paging: offset / limit). */
+  total?: number;
+  offset?: number;
+  limit?: number;
   trades: PaperTrade[];
 }
 

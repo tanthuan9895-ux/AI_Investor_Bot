@@ -25,8 +25,9 @@ export function PortfolioSummary() {
       sub: "Tối đa theo chiến lược",
     },
     {
-      label: "Vốn đang dùng", hint: "Tổng giá trị các vị thế đang mở. Máy chủ chưa trả về số này nên chưa hiển thị.",
-      value: "—", sub: "Máy chủ chưa cung cấp",
+      label: "Vốn đang dùng", hint: "Tổng giá trị các vị thế đang mở (theo giá vào lệnh)",
+      value: usdt(p?.open_notional_usdt),
+      sub: p?.exposure_pct == null ? "—" : `${p.exposure_pct.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}% vốn hiện tại`,
     },
     {
       label: "Lời/lỗ chưa chốt", hint: "Lời/lỗ tạm tính của các vị thế đang mở, chưa trừ phí khi đóng",

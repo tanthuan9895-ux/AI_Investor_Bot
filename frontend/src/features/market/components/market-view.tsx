@@ -9,7 +9,7 @@ import { pairLabel } from "@/lib/trading-labels";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { SymbolFreshness, SymbolId, TimeframeId } from "@/types";
-import { useCandles, useIndicators, useSymbolFreshness } from "../hooks/use-market";
+import { useCandles, useIndicators, useSma, useSymbolFreshness } from "../hooks/use-market";
 import { SYMBOLS, TIMEFRAMES, ageText } from "../lib/explain";
 import { CandlestickChart } from "./candlestick-chart";
 import { IndicatorPanel } from "./indicator-panel";
@@ -53,6 +53,8 @@ export function MarketView({ initialSymbol, onSymbolChange }: MarketViewProps) {
   const candlesQ = useCandles(symbol, timeframe);
   const indicatorsQ = useIndicators(symbol, timeframe);
   const freshQ = useSymbolFreshness(symbol, timeframe);
+  const smaQ = useSma(symbol, timeframe, 50);
+  const smaPoints = smaQ.data?.points;
 
   const coin = SYMBOLS.find((s) => s.id === symbol);
   const tf = TIMEFRAMES.find((t) => t.id === timeframe);
@@ -106,10 +108,11 @@ export function MarketView({ initialSymbol, onSymbolChange }: MarketViewProps) {
             candles.length === 0 ? (
               <Empty title={`Chưa có dữ liệu giá cho ${pair}`}
                 text="Hệ thống đang thu thập nến từ Binance. Biểu đồ sẽ hiện khi có dữ liệu." />
-            ) : <CandlestickChart candles={candles} height={CHART_HEIGHT} />}
+            ) : <CandlestickChart candles={candles} height={CHART_HEIGHT} sma={smaPoints} smaLabel="SMA50" />}
         </div>
         <div className="fx-caption mt-3">
-          {candles.length > 0 ? `${candles.length} ${tf?.candle ?? "nến"} gần nhất` : tf?.candle ?? ""} · cột dưới là khối lượng · giờ UTC
+          {candles.length > 0 ? `${candles.length} ${tf?.candle ?? "nến"} gần nhất` : tf?.candle ?? ""} · cột dưới là khối lượng
+          {smaPoints?.length ? <> · <span aria-hidden="true" style={{ color: "#e8b04a" }}>━</span> SMA50 (trung bình 50 {tf?.candle ?? "nến"} đã đóng)</> : smaQ.isError ? " · không tải được SMA50" : ""} · giờ UTC
         </div>
       </Card>
 

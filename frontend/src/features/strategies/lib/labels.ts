@@ -3,6 +3,9 @@
  * no metric is computed here. Unknown English text is kept as written.
  */
 
+import { money, pct, rMultiple } from "@/lib/num";
+import type { GateCriterion, ShortRules } from "@/types/strategy";
+
 type Rule = [RegExp, (m: RegExpMatchArray) => string];
 
 function applyRules(text: string, rules: Rule[]): string {
@@ -154,26 +157,15 @@ export interface GateThresholds {
   minRegimes: number;
 }
 
-/** Mirrors the backend constants (src/app/quality_gate/quality_gate.py); report text wins when it states them. */
+/** Fallback only, for when no report exists yet: the API's `criteria` carries the real thresholds. */
 export const GATE_DEFAULTS: GateThresholds = {
   minTrades: 50, minProfitFactor: 1.2, maxDrawdownPct: 10, minForwardDays: 90, minRegimes: 2,
 };
 
-/** Thresholds and assessment as written in the backend report text. */
-export function parseReportText(text: string | null | undefined): { thresholds: GateThresholds; assessment: string | null } {
-  const t = { ...GATE_DEFAULTS };
-  if (!text) return { thresholds: t, assessment: null };
-  const num = (re: RegExp) => {
-    const m = text.match(re);
-    return m ? Number(m[1]) : null;
-  };
-  t.minTrades = num(/Closed trades:.*\(min: ([\d.]+)/) ?? t.minTrades;
-  t.minProfitFactor = num(/Profit factor:.*threshold: >= ([\d.]+)/) ?? t.minProfitFactor;
-  t.maxDrawdownPct = num(/Max drawdown:.*threshold: <= ([\d.]+)/) ?? t.maxDrawdownPct;
-  t.minForwardDays = num(/Forward paper:.*\(min: ([\d.]+)/) ?? t.minForwardDays;
-  t.minRegimes = num(/Regimes covered:.*\(min: ([\d.]+)/) ?? t.minRegimes;
-  const a = text.match(/Assessment: (.*)/);
-  return { thresholds: t, assessment: a ? a[1].trim() : null };
+/** The trading assessment line of the backend report text (thresholds come from `criteria`). */
+export function reportAssessment(text: string | null | undefined): string | null {
+  const a = text?.match(/Assessment: (.*)/);
+  return a ? a[1].trim() : null;
 }
 
 const DECISION: Record<string, string> = {
@@ -271,4 +263,94 @@ const REGIME: Record<string, string> = {
 export function regimeLabel(r: string | null | undefined): string {
   if (!r) return "—";
   return REGIME[r.toUpperCase()] ?? r;
+}
+
+const CRITERION_KEY: Record<string, keyof GateThresholds> = {
+  closed_trades: "minTrades", profit_factor: "minProfitFactor", max_drawdown_pct: "maxDrawdownPct",
+  forward_paper_days: "minForwardDays", regime_count: "minRegimes",
+};
+
+/** Gate thresholds as the API states them in a report's `criteria`; GATE_DEFAULTS for any it does not list. */
+export function thresholdsFromCriteria(criteria: GateCriterion[] | null | undefined): GateThresholds {
+  const t = { ...GATE_DEFAULTS };
+  for (const c of criteria ?? []) {
+    const k = CRITERION_KEY[c.key];
+    if (k && Number.isFinite(c.threshold)) t[k] = c.threshold;
+  }
+  return t;
+}
+
+export interface CriterionRow {
+  key: string;
+  label: string;
+  state: "pass" | "fail" | "open";
+  value: string;
+  required: string;
+  reason?: string;
+}
+
+const OP: Record<string, string> = { ">=": "≥", "<=": "≤", ">": ">", "<": "<" };
+
+/**
+ * One Quality Gate criterion in Vietnamese. Pass/fail is the API's `met` (null → not judged yet);
+ * the only arithmetic is the count of trades still missing.
+ */
+export function criterionRow(c: GateCriterion, regimes: string[] = []): CriterionRow {
+  const state = c.met == null ? "open" : c.met ? "pass" : "fail";
+  const op = OP[c.operator] ?? c.operator;
+  const nd = "Chưa có lệnh đóng";
+  switch (c.key) {
+    case "closed_trades":
+      return { key: c.key, label: "Lệnh đã đóng", state, value: c.value == null ? "—" : String(c.value),
+        required: `cần ${op} ${c.threshold}`,
+        reason: c.met === false && c.value != null ? `Thiếu ${c.threshold - c.value} lệnh để mẫu đủ lớn` : undefined };
+    case "regime_count":
+      return { key: c.key, label: "Trạng thái thị trường đã gặp", state, value: c.value == null ? "—" : String(c.value),
+        required: `cần ${op} ${c.threshold}`, reason: regimes.length ? regimes.map(regimeLabel).join(", ") : undefined };
+    case "forward_paper_days":
+      return { key: c.key, label: "Số ngày chạy thử PAPER", state, value: c.value == null ? "—" : `${c.value} ngày`,
+        required: `cần ${op} ${c.threshold} ngày` };
+    case "profit_factor":
+      return { key: c.key, label: "Profit Factor", state, value: money(c.value, { sign: false }),
+        required: `cần ${op} ${money(c.threshold, { sign: false, d: 1 })}`,
+        reason: c.value == null ? (c.met ? "Không có lệnh thua, lời ròng dương" : nd) : undefined };
+    case "max_drawdown_pct":
+      return { key: c.key, label: "Sụt giảm lớn nhất", state,
+        value: c.value == null ? "—" : pct(Math.abs(c.value), { d: 2 }),
+        required: `cần ${op} ${pct(c.threshold, { d: 0 })}`, reason: c.met == null ? nd : undefined };
+    case "expectancy_r":
+      return { key: c.key, label: "Kỳ vọng mỗi lệnh", state, value: rMultiple(c.value, true),
+        required: `cần ${op} ${c.threshold}R`, reason: c.met == null ? nd : undefined };
+    default:
+      return { key: c.key, label: c.key, state, value: c.value == null ? "—" : String(c.value),
+        required: `cần ${op} ${c.threshold}` };
+  }
+}
+
+const base = (symbol: string) => symbol.replace(/USDT$/, "");
+
+/**
+ * The RS-1 short book in Vietnamese, from `short_rules` of /api/trading/config (the values the
+ * strategy code applies). Null when the short book is off.
+ */
+export function shortRuleText(r: ShortRules | null | undefined) {
+  if (!r) return null;
+  const regime = `${base(r.regime_symbol)} ≤ SMA${r.regime_sma_length}`;
+  return {
+    regime,
+    entry: `RS-1: ${regime} và nhịp hồi lên SMA${r.sma_length} thất bại`,
+    entryDetail: `SMA${r.sma_length} thấp hơn ${r.slope_lag_days} ngày trước; giá chạm SMA trong ${r.touch_window_days} ngày gần nhất rồi đóng cửa dưới SMA và dưới đáy hôm trước`,
+    stop: `Đỉnh cao nhất ${r.stop_window_days} ngày gần nhất, ít nhất ${money(r.min_stop_pct, { sign: false, d: 1 })}% trên giá vào`,
+    target: `${money(r.target_r, { sign: false, d: Number.isInteger(r.target_r) ? 0 : 1 })}R`,
+    early: `${base(r.regime_symbol)} đóng cửa lại trên SMA${r.regime_sma_length} hoặc sau ${r.max_days} ngày`,
+  };
+}
+
+const VERSION_ROLE: Record<string, string> = {
+  LIVE: "Phiên bản của chủ sở hữu",
+  CANDIDATE: "Ứng viên thí nghiệm",
+};
+
+export function versionRoleLabel(role: string | null | undefined): string {
+  return role ? VERSION_ROLE[role] ?? role : "—";
 }

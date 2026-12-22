@@ -23,7 +23,19 @@ export function fetchDataStats(): Promise<DataStats> {
 // ---------- Trigger Backfill ----------
 export interface BackfillResponse {
   status: string;
-  message: string;
+  started_at: string;
+}
+
+/** Background backfill progress (GET /api/data/backfill/status). */
+export interface BackfillStatus {
+  status: "idle" | "running" | "complete" | "failed";
+  started_at: string | null;
+  finished_at: string | null;
+  error: string | null;
+}
+
+export function fetchBackfillStatus(): Promise<BackfillStatus> {
+  return apiGet<BackfillStatus>("/api/data/backfill/status");
 }
 
 export function triggerBackfill(): Promise<BackfillResponse> {

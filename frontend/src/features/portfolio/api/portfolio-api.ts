@@ -26,10 +26,11 @@ export function fetchOpenPositions(): Promise<TradesResponse> {
   });
 }
 
-export function fetchClosedTrades(limit: number = 50): Promise<TradesResponse> {
+export function fetchClosedTrades(limit: number = 50, offset: number = 0): Promise<TradesResponse> {
   return apiGet<TradesResponse>("/api/trading/trades", {
     status: "CLOSED",
     limit: String(limit),
+    offset: String(offset),
   });
 }
 

@@ -11,6 +11,7 @@ export const CHART = {
   crosshair: "rgba(161, 167, 179, 0.35)",
   crosshairLabel: "#202938",
   line: "#668cff", // cumulative / price line, entry level
+  sma: "#e8b04a", // moving-average overlay on candles
   gain: "#0fa57a", // validated fill pair (deutan dE 8.0)
   loss: "#f0605d",
   gainVolume: "rgba(15, 165, 122, 0.28)",

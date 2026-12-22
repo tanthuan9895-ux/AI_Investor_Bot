@@ -8,8 +8,8 @@ import { dayTime } from "@/lib/num";
 import { strategyLong } from "@/lib/strategy-label";
 import { coinBase } from "@/lib/trading-labels";
 import { Card, CardHead, Failed, Meters, Rows } from "@/features/learning/components/ui";
-import { useDataFreshness, useHealthCheck, useSystemStatus } from "../hooks/use-system";
-import { JOBS, JOB_STATE, TF_LABEL, jobRun, type SystemStatusFull } from "../model";
+import { useDataFreshness, useHealthCheck, useSchedulerJobs, useSystemStatus } from "../hooks/use-system";
+import { JOB_STATE, TF_LABEL, jobRows } from "../model";
 import { CheckRow, MoreLink, Status } from "./bits";
 
 const S = ICON_STROKE;
@@ -20,7 +20,8 @@ export function HealthView() {
   const health = useHealthCheck();
   const st = useSystemStatus();
   const fr = useDataFreshness();
-  const status = st.data as SystemStatusFull | undefined;
+  const jobs = useSchedulerJobs();
+  const status = st.data;
 
   const apiOk = health.data ? health.data.api === "ok" : undefined;
   const dbOk = health.data ? health.data.database === "ok" || health.data.database === "healthy" : undefined;
@@ -97,10 +98,9 @@ export function HealthView() {
       <div className="fx-grid-bottom">
         <Card label="Tác vụ chính">
           <CardHead title="Tác vụ chính"><MoreLink href="/system/scheduler">Lịch chạy</MoreLink></CardHead>
-          {st.isLoading ? <Rows n={4} /> : st.isError ? <Failed what="lịch chạy" retry={() => st.refetch()} /> : (
+          {jobs.isLoading ? <Rows n={4} /> : jobs.isError || !jobs.data ? <Failed what="lịch chạy" retry={() => jobs.refetch()} /> : (
             <div className="mt-2">
-              {JOBS.filter((j) => KEY_JOBS.includes(j.id)).map((j) => {
-                const r = jobRun(j, status);
+              {jobRows(jobs.data).filter((r) => KEY_JOBS.includes(r.job.id)).map(({ job: j, run: r }) => {
                 const s = JOB_STATE[r.state];
                 return (
                   <CheckRow key={j.id} icon={Activity} label={j.title} tone={s.tone} status={s.label}
