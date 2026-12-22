@@ -31,3 +31,15 @@ export function dayTime(iso: string | null | undefined) {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} · ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
+
+/** Market price: 2 decimals from 1 upward, 4 below (e.g. small-cap quotes). */
+export function price(v: number | null | undefined) {
+  if (v == null || !Number.isFinite(v)) return "—";
+  return money(v, { sign: false, d: Math.abs(v) >= 1 ? 2 : 4 });
+}
+
+/** R multiple: "2,0R", signed when asked. */
+export function rMultiple(v: number | null | undefined, signed = false) {
+  if (v == null || !Number.isFinite(v)) return "—";
+  return money(v, { sign: signed, d: 1 }) + "R";
+}

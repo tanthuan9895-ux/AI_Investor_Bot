@@ -1,96 +1,71 @@
 "use client";
 
+import { DirectionChip } from "@/components/common/direction-chip";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { ChevronRight, CircleCheck, CircleDashed } from "lucide-react";
+import { ICON_STROKE } from "@/config/icons";
+import { dayTime, money } from "@/lib/num";
+import { coinBase, pairLabel } from "@/lib/trading-labels";
 import { StatusBadge } from "@/components/common/status-badge";
-import { formatDateTime } from "@/lib/formatters";
-import { Check, X } from "lucide-react";
 import type { ReplaySignalListItem } from "@/types/replay";
+import { badgeStatus } from "../lib/describe";
 
-interface ReplaySignalListProps {
-  signals: ReplaySignalListItem[];
-}
+const S = ICON_STROKE;
 
-function BoolIcon({ value }: { value: boolean }) {
-  return value ? (
-    <Check className="size-4 text-[var(--profit)]" />
+function TradeResult({ sig }: { sig: ReplaySignalListItem }) {
+  return sig.has_trade ? (
+    <span className="fx-status c-gain"><CircleCheck size={14} strokeWidth={S} />Đã vào lệnh</span>
   ) : (
-    <X className="size-4 text-[var(--text-muted)]" />
-  );
-}
-
-function DirectionBadge({ direction }: { direction: string }) {
-  const isLong = direction === "LONG";
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium",
-        isLong ? "bg-[var(--profit-muted)] text-[var(--profit)]" : "bg-[var(--loss-muted)] text-[var(--loss)]",
-      )}
-    >
-      {direction}
+    <span className="fx-status fx-muted-2" title={sig.has_outcome ? "Có kết quả giả định: nếu đã vào lệnh thì ra sao" : undefined}>
+      <CircleDashed size={14} strokeWidth={S} />Không vào lệnh
+      {sig.has_outcome && <span className="fx-caption">· có kết quả giả định</span>}
     </span>
   );
 }
 
-export function ReplaySignalList({ signals }: ReplaySignalListProps) {
+/** Signals that can be replayed; each row opens the step-by-step explanation. */
+export function ReplaySignalList({ signals }: { signals: ReplaySignalListItem[] }) {
+  const router = useRouter();
   return (
     <div className="overflow-x-auto">
-      <table className="w-full">
+      <table className="fx-table">
         <thead>
-          <tr className="bg-[var(--bg-elevated)]/50 h-11 text-left">
-            <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Time</th>
-            <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Symbol</th>
-            <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Direction</th>
-            <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Status</th>
-            <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">Approval</th>
-            <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)] text-right">Score</th>
-            <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)] text-center">Trade</th>
-            <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)] text-center">Outcome</th>
+          <tr>
+            <th>Coin</th>
+            <th>Hướng</th>
+            <th>Phân loại</th>
+            <th className="fx-hide-sm">Duyệt</th>
+            <th className="num">Điểm</th>
+            <th>Kết quả</th>
+            <th className="fx-hide-sm">Thời gian (UTC)</th>
+            <th aria-label="Mở" />
           </tr>
         </thead>
         <tbody>
-          {signals.map((sig) => (
-            <tr
-              key={sig.signal_uid}
-              className="border-b border-[var(--border-subtle)] transition-colors hover:bg-[var(--glass-highlight)] h-12"
-            >
-              <td className="px-3 py-0">
-                <Link
-                  href={`/replay/${sig.signal_uid}`}
-                  className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline"
-                >
-                  {formatDateTime(sig.created_at)}
-                </Link>
-              </td>
-              <td className="px-3 py-0">
-                <Link
-                  href={`/replay/${sig.signal_uid}`}
-                  className="font-mono text-[13px] font-medium text-[var(--text-primary)] hover:underline"
-                >
-                  {sig.symbol}
-                </Link>
-              </td>
-              <td className="px-3 py-0">
-                <DirectionBadge direction={sig.direction} />
-              </td>
-              <td className="px-3 py-0">
-                <StatusBadge status={sig.status} size="sm" />
-              </td>
-              <td className="px-3 py-0">
-                <StatusBadge status={sig.approval_status} size="sm" />
-              </td>
-              <td className="px-3 py-0 text-right font-mono text-[13px] font-medium text-[var(--text-primary)]">
-                {sig.score}
-              </td>
-              <td className="px-3 py-0 text-center">
-                <BoolIcon value={sig.has_trade} />
-              </td>
-              <td className="px-3 py-0 text-center">
-                <BoolIcon value={sig.has_outcome} />
-              </td>
-            </tr>
-          ))}
+          {signals.map((sig) => {
+            const href = `/replay/${sig.signal_uid}`;
+            return (
+              <tr key={sig.signal_uid} className="cursor-pointer hover:bg-white/[0.02]" onClick={() => router.push(href)}>
+                <td>
+                  <Link href={href} className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                    <span className="fx-coin-mark">{coinBase(sig.symbol)}</span>
+                    <span>
+                      <span className="block whitespace-nowrap">{pairLabel(sig.symbol)}</span>
+                      <span className="fx-caption fx-show-sm whitespace-nowrap">{dayTime(sig.created_at)}</span>
+                    </span>
+                  </Link>
+                </td>
+                <td className="whitespace-nowrap"><DirectionChip direction={sig.direction} /></td>
+                <td><StatusBadge status={badgeStatus(sig.status)} size="sm" /></td>
+                <td className="fx-hide-sm"><StatusBadge status={sig.approval_status} size="sm" /></td>
+                <td className="num">{sig.score == null ? <span className="fx-muted">—</span> : money(sig.score, { sign: false, d: 0 })}</td>
+                <td><TradeResult sig={sig} /></td>
+                <td className="fx-hide-sm num fx-muted-2 whitespace-nowrap">{dayTime(sig.created_at)}</td>
+                <td className="num fx-muted"><ChevronRight size={16} strokeWidth={S} aria-hidden="true" /></td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

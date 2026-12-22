@@ -1,284 +1,143 @@
 "use client";
 
 import { CANDLE, CHART } from "@/lib/chart-theme";
+import { price } from "@/lib/num";
 import { useEffect, useRef } from "react";
 import {
   createChart,
   CandlestickSeries,
   HistogramSeries,
-  type IChartApi,
   type CandlestickData,
   type HistogramData,
   type Time,
 } from "lightweight-charts";
-import { EmptyState } from "@/components/common/empty-state";
-import { BarChart3 } from "lucide-react";
+import { Eye } from "lucide-react";
+import { ICON_STROKE } from "@/config/icons";
 import type { ReplayCandle, ReplayTradePlan } from "@/types/replay";
+import { Card, Empty, HindsightBox } from "./parts";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
+const toTime = (iso: string) => Math.floor(new Date(iso).getTime() / 1000) as Time;
 
-function toUTCTimestamp(isoString: string): Time {
-  return Math.floor(new Date(isoString).getTime() / 1000) as Time;
+function toCandles(candles: ReplayCandle[]): CandlestickData[] {
+  return candles.map((c) => ({ time: toTime(c.open_time), open: c.open, high: c.high, low: c.low, close: c.close }));
 }
 
-function toCandlestickData(candles: ReplayCandle[]): CandlestickData[] {
+function toVolume(candles: ReplayCandle[]): HistogramData[] {
   return candles.map((c) => ({
-    time: toUTCTimestamp(c.open_time),
-    open: c.open,
-    high: c.high,
-    low: c.low,
-    close: c.close,
-  }));
-}
-
-function toVolumeData(candles: ReplayCandle[]): HistogramData[] {
-  return candles.map((c) => ({
-    time: toUTCTimestamp(c.open_time),
+    time: toTime(c.open_time),
     value: c.volume,
-    color:
-      c.close >= c.open
-        ? CHART.gainVolume
-        : CHART.lossVolume,
+    color: c.close >= c.open ? CHART.gainVolume : CHART.lossVolume,
   }));
 }
-
-// ---------------------------------------------------------------------------
-// Chart configuration shared between both charts
-// ---------------------------------------------------------------------------
-
-const CHART_BG = CHART.surface;
-const CHART_BG_HINDSIGHT = CHART.bg; // hindsight panel: page background, set apart from the decision panel
-
-function createBaseChartOptions(bg: string) {
-  return {
-    layout: {
-      background: { color: bg },
-      textColor: CHART.text,
-      fontSize: 11,
-    },
-    grid: {
-      vertLines: { color: CHART.grid },
-      horzLines: { color: CHART.grid },
-    },
-    crosshair: {
-      vertLine: { color: CHART.crosshair },
-      horzLine: { color: CHART.crosshair },
-    },
-    rightPriceScale: {
-      borderColor: CHART.border,
-    },
-    timeScale: {
-      borderColor: CHART.border,
-      timeVisible: true,
-      secondsVisible: false,
-    },
-  };
-}
-
-const CANDLE_COLORS = {
-  ...CANDLE,
-};
-
-// ---------------------------------------------------------------------------
-// Single chart section
-// ---------------------------------------------------------------------------
 
 interface ChartSectionProps {
   candles: ReplayCandle[];
   tradePlan?: ReplayTradePlan;
   actualEntry?: number | null;
-  height?: number;
+  height: number;
+  /** "transparent" draws on the card; the hindsight panel uses the darker page tone */
   background: string;
+  label: string;
 }
 
-function ChartSection({
-  candles,
-  tradePlan,
-  actualEntry,
-  height = 300,
-  background,
-}: ChartSectionProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<IChartApi | null>(null);
+function ChartSection({ candles, tradePlan, actualEntry, height, background, label }: ChartSectionProps) {
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!containerRef.current || candles.length === 0) return;
+    const el = ref.current;
+    if (!el || candles.length === 0) return;
 
-    const chart = createChart(containerRef.current, {
-      ...createBaseChartOptions(background),
+    const chart = createChart(el, {
       height,
+      autoSize: true,
+      layout: { background: { color: background }, textColor: CHART.text, fontSize: 11 },
+      localization: { locale: "vi-VN", dateFormat: "dd/MM/yy", priceFormatter: (p: number) => price(p) },
+      grid: { vertLines: { color: CHART.grid }, horzLines: { color: CHART.grid } },
+      crosshair: {
+        vertLine: { color: CHART.crosshair, labelBackgroundColor: CHART.crosshairLabel },
+        horzLine: { color: CHART.crosshair, labelBackgroundColor: CHART.crosshairLabel },
+      },
+      rightPriceScale: { borderColor: CHART.border },
+      timeScale: { borderColor: CHART.border, timeVisible: true, secondsVisible: false },
     });
 
-    const candleSeries = chart.addSeries(CandlestickSeries, CANDLE_COLORS);
-    const volumeSeries = chart.addSeries(HistogramSeries, {
-      priceFormat: { type: "volume" },
-      priceScaleId: "volume",
-    });
+    const candleSeries = chart.addSeries(CandlestickSeries, { ...CANDLE });
+    const volumeSeries = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceScaleId: "volume" });
+    chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
+    candleSeries.setData(toCandles(candles));
+    volumeSeries.setData(toVolume(candles));
 
-    chart.priceScale("volume").applyOptions({
-      scaleMargins: { top: 0.85, bottom: 0 },
-    });
-
-    candleSeries.setData(toCandlestickData(candles));
-    volumeSeries.setData(toVolumeData(candles));
-
-    // Draw horizontal price lines for entry / SL / TP
+    // entry / stop / target levels (SMA trend plans have no stop or target)
     if (tradePlan) {
-      const entryPrice = actualEntry ?? tradePlan.entry_price;
-      candleSeries.createPriceLine({
-        price: entryPrice,
-        color: CHART.line,
-        lineWidth: 1,
-        lineStyle: 2,
-        axisLabelVisible: true,
-        title: actualEntry ? "Entry (actual)" : "Entry (planned)",
-      });
-      // SMA_TREND plans have no stop/target levels
-      if (tradePlan.stop_loss != null) {
-        candleSeries.createPriceLine({
-          price: tradePlan.stop_loss,
-          color: CHART.loss,
-          lineWidth: 1,
-          lineStyle: 2,
-          axisLabelVisible: true,
-          title: "Stop Loss",
-        });
-      }
-      if (tradePlan.take_profit != null) {
-        candleSeries.createPriceLine({
-          price: tradePlan.take_profit,
-          color: CHART.gain,
-          lineWidth: 1,
-          lineStyle: 2,
-          axisLabelVisible: true,
-          title: "Take Profit",
-        });
-      }
+      const line = (p: number, color: string, title: string) =>
+        candleSeries.createPriceLine({ price: p, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title });
+      line(actualEntry ?? tradePlan.entry_price, CHART.line, actualEntry != null ? "Vào (thực tế)" : "Vào (dự kiến)");
+      if (tradePlan.stop_loss != null) line(tradePlan.stop_loss, CHART.loss, "Cắt lỗ");
+      if (tradePlan.take_profit != null) line(tradePlan.take_profit, CHART.gain, "Chốt lời");
     }
 
     chart.timeScale().fitContent();
-    chartRef.current = chart;
-
-    const handleResize = () => {
-      if (containerRef.current) {
-        chart.applyOptions({ width: containerRef.current.clientWidth });
-      }
-    };
-
-    const resizeObserver = new ResizeObserver(handleResize);
-    resizeObserver.observe(containerRef.current);
-
-    return () => {
-      resizeObserver.disconnect();
-      chart.remove();
-      chartRef.current = null;
-    };
+    return () => chart.remove();
   }, [candles, tradePlan, actualEntry, height, background]);
 
-  return <div ref={containerRef} style={{ width: "100%", height }} />;
+  return <div ref={ref} style={{ width: "100%", height }} role="img" aria-label={label} />;
 }
-
-// ---------------------------------------------------------------------------
-// Main component
-// ---------------------------------------------------------------------------
 
 interface ReplayChartProps {
   candlesAtSignal: ReplayCandle[];
   subsequentCandles: ReplayCandle[];
   tradePlan: ReplayTradePlan;
   actualEntry?: number | null;
-  className?: string;
 }
 
-export function ReplayChart({
-  candlesAtSignal,
-  subsequentCandles,
-  tradePlan,
-  actualEntry,
-  className,
-}: ReplayChartProps) {
-  const hasSignalCandles = candlesAtSignal.length > 0;
-  const hasSubsequent = subsequentCandles.length > 0;
-
-  if (!hasSignalCandles && !hasSubsequent) {
-    return (
-      <div className={className}>
-        <div className="glass-panel p-5">
-          <EmptyState
-            icon={BarChart3}
-            title="No candle data"
-            description="No price data is available for this signal replay."
-          />
-        </div>
-      </div>
-    );
-  }
+/** Price before the signal (what the bot saw) and, set apart, what happened afterwards. */
+export function ReplayChart({ candlesAtSignal, subsequentCandles, tradePlan, actualEntry }: ReplayChartProps) {
+  const before = candlesAtSignal.length > 0;
+  const after = subsequentCandles.length > 0;
 
   return (
-    <div className={className}>
-      {/* Part 1: At Signal Time */}
-      {hasSignalCandles && (
-        <div className="glass-panel overflow-hidden">
-          <div className="px-5 pt-5 pb-2">
-            <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
-              At Signal Time
-              <span className="ml-2 text-[12px] font-normal text-[var(--text-secondary)]">
-                Point-in-time candles &middot; {candlesAtSignal.length} bars
-              </span>
-            </h3>
-          </div>
-          <div className="px-2 pb-2">
-            <ChartSection
-              candles={candlesAtSignal}
-              tradePlan={tradePlan}
-              actualEntry={actualEntry}
-              height={320}
-              background={CHART_BG}
-            />
-          </div>
+    <Card label="Biểu đồ giá quanh tín hiệu">
+      <div className="fx-card-head flex-wrap">
+        <h2 className="fx-card-title">Biểu đồ giá</h2>
+        <div className="fx-legend">
+          <span><i style={{ background: CHART.line }} />Giá vào</span>
+          <span><i style={{ background: CHART.loss }} />Cắt lỗ</span>
+          <span><i style={{ background: CHART.gain }} />Chốt lời</span>
         </div>
-      )}
+      </div>
 
-      {/* Visual divider -- HINDSIGHT BOUNDARY */}
-      {hasSignalCandles && hasSubsequent && (
-        <div className="my-6 flex items-center gap-3">
-          <div className="h-px flex-1 bg-[var(--caution)]/30" />
-          <span className="shrink-0 rounded-lg bg-[var(--caution-muted)] px-3 py-1 text-[11px] font-medium text-[var(--caution)]">
-            HINDSIGHT BOUNDARY
-          </span>
-          <div className="h-px flex-1 bg-[var(--caution)]/30" />
-        </div>
-      )}
-
-      {/* Part 2: Subsequent Price */}
-      {hasSubsequent && (
-        <div className="glass-panel overflow-hidden border-[var(--caution)]/20">
-          <div className="px-5 pt-5 pb-2">
-            <div className="flex items-center gap-2">
-              <h3 className="text-[14px] font-medium text-[var(--text-primary)]">
-                Subsequent Price Evolution
-              </h3>
-              <span className="rounded-md bg-[var(--caution-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--caution)]">
-                HINDSIGHT ONLY
-              </span>
+      {!before && !after ? (
+        <div className="mt-4"><Empty title="Không có dữ liệu giá cho tín hiệu này" text="Nến 1 giờ quanh thời điểm ra tín hiệu chưa được lưu." /></div>
+      ) : (
+        <>
+          <div className="mt-3">
+            <div className="text-[14px]">Lúc ra tín hiệu</div>
+            <div className="fx-caption">Nến 1 giờ trong 48 giờ trước tín hiệu · đúng những gì bot thấy · giờ UTC</div>
+            <div className="mt-3">
+              {before ? (
+                <ChartSection candles={candlesAtSignal} tradePlan={tradePlan} actualEntry={actualEntry} height={300}
+                  background="transparent" label="Biểu đồ giá trước tín hiệu" />
+              ) : <Empty title="Không có nến trước tín hiệu" />}
             </div>
-            <p className="text-[11px] text-[var(--caution)] mt-0.5">
-              This data was NOT available at decision time
-            </p>
           </div>
-          <div className="px-2 pb-2">
-            <ChartSection
-              candles={subsequentCandles}
-              tradePlan={tradePlan}
-              actualEntry={actualEntry}
-              height={280}
-              background={CHART_BG_HINDSIGHT}
-            />
-          </div>
-        </div>
+
+          {after && (
+            <HindsightBox className="mt-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="fx-chip warn"><Eye size={12} strokeWidth={ICON_STROKE} />Chỉ để nhìn lại</span>
+                <span className="text-[14px]">Diễn biến giá sau đó</span>
+              </div>
+              <div className="fx-caption mt-1">
+                Nến 1 giờ trong 96 giờ sau tín hiệu. Bot KHÔNG biết những dữ liệu này khi ra quyết định.
+              </div>
+              <div className="mt-3">
+                <ChartSection candles={subsequentCandles} tradePlan={tradePlan} actualEntry={actualEntry} height={260}
+                  background={CHART.bg} label="Biểu đồ giá sau tín hiệu (chỉ để nhìn lại)" />
+              </div>
+            </HindsightBox>
+          )}
+        </>
       )}
-    </div>
+    </Card>
   );
 }

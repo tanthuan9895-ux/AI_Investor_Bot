@@ -45,6 +45,9 @@ describe("navigation", () => {
     expect(activeItem("/strategy-lab/backtests")?.item?.label).toBe("Backtest");
     expect(activeItem("/signals/abc")?.item?.label).toBe("Tín hiệu");
     expect(activeItem("/market/BTCUSDT")?.item?.label).toBe("Thị trường");
+    // merged in stage 3: approvals is a tab of signals; replay opens from signals and trades
+    expect(activeItem("/approvals")?.item?.label).toBe("Tín hiệu");
+    expect(activeItem("/replay/abc")?.item?.label).toBe("Tín hiệu");
     expect(activeItem("/performance")?.section.id).toBe("overview");
     expect(activeItem("/")?.section.id).toBe("overview");
     expect(activeItem("/system")?.item?.label).toBe("Tình trạng");

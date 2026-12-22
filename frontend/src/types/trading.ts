@@ -5,6 +5,8 @@ export interface Signal {
   status: string;
   approval_status: string;
   score_total: number;
+  /** the history list returns the total score as `score` (detail returns score_total) */
+  score?: number | null;
   score_trend: number;
   score_pullback: number;
   score_momentum: number;

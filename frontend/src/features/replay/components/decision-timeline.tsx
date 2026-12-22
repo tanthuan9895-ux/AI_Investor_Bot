@@ -1,384 +1,214 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import {
-  BarChart3,
-  Activity,
-  Zap,
-  UserCheck,
-  ArrowRightLeft,
-  Target,
-  Eye,
-  AlertTriangle,
-} from "lucide-react";
+import type { ReactNode } from "react";
+import { Eye } from "lucide-react";
+import { ICON_STROKE } from "@/config/icons";
+import { dayTime, money, pct, price, rMultiple, toneClass } from "@/lib/num";
+import { directionLabel, exitReasonLabel, isProposal, pairLabel } from "@/lib/trading-labels";
+import { strategyLong } from "@/lib/strategy-label";
 import { StatusBadge } from "@/components/common/status-badge";
-import {
-  formatDateTime,
-  formatCurrency,
-  formatPrice,
-  formatPnl,
-  formatPercent,
-  formatRR,
-  formatNumber,
-} from "@/lib/formatters";
-import type { LucideIcon } from "lucide-react";
 import type { ReplayDetail } from "@/types/replay";
+import {
+  approvalStep, approverLabel, badgeStatus, classLabel, hasScoreParts, reasonText, regimeLabel, setupText, trendLabel,
+  verdictOf, type Check,
+} from "../lib/describe";
+import { CheckMark, HindsightBox } from "./parts";
 
-// ---------------------------------------------------------------------------
-// Timeline step scaffold
-// ---------------------------------------------------------------------------
+const S = ICON_STROKE;
 
-interface TimelineStepProps {
-  icon: LucideIcon;
-  title: string;
-  timestamp?: string | null;
-  active: boolean;
-  isLast?: boolean;
-  warning?: string;
-  children: React.ReactNode;
+const POPULATION: Record<string, string> = {
+  EXECUTED: "Đã vào lệnh",
+  WATCHLIST: "Tín hiệu chỉ theo dõi",
+  REJECTED: "Tín hiệu bị loại",
+};
+
+const hours = (h: number | null | undefined) => (h == null ? "—" : `${money(h, { sign: false, d: 1 })} giờ`);
+const usdt = (v: number | null | undefined, sign = false) => (v == null ? "—" : `${money(v, { sign })} USDT`);
+
+function Kv({ k, children }: { k: string; children: ReactNode }) {
+  return <div className="fx-kv"><span>{k}</span><span className="text-right num">{children}</span></div>;
 }
 
-function TimelineStep({
-  icon: Icon,
-  title,
-  timestamp,
-  active,
-  isLast = false,
-  warning,
-  children,
-}: TimelineStepProps) {
+function Step({ n, kind, title, time, last, children }: {
+  n: number; kind: Check; title: string; time?: string | null; last?: boolean; children: ReactNode;
+}) {
   return (
-    <div className="relative flex gap-4">
-      {/* Vertical connecting line */}
-      {!isLast && (
-        <div
-          className={cn(
-            "absolute left-[15px] top-9 bottom-0 w-px",
-            active ? "bg-[var(--accent-violet)]/30" : "bg-[var(--border-subtle)]",
-          )}
-        />
-      )}
-
-      {/* Icon circle (dot colored by type) */}
-      <div
-        className={cn(
-          "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full",
-          active
-            ? "bg-[var(--accent-violet-muted)] text-[var(--accent-violet)]"
-            : "bg-[var(--bg-elevated)] text-[var(--text-muted)]",
-        )}
-      >
-        <Icon className="size-4" />
+    <li className="relative flex gap-4">
+      {!last && <span aria-hidden="true" className="absolute left-[10.5px] top-[30px] bottom-[6px] w-px" style={{ background: "var(--fx-line-2)" }} />}
+      <div className="pt-[1px]"><CheckMark kind={kind} /></div>
+      <div className="min-w-0 flex-1 pb-7">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <h3 className="text-[15px] font-normal"><span className="fx-muted">Bước {n} · </span>{title}</h3>
+          {time && <span className="fx-caption num">{dayTime(time)} UTC</span>}
+        </div>
+        <div className="mt-1 text-[13px] leading-relaxed fx-muted-2">{children}</div>
       </div>
+    </li>
+  );
+}
 
-      {/* Content */}
-      <div className="flex-1 pb-8">
-        <div className="flex items-center gap-2">
-          <h4
-            className={cn(
-              "text-[14px] font-semibold",
-              active ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]",
-            )}
-          >
-            {title}
-          </h4>
-          {timestamp && (
-            <span className="text-[11px] text-[var(--text-muted)]">
-              {formatDateTime(timestamp)}
-            </span>
-          )}
+function Reason({ raw }: { raw: string | null | undefined }) {
+  const r = reasonText(raw);
+  if (!r) return null;
+  return (
+    <p className="mt-1">
+      Lý do: <span className="text-[color:var(--fx-fg)]">{r.text}</span>
+      {!r.translated && <span className="fx-caption"> (nguyên văn từ hệ thống)</span>}
+    </p>
+  );
+}
+
+/** Step-by-step: what the bot saw, how it scored the setup, the approval, the paper trade and the hindsight view. */
+export function DecisionTimeline({ data }: { data: ReplayDetail }) {
+  const { signal, decision, feature_snapshot: snap, execution, outcome, subsequent_price_evolution, strategy_config: cfg } = data;
+  const verdict = verdictOf(data);
+  const proposal = isProposal(signal.status);
+  const approval = approvalStep(decision.approval_status);
+  const setup = setupText(signal.setup_description);
+  const plan = signal.trade_plan;
+  const parts = hasScoreParts(signal.score);
+  const after = subsequent_price_evolution?.candles?.length ?? 0;
+  const hindsight = !!outcome || after > 0;
+  const closed = execution?.exit_price != null;
+
+  return (
+    <ol className="mt-4">
+      <Step n={1} kind={data.candles_at_signal_time.length > 0 ? "pass" : "info"} title="Đọc thị trường" time={signal.created_at}>
+        <p>Bot đọc giá {pairLabel(signal.symbol)} và xu hướng ở các khung thời gian.</p>
+        <div className="mt-1">
+          <Kv k="Chế độ thị trường">{regimeLabel(snap?.market_regime)}</Kv>
+          <Kv k="Xu hướng khung ngày">{trendLabel(signal.trend_1d)}</Kv>
+          <Kv k="Xu hướng khung 4 giờ">{trendLabel(signal.trend_4h)}</Kv>
+          <Kv k="Nến 1 giờ có sẵn">{data.candles_at_signal_time.length}</Kv>
         </div>
+      </Step>
 
-        {warning && (
-          <div className="mt-2 flex items-start gap-2 rounded-lg border border-[var(--caution)]/20 bg-[var(--caution-muted)]/20 px-3 py-2">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[var(--caution)]" />
-            <p className="text-[12px] font-medium text-[var(--caution)]">{warning}</p>
-          </div>
+      <Step n={2} kind={snap ? "pass" : "info"} title="Tính chỉ báo" time={snap?.snapshot_time}>
+        {snap ? (
+          <>
+            <p>Chỉ báo được chụp lại đúng lúc ra quyết định, không có dữ liệu tương lai. Xem đủ ở bảng &quot;Chỉ báo lúc ra tín hiệu&quot;.</p>
+            <div className="mt-1">
+              <Kv k="Giá đóng cửa ngày">{price(snap.d1?.close)}</Kv>
+              <Kv k="RSI khung ngày">{snap.d1?.rsi == null ? "—" : money(snap.d1.rsi, { sign: false, d: 1 })}</Kv>
+            </div>
+          </>
+        ) : <p>Không có ảnh chụp chỉ báo được lưu cho tín hiệu này.</p>}
+      </Step>
+
+      <Step n={3} kind={proposal ? "pass" : "fail"} title="Chấm điểm và phân loại" time={signal.created_at}>
+        <p>
+          {proposal
+            ? <>Thiết lập đủ điều kiện: bot đề xuất vào lệnh <b className="font-normal text-[color:var(--fx-fg)]">{directionLabel(signal.direction)}</b>.</>
+            : <>Thiết lập chưa đủ điều kiện: bot chỉ xếp vào nhóm &quot;{classLabel(signal.status)}&quot;, không đề xuất vào lệnh.</>}
+        </p>
+        {setup && (
+          <p className="mt-1">
+            {setup.text}
+            {!setup.translated && <span className="fx-caption"> (mô tả nguyên văn từ hệ thống)</span>}
+          </p>
         )}
-
-        <div className={cn("mt-2 glass-panel p-4", !active && "opacity-60")}>
-          {children}
+        <div className="mt-1">
+          <Kv k="Chiến lược">v{signal.strategy_version}{cfg?.name ? ` · ${strategyLong(cfg.name)}` : ""}</Kv>
+          <Kv k="Hướng">{directionLabel(signal.direction)}</Kv>
+          <Kv k="Phân loại"><StatusBadge status={badgeStatus(signal.status)} size="sm" /></Kv>
+          <Kv k="Điểm">{signal.score.total == null ? "—" : `${money(signal.score.total, { sign: false, d: 0 })}/100`}</Kv>
+          {parts && (
+            <>
+              <Kv k="· Xu hướng">{money(signal.score.trend, { sign: false, d: 1 })}/25</Kv>
+              <Kv k="· Nhịp hồi">{money(signal.score.pullback, { sign: false, d: 1 })}/25</Kv>
+              <Kv k="· Động lượng">{money(signal.score.momentum, { sign: false, d: 1 })}/20</Kv>
+              <Kv k="· Khối lượng">{money(signal.score.volume, { sign: false, d: 1 })}/15</Kv>
+              <Kv k="· Tỉ lệ lời/lỗ">{money(signal.score.rr, { sign: false, d: 1 })}/15</Kv>
+              {cfg && <Kv k="Ngưỡng">dưới {cfg.reject_below} loại · dưới {cfg.watchlist_below} theo dõi · từ {cfg.strong_above} đề xuất mạnh</Kv>}
+            </>
+          )}
+          <Kv k="Giá vào dự kiến">{price(plan.entry_price)}</Kv>
+          <Kv k="Cắt lỗ">{plan.stop_loss == null ? "Không đặt" : price(plan.stop_loss)}</Kv>
+          <Kv k="Chốt lời">{plan.take_profit == null ? "Không đặt" : price(plan.take_profit)}</Kv>
+          <Kv k="Lời/lỗ kỳ vọng">{plan.planned_rr ? rMultiple(plan.planned_rr) : "—"}</Kv>
+          <Kv k="Quy mô vị thế">{usdt(plan.position_size_usdt)}</Kv>
+          <Kv k="Rủi ro tối đa">{usdt(plan.risk_usdt)}</Kv>
         </div>
-      </div>
-    </div>
-  );
-}
+        {!parts && <p className="fx-caption mt-2">Chiến lược này không chia điểm thành phần: tín hiệu được tạo khi đủ điều kiện của quy tắc.</p>}
+      </Step>
 
-// ---------------------------------------------------------------------------
-// Data-display helpers
-// ---------------------------------------------------------------------------
-
-function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 text-[12px]">
-      <span className="text-[var(--text-muted)]">{label}</span>
-      <span className="font-medium font-mono text-[var(--text-primary)]">{value}</span>
-    </div>
-  );
-}
-
-function PnlValue({ value }: { value: number | null | undefined }) {
-  if (value === null || value === undefined) return <span>--</span>;
-  const isPositive = value >= 0;
-  return (
-    <span className={cn(isPositive ? "text-[var(--profit)]" : "text-[var(--loss)]")}>
-      {formatPnl(value)}
-    </span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Main component
-// ---------------------------------------------------------------------------
-
-interface DecisionTimelineProps {
-  data: ReplayDetail;
-}
-
-export function DecisionTimeline({ data }: DecisionTimelineProps) {
-  const { signal, decision, feature_snapshot, execution, outcome, subsequent_price_evolution, strategy_config } = data;
-
-  const hasExecution = !!execution;
-  const hasOutcome = !!outcome;
-  const isHypothetical = outcome?.is_hypothetical ?? false;
-  const hasSubsequent = subsequent_price_evolution?.candles?.length > 0;
-
-  // Determine which steps are active (completed/have data)
-  const step1Active = true;
-  const step2Active = !!feature_snapshot;
-  const step3Active = true;
-  const step4Active = !!decision.approval_status;
-  const step5Active = hasExecution;
-  const step6Active = hasExecution && execution.exit_price !== null;
-  const step7Active = (isHypothetical && hasOutcome) || hasSubsequent;
-
-  // Determine last active step for line rendering
-  const totalSteps = step7Active ? 7 : step6Active ? 6 : step5Active ? 5 : step4Active ? 4 : 3;
-
-  return (
-    <div className="space-y-0">
-      {/* Step 1: Market Snapshot */}
-      <TimelineStep
-        icon={BarChart3}
-        title="Market Snapshot"
-        timestamp={signal.created_at}
-        active={step1Active}
-      >
-        <div className="space-y-1.5">
-          {feature_snapshot && (
-            <DataRow label="Market Regime" value={
-              <StatusBadge status={feature_snapshot.market_regime} size="sm" />
-            } />
-          )}
-          {signal.trend_1d && (
-            <DataRow label="Daily Trend" value={signal.trend_1d} />
-          )}
-          {signal.trend_4h && (
-            <DataRow label="4H Trend" value={signal.trend_4h} />
-          )}
-          <DataRow
-            label="Candles Available"
-            value={`${data.candles_at_signal_time.length} candles`}
-          />
+      <Step n={4} kind={approval.check} title="Duyệt tín hiệu" time={decision.approved_at}>
+        <p className={approval.check === "fail" ? "c-loss" : approval.check === "pass" ? "c-gain" : undefined}>{approval.text}.</p>
+        <Reason raw={decision.rejection_reason} />
+        <div className="mt-1">
+          <Kv k="Trạng thái duyệt"><StatusBadge status={decision.approval_status} size="sm" /></Kv>
+          <Kv k="Người duyệt">{approverLabel(decision.approved_by)}</Kv>
         </div>
-      </TimelineStep>
+        {decision.approval_note && <p className="mt-2">Ghi chú: {decision.approval_note}</p>}
+      </Step>
 
-      {/* Step 2: Indicator Snapshot */}
-      <TimelineStep
-        icon={Activity}
-        title="Indicator Snapshot"
-        timestamp={feature_snapshot?.snapshot_time}
-        active={step2Active}
-      >
-        {feature_snapshot ? (
-          <div className="space-y-3">
-            {(["d1", "h4", "h1"] as const).map((tf) => {
-              const ind = feature_snapshot[tf];
-              return (
-                <div key={tf}>
-                  <p className="mb-1 text-[11px] font-semibold uppercase text-[var(--text-muted)]">
-                    {tf === "d1" ? "1D" : tf === "h4" ? "4H" : "1H"}
-                  </p>
-                  <div className="space-y-1">
-                    <DataRow label="Close" value={formatPrice(ind.close)} />
-                    <DataRow label="RSI" value={formatNumber(ind.rsi, 1)} />
-                    <DataRow label="ATR" value={formatPrice(ind.atr)} />
-                    {ind.volume_ratio !== undefined && (
-                      <DataRow label="Vol Ratio" value={formatNumber(ind.volume_ratio, 2)} />
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            <p className="text-[11px] text-[var(--text-muted)] italic">
-              Indicators as known at {formatDateTime(feature_snapshot.snapshot_time)}
-            </p>
-          </div>
+      <Step n={5} kind={execution ? "pass" : verdict.title === "Chưa vào lệnh" ? "wait" : "fail"}
+        title={execution ? "Vào lệnh giả lập" : verdict.title} time={execution?.entry_time} last={!execution && !hindsight}>
+        {execution ? (
+          <>
+            <p>Lệnh giả lập (PAPER) đã khớp. Không có tiền thật nào được dùng.</p>
+            <div className="mt-1">
+              <Kv k="Trạng thái"><StatusBadge status={execution.status} size="sm" /></Kv>
+              <Kv k="Giá vào thực tế">{price(execution.actual_entry)}</Kv>
+              <Kv k="Trượt giá so với dự kiến">{execution.entry_slippage == null ? "—" : `${price(execution.entry_slippage)} USDT/đơn vị`}</Kv>
+              <Kv k="Phí vào lệnh">{usdt(execution.entry_fee)}</Kv>
+            </div>
+          </>
         ) : (
-          <p className="text-[12px] text-[var(--text-secondary)]">No feature snapshot available</p>
+          <p><span className="text-[color:var(--fx-fg)]">{verdict.title}.</span> {verdict.reason}</p>
         )}
-      </TimelineStep>
+      </Step>
 
-      {/* Step 3: Signal Generated */}
-      <TimelineStep
-        icon={Zap}
-        title="Signal Generated"
-        timestamp={signal.created_at}
-        active={step3Active}
-      >
-        <div className="space-y-1.5">
-          <DataRow label="Symbol" value={`${signal.symbol} ${signal.direction}`} />
-          {strategy_config && (
-            <DataRow label="Strategy" value={`v${signal.strategy_version} - ${strategy_config.name}`} />
-          )}
-          {!strategy_config && (
-            <DataRow label="Strategy Version" value={`v${signal.strategy_version}`} />
-          )}
-          <DataRow label="Total Score" value={signal.score.total} />
-          <DataRow label="Trend" value={`${signal.score.trend}/25`} />
-          <DataRow label="Pullback" value={`${signal.score.pullback}/25`} />
-          <DataRow label="Momentum" value={`${signal.score.momentum}/20`} />
-          <DataRow label="Volume" value={`${signal.score.volume}/15`} />
-          <DataRow label="R:R" value={`${signal.score.rr}/15`} />
-          <div className="mt-2 border-t border-[var(--border-subtle)] pt-2">
-            <DataRow label="Entry" value={formatPrice(signal.trade_plan.entry_price)} />
-            <DataRow label="Stop Loss" value={formatPrice(signal.trade_plan.stop_loss)} />
-            <DataRow label="Take Profit" value={formatPrice(signal.trade_plan.take_profit)} />
-            <DataRow label="Planned R:R" value={formatRR(signal.trade_plan.planned_rr)} />
-            <DataRow label="Position Size" value={formatCurrency(signal.trade_plan.position_size_usdt)} />
-            <DataRow label="Risk" value={formatCurrency(signal.trade_plan.risk_usdt)} />
-          </div>
-          {signal.setup_description && (
-            <div className="mt-2 border-t border-[var(--border-subtle)] pt-2">
-              <p className="text-[12px] text-[var(--text-secondary)]">{signal.setup_description}</p>
-            </div>
-          )}
-        </div>
-      </TimelineStep>
-
-      {/* Step 4: User Decision */}
-      <TimelineStep
-        icon={UserCheck}
-        title="User Decision"
-        timestamp={decision.approved_at}
-        active={step4Active}
-        isLast={totalSteps === 4}
-      >
-        <div className="space-y-1.5">
-          <DataRow
-            label="Decision"
-            value={<StatusBadge status={decision.approval_status} size="sm" />}
-          />
-          {decision.approved_by && (
-            <DataRow label="By" value={decision.approved_by} />
-          )}
-          {decision.approval_note && (
-            <div className="mt-2 border-t border-[var(--border-subtle)] pt-2">
-              <p className="text-[12px] text-[var(--text-secondary)]">{decision.approval_note}</p>
-            </div>
-          )}
-          {decision.rejection_reason && (
-            <div className="mt-2 border-t border-[var(--border-subtle)] pt-2">
-              <p className="text-[12px] text-[var(--loss)]">{decision.rejection_reason}</p>
-            </div>
-          )}
-        </div>
-      </TimelineStep>
-
-      {/* Step 5: Paper Execution (conditional) */}
-      {hasExecution && (
-        <TimelineStep
-          icon={ArrowRightLeft}
-          title="Paper Execution"
-          timestamp={execution.entry_time}
-          active={step5Active}
-          isLast={totalSteps === 5}
-        >
-          <div className="space-y-1.5">
-            <DataRow label="Status" value={<StatusBadge status={execution.status} size="sm" />} />
-            <DataRow label="Actual Entry" value={formatPrice(execution.actual_entry)} />
-            <DataRow label="Entry Slippage" value={formatPercent(execution.entry_slippage, 4)} />
-            <DataRow label="Entry Fee" value={formatCurrency(execution.entry_fee)} />
-          </div>
-        </TimelineStep>
-      )}
-
-      {/* Step 6: Trade Outcome (actual, executed trades) */}
-      {step6Active && execution && (
-        <TimelineStep
-          icon={Target}
-          title="Trade Outcome"
-          timestamp={execution.exit_time}
-          active={step6Active}
-          isLast={totalSteps === 6}
-        >
-          <div className="space-y-1.5">
-            <DataRow label="Exit Price" value={formatPrice(execution.exit_price)} />
-            <DataRow label="Exit Reason" value={execution.exit_reason ?? "--"} />
-            <DataRow label="Net PnL" value={<PnlValue value={execution.net_pnl} />} />
-            <DataRow label="Net PnL %" value={formatPercent(execution.net_pnl_pct)} />
-            <DataRow label="Realized R" value={formatRR(execution.realized_rr)} />
-            <DataRow label="Total Fees" value={formatCurrency(execution.total_fees)} />
-            {execution.hold_duration_hours !== null && (
-              <DataRow
-                label="Hold Duration"
-                value={`${formatNumber(execution.hold_duration_hours, 1)}h`}
-              />
-            )}
-          </div>
-        </TimelineStep>
-      )}
-
-      {/* Step 7: Hypothetical / Subsequent Price */}
-      {step7Active && (
-        <TimelineStep
-          icon={Eye}
-          title={isHypothetical ? "Hypothetical Outcome" : "Subsequent Price"}
-          active={step7Active}
-          isLast
-          warning="HINDSIGHT ONLY -- This data was NOT available at decision time"
-        >
-          <div className="space-y-1.5">
-            {isHypothetical && outcome && (
-              <>
-                <div className="mb-2 rounded-lg bg-[var(--caution-muted)]/20 border border-[var(--caution)]/20 px-3 py-1.5">
-                  <p className="text-[11px] font-medium text-[var(--caution)]">
-                    Hypothetical -- this trade was not executed
-                  </p>
-                </div>
-                <DataRow label="Population" value={outcome.population} />
-                <DataRow label="Exit Price" value={formatPrice(outcome.exit_price)} />
-                <DataRow label="Exit Reason" value={outcome.exit_reason ?? "--"} />
-                <DataRow label="Net PnL" value={<PnlValue value={outcome.net_pnl} />} />
-                <DataRow label="R Multiple" value={formatRR(outcome.r_multiple)} />
-                {outcome.market_regime && (
-                  <DataRow label="Market Regime" value={outcome.market_regime} />
-                )}
-                {outcome.hold_duration_hours !== null && (
-                  <DataRow
-                    label="Hold Duration"
-                    value={`${formatNumber(outcome.hold_duration_hours, 1)}h`}
-                  />
-                )}
-              </>
-            )}
-            {!isHypothetical && hasSubsequent && (
-              <p className="text-[12px] text-[var(--text-secondary)]">
-                {subsequent_price_evolution.candles.length} subsequent candles available.
-                See chart for price evolution after signal.
+      {execution && (
+        <Step n={6} kind={closed ? "info" : "wait"} title="Kết quả lệnh" time={execution.exit_time} last={!hindsight}>
+          {closed ? (
+            <>
+              <p>
+                Lệnh đã đóng ({exitReasonLabel(execution.exit_reason).toLowerCase()}) với lời/lỗ ròng{" "}
+                <span className={toneClass(execution.net_pnl)}>{usdt(execution.net_pnl, true)}</span>.
               </p>
-            )}
-            {!isHypothetical && !hasSubsequent && hasOutcome && outcome && (
+              <div className="mt-1">
+                <Kv k="Giá thoát">{price(execution.exit_price)}</Kv>
+                <Kv k="Lý do thoát">{exitReasonLabel(execution.exit_reason)}</Kv>
+                <Kv k="Lời/lỗ ròng"><span className={toneClass(execution.net_pnl)}>{usdt(execution.net_pnl, true)}</span></Kv>
+                <Kv k="Lời/lỗ ròng (%)"><span className={toneClass(execution.net_pnl_pct)}>{pct(execution.net_pnl_pct, { sign: true, d: 2 })}</span></Kv>
+                <Kv k="Kết quả theo R"><span className={toneClass(execution.realized_rr)}>{rMultiple(execution.realized_rr, true)}</span></Kv>
+                <Kv k="Tổng phí">{usdt(execution.total_fees)}</Kv>
+                <Kv k="Thời gian giữ">{hours(execution.hold_duration_hours)}</Kv>
+              </div>
+            </>
+          ) : <p>Lệnh đang mở, chưa có kết quả.</p>}
+        </Step>
+      )}
+
+      {hindsight && (
+        <Step n={execution ? 7 : 6} kind="info" title="Nhìn lại sau quyết định" last>
+          <HindsightBox className="mt-1">
+            <p className="c-warn inline-flex items-center gap-2"><Eye size={14} strokeWidth={S} />Chỉ để nhìn lại: bot KHÔNG biết những dữ liệu này khi ra quyết định.</p>
+            {outcome?.is_hypothetical && (
               <>
-                <DataRow label="Exit Price" value={formatPrice(outcome.exit_price)} />
-                <DataRow label="Exit Reason" value={outcome.exit_reason ?? "--"} />
-                <DataRow label="Net PnL" value={<PnlValue value={outcome.net_pnl} />} />
-                <DataRow label="R Multiple" value={formatRR(outcome.r_multiple)} />
+                <p className="mt-2">Nếu đã vào lệnh theo kế hoạch (giả định, lệnh này không được thực hiện):</p>
+                <div className="mt-1">
+                  <Kv k="Nhóm">{POPULATION[outcome.population] ?? outcome.population}</Kv>
+                  <Kv k="Giá thoát">{price(outcome.exit_price)}</Kv>
+                  <Kv k="Lý do thoát">{exitReasonLabel(outcome.exit_reason)}</Kv>
+                  <Kv k="Lời/lỗ ròng giả định"><span className={toneClass(outcome.net_pnl)}>{usdt(outcome.net_pnl, true)}</span></Kv>
+                  <Kv k="Kết quả theo R"><span className={toneClass(outcome.r_multiple)}>{rMultiple(outcome.r_multiple, true)}</span></Kv>
+                  <Kv k="Chế độ thị trường">{regimeLabel(outcome.market_regime)}</Kv>
+                  <Kv k="Thời gian giữ">{hours(outcome.hold_duration_hours)}</Kv>
+                </div>
               </>
             )}
-          </div>
-        </TimelineStep>
+            {outcome && !outcome.is_hypothetical && (
+              <div className="mt-2">
+                <Kv k="Kết quả đã ghi nhận theo R"><span className={toneClass(outcome.r_multiple)}>{rMultiple(outcome.r_multiple, true)}</span></Kv>
+                <Kv k="Chế độ thị trường khi đóng">{regimeLabel(outcome.market_regime)}</Kv>
+              </div>
+            )}
+            {after > 0 && <p className="mt-2 fx-caption">{after} nến 1 giờ sau tín hiệu: xem phần &quot;Diễn biến giá sau đó&quot; ở biểu đồ.</p>}
+          </HindsightBox>
+        </Step>
       )}
-    </div>
+    </ol>
   );
 }

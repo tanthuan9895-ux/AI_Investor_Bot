@@ -33,6 +33,30 @@ export function fetchClosedTrades(limit: number = 50): Promise<TradesResponse> {
   });
 }
 
+/**
+ * GET /api/trading/positions?state=open — open positions marked to market by the backend.
+ * unrealized_pnl is null when no fresh mark exists (never 0); it excludes exit costs.
+ */
+export interface OpenPositionMark {
+  trade_uid: string;
+  symbol: string;
+  mark_price: number | null;
+  mark_source: string | null;
+  mark_as_of: string | null;
+  unrealized_pnl: number | null;
+  unrealized_excludes_exit_costs: boolean;
+}
+
+export interface OpenPositionMarksResponse {
+  state: "open";
+  count: number;
+  positions: OpenPositionMark[];
+}
+
+export function fetchOpenPositionMarks(): Promise<OpenPositionMarksResponse> {
+  return apiGet<OpenPositionMarksResponse>("/api/trading/positions", { state: "open" });
+}
+
 export function closeTradeManually(
   tradeUid: string,
   reason: string = "MANUAL",

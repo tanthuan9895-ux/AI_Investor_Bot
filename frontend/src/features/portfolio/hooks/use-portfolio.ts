@@ -5,6 +5,7 @@ import {
   fetchPortfolio,
   fetchPortfolioHistory,
   fetchOpenPositions,
+  fetchOpenPositionMarks,
   fetchClosedTrades,
   closeTradeManually,
   fetchTradingConfig,
@@ -29,6 +30,15 @@ export function useOpenPositions() {
   return useQuery({
     queryKey: ["trades", "open"],
     queryFn: fetchOpenPositions,
+    refetchInterval: 15_000,
+  });
+}
+
+/** Per-position mark price and unrealized PnL (joined to open trades by trade_uid). */
+export function useOpenPositionMarks() {
+  return useQuery({
+    queryKey: ["trades", "open", "marks"],
+    queryFn: fetchOpenPositionMarks,
     refetchInterval: 15_000,
   });
 }

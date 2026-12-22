@@ -1,152 +1,71 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { AlertTriangle } from "lucide-react";
+import { ICON_STROKE } from "@/config/icons";
+import { money, pct, rMultiple, toneClass } from "@/lib/num";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/common/empty-state";
-import { formatCurrency, formatNumber, formatPnl } from "@/lib/formatters";
 import { useAnalyticsOverview } from "@/features/analytics/hooks/use-analytics";
+import { MIN_SAMPLE } from "../model";
+import { Card, Empty, Failed } from "./ui";
 
-interface StatRowProps {
-  label: string;
-  value: string;
-  className?: string;
-}
-
-function StatRow({ label, value, className }: StatRowProps) {
-  return (
-    <div className="flex items-center justify-between h-8">
-      <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-tertiary)]">
-        {label}
-      </span>
-      <span
-        className={cn(
-          "font-mono text-[13px] font-medium tabular-nums",
-          value === "--" ? "text-[var(--text-muted)]" : className ?? "text-[var(--text-primary)]",
-        )}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function sign(v: number | null): string | undefined {
-  if (v === null || v === 0) return undefined;
-  return v > 0 ? "text-[var(--profit)]" : "text-[var(--loss)]";
-}
+const usdt = (v: number | null | undefined, sign = true) => (v == null ? "—" : `${money(v, { sign })} USDT`);
 
 /** All-time closed-trade performance, computed by the backend (/api/analytics/overview). */
 export function PerformanceBreakdown() {
-  const { data, isLoading } = useAnalyticsOverview();
+  const q = useAnalyticsOverview();
+  const p = q.data?.performance;
+  const c = q.data?.costs;
 
-  if (isLoading) {
-    return (
-      <div className="glass-panel p-5 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-          Performance Breakdown
-        </span>
-        <div className="space-y-1">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-7 w-full rounded-md" />
-          ))}
-        </div>
-      </div>
-    );
-  }
+  const pf = !p ? "—" : p.profit_factor != null ? money(p.profit_factor, { sign: false, d: 2 })
+    : p.profit_factor_undefined_reason === "NO_LOSING_TRADES" ? "— (chưa có lệnh thua)" : "—";
 
-  const p = data?.performance;
-  const c = data?.costs;
-  if (!p || !c || p.closed_trades === 0) {
-    return (
-      <div className="glass-panel p-5 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-          Performance Breakdown
-        </span>
-        <EmptyState
-          title="No closed trades"
-          description="Stats will populate once paper trades are closed. Open positions are not counted."
-        />
-      </div>
-    );
-  }
-
-  // win_rate_pct is already a percentage (0-100).
-  const winRatePct = p.win_rate_pct;
+  const rows: { label: string; value: string; cls?: string }[] = p && c ? [
+    { label: "Lệnh đã đóng", value: `${p.closed_trades} (thắng ${p.wins} · thua ${p.losses})` },
+    { label: "Tỉ lệ thắng", value: pct(p.win_rate_pct) },
+    { label: "Profit Factor", value: pf, cls: p.profit_factor == null ? "" : p.profit_factor >= 1 ? "c-gain" : "c-loss" },
+    { label: "Lời/lỗ gộp (trước phí)", value: usdt(p.gross_pnl), cls: toneClass(p.gross_pnl) },
+    { label: "Chi phí giao dịch", value: usdt(c.total_costs, false) },
+    { label: "Lời/lỗ ròng", value: usdt(p.net_pnl), cls: toneClass(p.net_pnl) },
+    { label: "Lợi nhuận ròng", value: pct(p.net_return_pct, { sign: true, d: 2 }), cls: toneClass(p.net_return_pct) },
+    { label: "Kỳ vọng mỗi lệnh", value: usdt(p.expectancy_quote), cls: toneClass(p.expectancy_quote) },
+    { label: "Kỳ vọng mỗi lệnh (R)", value: rMultiple(p.expectancy_r, true), cls: toneClass(p.expectancy_r) },
+    { label: "Sụt giảm lớn nhất", value: p.max_drawdown_pct == null ? "—" : pct(-Math.abs(p.max_drawdown_pct), { sign: true, d: 2 }), cls: p.max_drawdown_pct ? "c-loss" : "" },
+    { label: "Chi phí trung bình mỗi lệnh", value: usdt(c.avg_cost_per_trade, false) },
+  ] : [];
 
   return (
-    <div className="glass-panel p-5 space-y-3">
-      <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-        Performance Breakdown
-      </span>
-
-      {/* Win rate visual bar */}
-      <div className="space-y-1.5 pb-1">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-tertiary)]">
-            Win Rate
-          </span>
-          <span className="font-mono text-[13px] font-medium tabular-nums text-[var(--text-primary)]">
-            {winRatePct === null ? "--" : `${winRatePct.toFixed(1)}%`}
-          </span>
+    <Card label="Hiệu quả từ trước đến nay">
+      <div className="fx-card-head flex-wrap">
+        <h2 className="fx-card-title lg">Hiệu quả</h2>
+        <span className="fx-caption">Từ trước đến nay · sau phí · chỉ lệnh đã đóng</span>
+      </div>
+      {q.isLoading ? (
+        <div className="mt-4 space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[32px] w-full rounded-[10px]" />)}</div>
+      ) : q.isError ? (
+        <Failed what="chỉ số hiệu quả" retry={() => q.refetch()} />
+      ) : !p || !c || p.closed_trades === 0 ? (
+        <div className="mt-4">
+          <Empty title="Chưa có lệnh nào đóng"
+            text="Các chỉ số sẽ hiện khi lệnh giả lập đầu tiên được đóng. Vị thế đang mở không được tính." />
         </div>
-        {winRatePct !== null && (
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-elevated)]">
-            <div
-              className={cn(
-                "h-full rounded-full transition-all",
-                winRatePct >= 50 ? "bg-[var(--profit)]" : "bg-[var(--loss)]",
-              )}
-              style={{ width: `${Math.min(Math.max(winRatePct, 0), 100)}%` }}
-            />
+      ) : (
+        <>
+          {p.closed_trades < MIN_SAMPLE && (
+            <div className="mt-3 inline-flex items-center gap-1.5 text-[12px] c-warn">
+              <AlertTriangle size={13} strokeWidth={ICON_STROKE} />
+              Mới có {p.closed_trades} lệnh đã đóng — cần ít nhất {MIN_SAMPLE} lệnh để các tỉ lệ có ý nghĩa.
+            </div>
+          )}
+          <div className="mt-3">
+            {rows.map((r) => (
+              <div key={r.label} className="fx-kv">
+                <span>{r.label}</span>
+                <span className={`num ${r.cls ?? ""}`}>{r.value}</span>
+              </div>
+            ))}
           </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-2 gap-x-6">
-        <StatRow
-          label="Profit Factor"
-          value={
-            p.profit_factor !== null
-              ? p.profit_factor.toFixed(2)
-              : p.profit_factor_undefined_reason === "NO_LOSING_TRADES"
-                ? "n/a (no losses)"
-                : "--"
-          }
-          className={
-            p.profit_factor === null
-              ? undefined
-              : p.profit_factor >= 1
-                ? "text-[var(--profit)]"
-                : "text-[var(--loss)]"
-          }
-        />
-        <StatRow label="Closed Trades" value={formatNumber(p.closed_trades)} />
-        <StatRow label="Wins" value={formatNumber(p.wins)} className="text-[var(--profit)]" />
-        <StatRow label="Losses" value={formatNumber(p.losses)} className="text-[var(--loss)]" />
-        <StatRow label="Gross PnL" value={formatPnl(p.gross_pnl)} className={sign(p.gross_pnl)} />
-        <StatRow label="Trading Costs" value={formatCurrency(c.total_costs)} />
-        <StatRow label="Net PnL" value={formatPnl(p.net_pnl)} className={sign(p.net_pnl)} />
-        <StatRow
-          label="Net Return"
-          value={p.net_return_pct === null ? "--" : `${p.net_return_pct.toFixed(2)}%`}
-          className={sign(p.net_return_pct)}
-        />
-        <StatRow label="Expectancy" value={formatPnl(p.expectancy_quote)} className={sign(p.expectancy_quote)} />
-        <StatRow
-          label="Expectancy (R)"
-          value={p.expectancy_r === null ? "--" : `${p.expectancy_r.toFixed(2)}R`}
-          className={sign(p.expectancy_r)}
-        />
-        <StatRow
-          label="Max Drawdown"
-          value={p.max_drawdown_pct === null ? "--" : `${p.max_drawdown_pct.toFixed(2)}%`}
-        />
-        <StatRow label="Avg Cost / Trade" value={formatCurrency(c.avg_cost_per_trade)} />
-      </div>
-
-      <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">
-        Paper Trading -- simulated, after costs; open positions excluded
-      </span>
-    </div>
+        </>
+      )}
+    </Card>
   );
 }

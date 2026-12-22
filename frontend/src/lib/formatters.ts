@@ -1,5 +1,4 @@
 import {
-  formatDistanceToNowStrict,
   format,
   parseISO,
   isValid,
@@ -102,27 +101,27 @@ export function formatNumber(
 }
 
 /**
- * Format relative time: "2m ago", "1h ago", "3d ago"
+ * Relative time in Vietnamese: "vừa xong", "5 phút trước", "19 giờ trước", "3 ngày trước".
  */
 export function formatRelativeTime(
-  dateStr: string | null | undefined
+  dateStr: string | null | undefined,
+  now: Date = new Date(),
 ): string {
   if (isNullish(dateStr)) return PLACEHOLDER;
-  try {
-    const date = parseISO(dateStr);
-    if (!isValid(date)) return PLACEHOLDER;
-    const distance = formatDistanceToNowStrict(date, { addSuffix: true });
-    // Shorten common patterns
-    return distance
-      .replace(/ seconds?/, "s")
-      .replace(/ minutes?/, "m")
-      .replace(/ hours?/, "h")
-      .replace(/ days?/, "d")
-      .replace(/ months?/, "mo")
-      .replace(/ years?/, "y");
-  } catch {
-    return PLACEHOLDER;
-  }
+  const date = parseISO(dateStr);
+  if (!isValid(date)) return PLACEHOLDER;
+  const sec = Math.round((now.getTime() - date.getTime()) / 1000);
+  const future = sec < 0;
+  const a = Math.abs(sec);
+  const [n, unit] =
+    a < 60 ? [0, ""] :
+    a < 3600 ? [Math.floor(a / 60), "phút"] :
+    a < 86400 ? [Math.floor(a / 3600), "giờ"] :
+    a < 86400 * 30 ? [Math.floor(a / 86400), "ngày"] :
+    a < 86400 * 365 ? [Math.floor(a / (86400 * 30)), "tháng"] :
+    [Math.floor(a / (86400 * 365)), "năm"];
+  if (!unit) return future ? "sắp tới" : "vừa xong";
+  return future ? `${n} ${unit} nữa` : `${n} ${unit} trước`;
 }
 
 /**

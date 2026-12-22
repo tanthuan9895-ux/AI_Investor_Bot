@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
 import { z } from "zod/v4";
 import {
   Dialog,
@@ -13,7 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useApproveSignal } from "../hooks/use-signals";
-import { formatCurrency, formatPrice } from "@/lib/formatters";
+import { money, price } from "@/lib/num";
+import { directionLabel, pairLabel } from "@/lib/trading-labels";
 import type { Signal } from "@/types";
 
 const approvalSchema = z.object({
@@ -27,12 +27,8 @@ interface ApprovalDialogProps {
   onSuccess?: () => void;
 }
 
-export function ApprovalDialog({
-  signal,
-  open,
-  onOpenChange,
-  onSuccess,
-}: ApprovalDialogProps) {
+/** Owner approves a proposal → the backend runs its risk checks and opens a PAPER trade (or refuses). */
+export function ApprovalDialog({ signal, open, onOpenChange, onSuccess }: ApprovalDialogProps) {
   const [note, setNote] = useState("");
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [outcomeError, setOutcomeError] = useState<string | null>(null);
@@ -43,26 +39,20 @@ export function ApprovalDialog({
     if (!parsed.success) return;
 
     approveMutation.mutate(
-      {
-        signalUid: signal.signal_uid,
-        body: {
-          approved_by: "user",
-          note: parsed.data.note,
-        },
-      },
+      { signalUid: signal.signal_uid, body: { approved_by: "user", note: parsed.data.note } },
       {
         onSuccess: (data) => {
           if (data.status !== "APPROVED_AND_EXECUTED") {
-            // e.g. risk check rejected the trade — not a success
+            // HTTP 200 but the risk check refused the trade: not a success
             setOutcomeError(
               data.status === "REJECTED"
-                ? `Rejected by risk check: ${data.reason ?? "limit exceeded"}`
-                : `Not executed (${data.status})`,
+                ? `Quản lý rủi ro từ chối: ${data.reason ?? "vượt giới hạn"}`
+                : `Chưa vào lệnh (${data.status})`,
             );
             onSuccess?.();
             return;
           }
-          setSuccessMessage("Paper trade approved successfully");
+          setSuccessMessage("Đã vào lệnh giả lập");
           setNote("");
           setTimeout(() => {
             setSuccessMessage(null);
@@ -83,126 +73,69 @@ export function ApprovalDialog({
     onOpenChange(nextOpen);
   }
 
+  const rows: [string, string, string?][] = [
+    ["Coin", pairLabel(signal.symbol)],
+    ["Hướng", directionLabel(signal.direction)],
+    ["Giá vào dự kiến", price(signal.entry_price)],
+    ["Dừng lỗ", price(signal.stop_loss)],
+    ["Chốt lời", price(signal.take_profit)],
+    ["Giá trị lệnh", `${money(signal.position_size_usdt, { sign: false })} USDT`],
+    ["Rủi ro tối đa", `${money(signal.risk_usdt, { sign: false })} USDT`, "c-loss"],
+  ];
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-sm gap-3 rounded-xl bg-[var(--glass-bg-strong)] backdrop-blur-xl border border-[var(--glass-border)]">
+      <DialogContent className="gap-4 sm:max-w-sm">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-body-sm font-medium text-[var(--text-primary)]">
-            Confirm Paper Trade
-          </DialogTitle>
-          <DialogDescription className="text-caption text-[var(--text-secondary)]">
-            Review and approve this signal for paper trading.
-          </DialogDescription>
+          <DialogTitle>Duyệt vào lệnh giả lập</DialogTitle>
+          <DialogDescription>Hệ thống sẽ kiểm tra rủi ro lần nữa trước khi mở lệnh.</DialogDescription>
         </DialogHeader>
 
         {successMessage ? (
-          <div className="rounded-lg border border-[var(--profit)]/20 bg-[var(--profit-muted)] px-3 py-2 text-center text-[12px] font-medium text-[var(--profit)]">
+          <div className="rounded-[12px] bg-gain-soft px-3 py-2 text-center text-[13px] text-gain" role="status">
             {successMessage}
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Paper trading warning */}
-            <div className="rounded-lg border border-[var(--caution)]/20 bg-[var(--caution-muted)] p-3">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--caution)]">
-                Paper Trading
-              </span>
-              <span className="ml-2 text-[12px] text-[var(--text-secondary)]">
-                Simulated trade. No real funds at risk.
-              </span>
+            <div className="rounded-[12px] bg-warn-soft px-3 py-2 text-[12px] text-warn">
+              PAPER · lệnh mô phỏng, không dùng tiền thật{signal.direction === "SHORT" && " · Short giả định"}
             </div>
 
-            {/* Dense key-value summary */}
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] uppercase tracking-wide text-[var(--text-tertiary)]">
-                  Symbol
-                </span>
-                <span className="font-mono text-[13px] font-medium text-[var(--text-primary)]">
-                  {signal.symbol}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] uppercase tracking-wide text-[var(--text-tertiary)]">
-                  Direction
-                </span>
-                <span
-                  className={cn(
-                    "font-mono text-[13px] font-semibold",
-                    signal.direction === "LONG"
-                      ? "text-[var(--profit)]"
-                      : "text-[var(--loss)]",
-                  )}
-                >
-                  {signal.direction}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] uppercase tracking-wide text-[var(--text-tertiary)]">
-                  Entry
-                </span>
-                <span className="font-mono text-[13px] tabular-nums text-[var(--text-primary)]">
-                  {formatPrice(signal.entry_price)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] uppercase tracking-wide text-[var(--text-tertiary)]">
-                  Risk
-                </span>
-                <span className="font-mono text-[13px] tabular-nums text-[var(--loss)]">
-                  {formatCurrency(signal.risk_usdt)}
-                </span>
-              </div>
+            <div className="rounded-[14px] bg-surface-2 px-4 py-1">
+              {rows.map(([k, v, cls]) => (
+                <div key={k} className="fx-kv">
+                  <span>{k}</span>
+                  <span className={`num ${cls ?? ""}`}>{v}</span>
+                </div>
+              ))}
             </div>
 
-            {/* Note textarea */}
             <div className="space-y-1.5">
-              <label
-                htmlFor="approval-note"
-                className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-tertiary)]"
-              >
-                Note (optional)
-              </label>
+              <label htmlFor="approval-note" className="text-[12px] text-fg-2">Ghi chú (không bắt buộc)</label>
               <textarea
                 id="approval-note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Add a note about this approval..."
+                placeholder="Lý do bạn duyệt lệnh này…"
                 rows={2}
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-3 py-2 font-mono text-[13px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus-visible:border-[var(--glass-border-hover)] focus-visible:ring-1 focus-visible:ring-[var(--accent-violet)]/50"
+                className="w-full rounded-[12px] border border-line bg-surface px-3 py-2 text-[13px] text-fg outline-none placeholder:text-fg-3 focus-visible:border-line-strong"
               />
             </div>
 
             {approveMutation.isError && (
-              <p className="text-[11px] text-[var(--loss)]">
-                {approveMutation.error?.message ?? "Failed to approve signal"}
-              </p>
+              <p className="text-[12px] text-loss" role="alert">{approveMutation.error?.message ?? "Không duyệt được tín hiệu"}</p>
             )}
-            {outcomeError && (
-              <p role="alert" className="text-[11px] text-[var(--loss)]">
-                {outcomeError}
-              </p>
-            )}
+            {outcomeError && <p role="alert" className="text-[12px] text-loss">{outcomeError}</p>}
           </div>
         )}
 
         {!successMessage && (
-          <DialogFooter className="gap-1.5">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleOpenChange(false)}
-              disabled={approveMutation.isPending}
-            >
-              Cancel
+          <DialogFooter className="gap-2">
+            <Button variant="outline" size="sm" onClick={() => handleOpenChange(false)} disabled={approveMutation.isPending}>
+              Huỷ
             </Button>
-            <Button
-              size="sm"
-              onClick={handleSubmit}
-              disabled={approveMutation.isPending}
-            >
-              {approveMutation.isPending
-                ? "Approving..."
-                : "Confirm Paper Trade"}
+            <Button size="sm" onClick={handleSubmit} disabled={approveMutation.isPending || !!outcomeError}>
+              {approveMutation.isPending ? "Đang duyệt…" : "Duyệt và vào lệnh"}
             </Button>
           </DialogFooter>
         )}

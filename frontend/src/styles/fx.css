@@ -226,6 +226,7 @@
 .fx-chip {
   display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px;
   border-radius: 99px; font-size: 12px; color: var(--fx-fg-2); background: var(--fx-card-2);
+  white-space: nowrap;
 }
 .fx-chip.gain { color: var(--fx-gain); background: rgba(52, 211, 153, 0.1); }
 .fx-chip.loss { color: var(--fx-loss); background: rgba(248, 113, 113, 0.1); }

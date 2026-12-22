@@ -12,10 +12,11 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useRejectSignal } from "../hooks/use-signals";
+import { directionLabel, pairLabel } from "@/lib/trading-labels";
 import type { Signal } from "@/types";
 
 const rejectSchema = z.object({
-  reason: z.string().min(1, "Reason is required"),
+  reason: z.string().min(1, "Cần nhập lý do"),
 });
 
 interface RejectDialogProps {
@@ -38,7 +39,7 @@ export function RejectDialog({
   function handleSubmit() {
     const parsed = rejectSchema.safeParse({ reason });
     if (!parsed.success) {
-      setValidationError(parsed.error.issues[0]?.message ?? "Invalid input");
+      setValidationError(parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ");
       return;
     }
     setValidationError(null);
@@ -71,14 +72,11 @@ export function RejectDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-sm gap-3 rounded-xl bg-[var(--glass-bg-strong)] backdrop-blur-xl border border-[var(--glass-border)]">
+      <DialogContent className="gap-4 sm:max-w-sm">
         <DialogHeader className="space-y-1">
-          <DialogTitle className="text-body-sm font-medium text-[var(--text-primary)]">
-            Reject Signal
-          </DialogTitle>
-          <DialogDescription className="text-caption text-[var(--text-secondary)]">
-            Reject {signal.symbol} {signal.direction} signal. Provide a reason
-            for rejection.
+          <DialogTitle>Bỏ qua tín hiệu</DialogTitle>
+          <DialogDescription>
+            {pairLabel(signal.symbol)} · {directionLabel(signal.direction)}. Tín hiệu này sẽ không được vào lệnh.
           </DialogDescription>
         </DialogHeader>
 
@@ -86,9 +84,9 @@ export function RejectDialog({
           <div className="space-y-1.5">
             <label
               htmlFor="reject-reason"
-              className="text-[11px] font-medium uppercase tracking-wide text-[var(--text-tertiary)]"
+              className="text-[12px] text-fg-2"
             >
-              Reason <span className="text-[var(--loss)]">*</span>
+              Lý do <span className="text-loss">*</span>
             </label>
             <textarea
               id="reject-reason"
@@ -97,18 +95,18 @@ export function RejectDialog({
                 setReason(e.target.value);
                 if (validationError) setValidationError(null);
               }}
-              placeholder="Why is this signal being rejected?"
+              placeholder="Vì sao bạn bỏ qua tín hiệu này?"
               rows={2}
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-3 py-2 font-mono text-[13px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus-visible:border-[var(--glass-border-hover)] focus-visible:ring-1 focus-visible:ring-[var(--accent-violet)]/50"
+              className="w-full rounded-[12px] border border-line bg-surface px-3 py-2 text-[13px] text-fg outline-none placeholder:text-fg-3 focus-visible:border-line-strong"
             />
             {validationError && (
-              <p className="text-[11px] text-[var(--loss)]">{validationError}</p>
+              <p className="text-[12px] text-loss" role="alert">{validationError}</p>
             )}
           </div>
 
           {rejectMutation.isError && (
-            <p className="text-[11px] text-[var(--loss)]">
-              {rejectMutation.error?.message ?? "Failed to reject signal"}
+            <p className="text-[12px] text-loss" role="alert">
+              {rejectMutation.error?.message ?? "Không bỏ qua được tín hiệu"}
             </p>
           )}
         </div>
@@ -120,7 +118,7 @@ export function RejectDialog({
             onClick={() => handleOpenChange(false)}
             disabled={rejectMutation.isPending}
           >
-            Cancel
+            Huỷ
           </Button>
           <Button
             variant="destructive"
@@ -128,7 +126,7 @@ export function RejectDialog({
             onClick={handleSubmit}
             disabled={rejectMutation.isPending}
           >
-            {rejectMutation.isPending ? "Rejecting..." : "Reject Signal"}
+            {rejectMutation.isPending ? "Đang xử lý…" : "Bỏ qua tín hiệu"}
           </Button>
         </DialogFooter>
       </DialogContent>

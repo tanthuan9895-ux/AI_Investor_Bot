@@ -45,7 +45,7 @@ Until a gap is approved, the page shows "Chưa có dữ liệu từ hệ thống
 | 0 v2 ✅ | Reference-image analysis; 2-page prototype (Tổng quan, Thí nghiệm) at `/design-system/prototype/*` with labelled sample data; desktop + mobile screenshots | Approved 2026-12-22 |
 | 1 v2 ✅ | Re-skin the Stage 1 shell with the v2 tokens: frame, icon rail + section sub-nav, header pills, mobile bottom bar; update shared components | All routes still work; screenshots |
 | 2 ✅ | Dashboard (v2 layout: balance + AI card / PnL chart, metric strip, activity, market): hero + 5 KPIs, P&L charts (cumulative + per-period, day/week/month), coin table, AI summary, activity (`/api/system/events`) | 10-second check on screenshots; data matches API |
-| 3 | Trading: signals (+ Chờ duyệt tab), open positions, history, market chart restyle | Write actions tested (approve, reject, close) |
+| 3 ✅ | Trading: signals (+ Chờ duyệt tab), open positions, history, market chart restyle | Write actions tested (approve, reject, close) |
 | 4 | AI Intelligence: 9 pages; learning landing = what is being researched / tested / learned / failed / promising / validated | Copy reviewed in Vietnamese |
 | 5 | System: health, data sources, scheduler, audit, settings | No hardcoded statuses left |
 | 6 | QA: every route at 1440 / 820 / 390 px, console errors, empty/error/stale states, keyboard, contrast, build + tests | Screenshot set for review |
@@ -71,3 +71,39 @@ Each stage is deployed and verified live, then committed on `develop` and merged
 - Market card: price and 24 h change come from the existing hourly candles (`/api/data/candles/{symbol}/1h?limit=25`). This is a market display figure; it is not a bot performance metric.
 - Activity rows are produced by `features/overview/describe.ts`, which only re-labels backend events in Vietnamese. For a closed trade, the net USDT is the value written by the executor.
 - The old Executive Overview component was removed; `/` renders `features/overview/dashboard.tsx`.
+
+## Stage 3 notes (2026-12-22)
+- **Tín hiệu** has two tabs: "Tất cả tín hiệu" and "Chờ duyệt", which replaces `/approvals`; that address now redirects to `/signals?tab=pending`.
+  - Proposals show as cards with Duyệt / Bỏ qua.
+  - The detail page shows the score parts, the trade plan, the decision and links to the decision replay.
+  - Fix: the list showed no score because the history API returns `score`, not `score_total`.
+  - SMA50 / RS-1 signals have no score parts, so the detail page says so instead of drawing empty bars.
+- **Navigation:** Giao dịch = Tín hiệu, Vị thế đang mở, Lịch sử lệnh, Thị trường. "Chờ duyệt" and "Xem lại quyết định" are reached from Tín hiệu and from the trade tables, and are kept active via `alsoActiveFor`.
+- **Vị thế đang mở:**
+  - summary strip;
+  - open positions with manual close and a confirm step;
+  - equity chart;
+  - all-time performance.
+  
+  "Vốn đang dùng" shows "—" because no endpoint returns the exposure; we do not add up notionals on the frontend.
+- **Lịch sử lệnh:**
+  - coin / direction / result pills;
+  - sortable close time and net PnL;
+  - a warning below 30 trades;
+  - "Xem lại" per trade.
+- **Thị trường:** coin and timeframe pills, the candlestick chart, an indicator strip and plain-language readings. The indicator API exposes EMA, not SMA50; the frontend does not compute SMA50.
+- **Xem lại quyết định:**
+  - a verdict card (Đã vào lệnh / Không vào lệnh, with the reason);
+  - the chart at signal time, plus a clearly labelled hindsight chart;
+  - a 7-step timeline.
+  
+  Fix: entry slippage is an absolute price difference, not a percentage.
+- **Shared:**
+  - `lib/trading-labels.ts`: direction, pair, exit reason, and Vietnamese risk/rejection reasons;
+  - `components/common/direction-chip.tsx`: one neutral chip with an arrow; violet stays AI-only.
+- **Backend gaps found (not changed; each needs approval):**
+  - an exposure field;
+  - `signal_uid` on `/api/trading/positions`;
+  - offset paging on `/api/trading/trades`;
+  - SMA50 in `/api/data/indicators`;
+  - structured reason codes instead of English free text.

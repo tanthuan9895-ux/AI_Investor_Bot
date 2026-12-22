@@ -1,96 +1,35 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { DataFreshnessIndicator } from "@/components/common/data-freshness-indicator";
-import type { SymbolId, TimeframeId, SymbolFreshness } from "@/types";
-
-const SYMBOLS: { id: SymbolId; label: string }[] = [
-  { id: "BTCUSDT", label: "BTC" },
-  { id: "ETHUSDT", label: "ETH" },
-  { id: "SOLUSDT", label: "SOL" },
-  { id: "BNBUSDT", label: "BNB" },
-];
-
-const TIMEFRAMES: { id: TimeframeId; label: string }[] = [
-  { id: "1d", label: "1D" },
-  { id: "4h", label: "4H" },
-  { id: "1h", label: "1H" },
-];
+import type { SymbolId, TimeframeId } from "@/types";
+import { SYMBOLS, TIMEFRAMES } from "../lib/explain";
 
 interface MarketControlsProps {
   symbol: SymbolId;
   timeframe: TimeframeId;
   onSymbolChange: (symbol: SymbolId) => void;
   onTimeframeChange: (timeframe: TimeframeId) => void;
-  freshness?: SymbolFreshness | null;
-  className?: string;
 }
 
-export function MarketControls({
-  symbol,
-  timeframe,
-  onSymbolChange,
-  onTimeframeChange,
-  freshness,
-  className,
-}: MarketControlsProps) {
+/** Coin and timeframe pickers as v2 segmented pills. */
+export function MarketControls({ symbol, timeframe, onSymbolChange, onTimeframeChange }: MarketControlsProps) {
   return (
-    <div
-      className={cn(
-        "glass-panel flex items-center gap-3 h-12 px-4",
-        className
-      )}
-    >
-      {/* Symbol selector */}
-      <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="fx-seg" role="tablist" aria-label="Chọn coin">
         {SYMBOLS.map((s) => (
-          <button
-            key={s.id}
-            onClick={() => onSymbolChange(s.id)}
-            className={cn(
-              "rounded-lg px-3.5 py-1.5 text-[12px] font-medium transition-all duration-200",
-              symbol === s.id
-                ? "bg-[var(--accent-violet)] text-white shadow-[0_0_12px_var(--accent-violet-glow)]"
-                : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--glass-highlight)]"
-            )}
-          >
-            {s.label}
+          <button key={s.id} type="button" role="tab" aria-selected={symbol === s.id} data-active={symbol === s.id}
+            onClick={() => onSymbolChange(s.id)} title={s.name}>
+            {s.base}
           </button>
         ))}
       </div>
-
-      {/* Divider */}
-      <div className="w-px h-5 bg-[var(--border-subtle)]" />
-
-      {/* Timeframe selector */}
-      <div className="flex items-center gap-1">
+      <div className="fx-seg sm" role="tablist" aria-label="Khung thời gian">
         {TIMEFRAMES.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => onTimeframeChange(t.id)}
-            className={cn(
-              "rounded-lg px-3.5 py-1.5 text-[12px] font-medium transition-all duration-200",
-              timeframe === t.id
-                ? "bg-[var(--accent-violet)] text-white shadow-[0_0_12px_var(--accent-violet-glow)]"
-                : "text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--glass-highlight)]"
-            )}
-          >
+          <button key={t.id} type="button" role="tab" aria-selected={timeframe === t.id} data-active={timeframe === t.id}
+            onClick={() => onTimeframeChange(t.id)}>
             {t.label}
           </button>
         ))}
       </div>
-
-      {/* Spacer */}
-      <div className="flex-1" />
-
-      {/* Freshness indicator */}
-      {freshness && (
-        <DataFreshnessIndicator
-          isFresh={freshness.is_fresh}
-          lastUpdate={freshness.latest_open_time}
-          label="Data"
-        />
-      )}
     </div>
   );
 }

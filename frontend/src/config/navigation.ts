@@ -35,14 +35,11 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Giao dịch",
     href: "/signals",
     items: [
-      // "Chờ duyệt" becomes a tab of Tín hiệu in stage 3; until then it is a sub-item
-      { label: "Tín hiệu", href: "/signals", alsoActiveFor: ["/signals/"] },
-      { label: "Chờ duyệt", href: "/approvals" },
+      // "Chờ duyệt" is a tab of Tín hiệu; decision replay opens from signals and trades
+      { label: "Tín hiệu", href: "/signals", alsoActiveFor: ["/signals/", "/approvals", "/replay", "/replay/"] },
       { label: "Vị thế đang mở", href: "/portfolio" },
       { label: "Lịch sử lệnh", href: "/trades" },
       { label: "Thị trường", href: "/market", alsoActiveFor: ["/market/"] },
-      // reached from signals/trades in stage 3; listed until then so it stays reachable
-      { label: "Xem lại quyết định", href: "/replay", alsoActiveFor: ["/replay/"] },
     ],
   },
   {

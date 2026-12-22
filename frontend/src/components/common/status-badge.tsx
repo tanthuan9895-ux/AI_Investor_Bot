@@ -39,6 +39,7 @@ const STATUS: Record<string, [Tone, string]> = {
   TESTING: ["info", "Đang thử"],
   // signals
   WATCHLIST: ["neutral", "Theo dõi"],
+  REJECT: ["neutral", "Không đủ điểm"],
   NOT_ACTIONABLE: ["neutral", "Không vào lệnh"],
   NO_TRADE: ["neutral", "Không vào lệnh"],
   PROPOSAL: ["info", "Đề xuất"],
