@@ -1,0 +1,74 @@
+{
+ "frozen_at": "2026-12-22",
+ "study": "research2 regime-switching (development 2017-08-17..2022-12-31, validation 2023-01-01..2026-12-21 partially contaminated)",
+ "n_trials_cumulative": 264,
+ "validation_looks_used": 5,
+ "candidates": [
+  {
+   "id": "RS-1 (= CSa-F1b+S4-50-T)",
+   "name": "F1b-01 long book unchanged + bear-regime failed-rally SHORT add-on",
+   "status": "candidate for FORWARD PAPER TRIAL only. Evidence is modest: Sharpe gain vs F1b-01 about +0.1 in development and in validation, neither significant alone (bootstrap P(no gain) 0.09 / 0.09; 0.05 on the full period). Short book: 73 trades in 7.3 years, PF 2.1, t = 1.9.",
+   "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"],
+   "timeframe": "1d",
+   "decision_time": "each daily close (00:00 UTC) on closed SPOT daily bars; all orders are market/taker at the next daily open",
+   "one_position_per_symbol": "a coin is flat, LONG spot or SHORT perp, never both. While a short is open the long entry signal of that coin is ignored; after the short closes the long rule is evaluated normally at the next close.",
+   "long_book": {
+    "rule": "exactly F1b-01 (live v11), NO regime gate",
+    "entry": "flat and spot close > SMA50(close) -> buy spot at next open",
+    "exit": "close <= SMA50 -> sell all at next open",
+    "sizing": "min(0.25, 0.10 / sigma30) of equity at the decision close; sigma30 = std of last 30 daily close-to-close returns * sqrt(365); daily trim to 0.25 as in F1b-01"
+   },
+   "regime_detector": {
+    "id": "R02",
+    "rule": "BEAR at close d if BTCUSDT spot close[d] <= SMA100(BTC close)[d]; otherwise BULL. Common to all four coins. No hysteresis.",
+    "use": "gates SHORT entries only and forces short exits; it does NOT gate longs (gating longs failed validation)"
+   },
+   "short_book": {
+    "instrument": "USD-M perpetual, 1x isolated, taker",
+    "entry_all_true_at_close_d": [
+     "regime is BEAR",
+     "coin SMA50[d] < SMA50[d-5] (falling)",
+     "max(spot high[d-2], high[d-1], high[d]) >= SMA50[d] (rally reached the average)",
+     "spot close[d] < SMA50[d]",
+     "spot close[d] < spot low[d-1] (rally failed)",
+     "coin is flat, the short is armed, sigma30 is defined, the perp is listed"
+    ],
+    "entry_fill": "sell perp at the next daily open (perp open price)",
+    "stop": "stop price = max(spot high[d-4..d]) fixed at entry, but at least 0.5% above the entry fill; triggers intrabar on the perp price; a gap above the stop at a daily open fills at that open. Stop is checked before target.",
+    "target": "entry - 2.0 * (stop - entry), intrabar on the perp price",
+    "time_exit": "if still open after 15 full daily bars, cover at the open of the 16th bar",
+    "regime_exit": "if the regime is BULL at a daily close, cover at the next open",
+    "re_arm": "after a stop, target or time exit the entry condition must be false at >= 1 daily close before a new short on that coin; no re-arm needed after a regime exit",
+    "sizing": "min(0.25, 0.10 / sigma30) of equity at the decision close, fixed units, NO trim/partial exit (tested: removing the trim changes the short book by < 0.2% of equity over 9 years)",
+    "funding": "paid/received while open (was ~0 net over 73 trades)",
+    "observed_stats_full_2019_09_to_2026_12": "73 trades, 49% wins, PF 2.13, avg win +1.79% / avg loss -0.82% of equity, worst -2.2%, avg hold 7.9 days, in market 13.5% of days, longest losing streak 4; stop distance median 8% (2.6%..35%)"
+   },
+   "params": {"long_sma": 50, "regime_sma_btc": 100, "short_sma": 50, "slope_lag": 5, "touch_window": 3, "stop_window": 5, "min_stop_frac": 0.005, "target_R": 2.0, "max_days": 15, "vol_len": 30, "vol_target": 0.10, "cap": 0.25},
+   "warmup_bars": 100,
+   "results_cons": {
+    "development_2017_08_to_2022_12": {"cagr_pct": 73.5, "sharpe": 1.90, "maxdd_pct": -29.2, "f1b01": {"cagr_pct": 67.5, "sharpe": 1.78, "maxdd_pct": -34.2}},
+    "validation_2023_01_to_2026_12": {"cagr_pct": 47.5, "sharpe": 1.49, "maxdd_pct": -17.9, "f1b01": {"cagr_pct": 41.8, "sharpe": 1.37, "maxdd_pct": -23.1}},
+    "short_book_contribution_pct_of_equity_by_year": {"2019": 1.9, "2020": -2.7, "2021": 7.7, "2022": 13.0, "2023": -2.2, "2024": 6.2, "2025": 4.4, "2026": 6.0}
+   },
+   "engine_requirements": [
+    "BTC-based regime flag computed at the daily close and shared by all symbols",
+    "SHORT 1x perp entry at next open with a FIXED stop price and FIXED target price set at entry (supported: stop/target exits)",
+    "stop level derived from SPOT 5-day high, monitored on the PERP price; stop has priority over target inside one bar",
+    "time exit after 15 daily bars -> can be implemented as a signal exit (bars_held >= 15 at the daily close)",
+    "regime exit -> signal exit",
+    "re-arm flag per symbol (new state: set False after stop/target/time exit, True when the entry condition is false at a close)",
+    "symbol-level mutual exclusion between the spot long and the perp short",
+    "no partial exits needed for the short book",
+    "safety (not part of the tested rule): reject the order if the perp open is already above the stop price"
+   ],
+   "code": "code/fam.py build(P, det_l='NONE', lmod='L0', det_s='R02', smod='S4-50-T') + code/lib.py sim()"
+  }
+ ],
+ "rejected_on_validation": {
+  "LM-R02-L3 (F1b-01 + cash when BTC < SMA100)": "Sharpe 1.29 vs 1.37, CAGR 35.1% vs 41.8%",
+  "LM-R02-L5 (20d breakout inside BTC > SMA100)": "Sharpe 1.20",
+  "RD-R03-PL (hold all coins while BTC > SMA50)": "Sharpe 1.47 but maxDD -23.8% vs -23.1% -> failed the pre-registered maxDD rule narrowly",
+  "CSc-R02-L3+S4-50-T (gated longs + shorts)": "formal pass (Sharpe 1.38 vs 1.37, maxDD -19.2%) but lower return than F1b-01; not recommended over RS-1"
+ },
+ "forward_test": "No clean historical holdout remains. RS-1's short book must be judged on forward paper trading: expect ~10 short trades/year, contribution of a few % of equity per year; pre-set review after 30 forward short trades (kill if PF < 1.0)."
+}

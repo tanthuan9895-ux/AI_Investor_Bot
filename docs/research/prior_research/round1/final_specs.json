@@ -1,0 +1,57 @@
+{
+  "frozen_at": "2026-12-21T19:30:00Z",
+  "data_end": "2026-06-30",
+  "n_trials_total": 151,
+  "validation_looks": 5,
+  "candidates": [
+    {
+      "id": "F1b-01",
+      "name": "Daily SMA50 trend, long-only spot, vol-targeted, 25% cap",
+      "status": "primary candidate for sealed holdout",
+      "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"],
+      "timeframe": "1d",
+      "direction": "LONG only (spot)",
+      "decision_time": "each daily close (00:00 UTC), closed bars only; orders fill at the next daily open (market/taker)",
+      "entry": "flat and close > SMA(close, 50) -> buy at next daily open",
+      "exit": "in position and close <= SMA(close, 50) -> sell all at next daily open (signal exit)",
+      "stop_loss": null,
+      "take_profit": null,
+      "time_stop": null,
+      "cooldown": 0,
+      "sizing": {
+        "type": "volatility-targeted notional, fixed units after entry",
+        "entry_fraction_of_equity": "min(0.25, 0.10 / sigma), sigma = std of last 30 daily close-to-close returns * sqrt(365), equity = mark-to-market equity at the decision close",
+        "cap_trim": "at each daily close, if position notional / equity > 0.25, sell the excess at the next daily open so that notional = 0.25 * equity",
+        "max_positions_per_symbol": 1,
+        "leverage": "none (sum of entry fractions <= 1.0)"
+      },
+      "params": {"sma_len": 50, "vol_len": 30, "vol_target_per_position": 0.10, "cap": 0.25},
+      "warmup_bars": 50,
+      "engine_requirements": ["exit on signal at daily close (no stop/target)", "position sizing from 30d realised vol", "partial exit for the daily 25% cap trim (rarely triggers; omitting it was tested on selection only as F1-06: Sharpe 1.80 vs 1.90)"],
+      "code": "code/dailysim.py build_f1b(dict(L=50)) + sim_daily"
+    },
+    {
+      "id": "F6c-04",
+      "name": "Funding carry, delta-neutral (long spot + short 1x perp), funding-gated",
+      "status": "optional / not recommended now: formally passes but yield in validation 1.9%/yr (below cash), needs two-leg engine, perp basis not modelled",
+      "symbols": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"],
+      "timeframe": "1d decisions, 8h funding",
+      "direction": "LONG spot + SHORT perp, equal units (market neutral)",
+      "decision_time": "each daily close (00:00 UTC); fills at next daily open on both legs (taker)",
+      "signal": "m = mean of the last 21 published funding rates * 1095 (annualised)",
+      "entry": "flat and m > 0.10 -> open both legs",
+      "exit": "in position and m < 0.0 -> close both legs",
+      "stop_loss": null,
+      "take_profit": null,
+      "sizing": {
+        "type": "fixed notional",
+        "leg_fraction_of_equity": 0.125,
+        "rebalance": "if leg notional / equity leaves [0.10, 0.15] at a daily close, re-size both legs to 0.125 at next open"
+      },
+      "params": {"lookback_fundings": 21, "enter_ann": 0.10, "exit_ann": 0.0, "leg": 0.125, "band": [0.10, 0.15]},
+      "engine_requirements": ["two simultaneous legs on one symbol (spot long + perp short)", "funding accrual", "leg re-sizing", "margin monitoring of the 1x short"],
+      "code": "code/dailysim.py build_f6c(dict(lb=21, ent=0.10, ext=0.0)) + sim_daily(carry=True)"
+    }
+  ],
+  "holdout_instructions": "Run code/validate.py logic with data extended past 2026-06-30 (set VAL_END), slice daily returns from 2026-07-01. Indicators must be warmed up on prior data; positions open at 2026-07-01 carry over. Evaluate once."
+}
