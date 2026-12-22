@@ -43,7 +43,7 @@ export function SchedulerView() {
             <div className="overflow-x-auto" tabIndex={0}>
               <table className="fx-table">
                 <thead>
-                  <tr><th>Tác vụ</th><th>Lịch</th><th>Lần chạy gần nhất</th><th>Trạng thái</th></tr>
+                  <tr><th>Tác vụ</th><th className="fx-hide-sm">Lịch</th><th className="fx-hide-sm">Lần chạy gần nhất</th><th>Trạng thái</th></tr>
                 </thead>
                 <tbody>
                   {runs.filter((r) => r.job.group === g).map(({ job, run }) => {
@@ -53,9 +53,10 @@ export function SchedulerView() {
                         <td>
                           <div>{job.title}</div>
                           <div className="fx-caption">{job.what}</div>
+                          <div className="fx-caption fx-show-sm mt-1">{job.schedule} · {run.last ? formatRelativeTime(run.last) : "chưa ghi nhận"}</div>
                         </td>
-                        <td className="whitespace-nowrap fx-muted-2">{job.schedule}</td>
-                        <td className="whitespace-nowrap">
+                        <td className="whitespace-nowrap fx-muted-2 fx-hide-sm">{job.schedule}</td>
+                        <td className="whitespace-nowrap fx-hide-sm">
                           {run.last ? <span title={`${dayTime(run.last)} UTC`}>{formatRelativeTime(run.last)}</span> : <span className="fx-muted">—</span>}
                         </td>
                         <td><Status tone={s.tone}>{s.label}</Status></td>

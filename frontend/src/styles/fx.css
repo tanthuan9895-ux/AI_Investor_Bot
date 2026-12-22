@@ -193,7 +193,7 @@
 }
 .fx-seg button {
   height: 32px; padding: 0 14px; border-radius: 10px; font-size: 13px;
-  color: var(--fx-fg-2); white-space: nowrap;
+  color: var(--fx-fg-2); white-space: nowrap; flex-shrink: 0;
 }
 .fx-seg button:hover { color: var(--fx-fg); }
 .fx-seg button[data-active="true"] { color: var(--fx-fg); background: var(--fx-card-3); }

@@ -46,9 +46,9 @@ Until a gap is approved, the page shows "Chưa có dữ liệu từ hệ thống
 | 1 v2 ✅ | Re-skin the Stage 1 shell with the v2 tokens: frame, icon rail + section sub-nav, header pills, mobile bottom bar; update shared components | All routes still work; screenshots |
 | 2 ✅ | Dashboard (v2 layout: balance + AI card / PnL chart, metric strip, activity, market): hero + 5 KPIs, P&L charts (cumulative + per-period, day/week/month), coin table, AI summary, activity (`/api/system/events`) | 10-second check on screenshots; data matches API |
 | 3 ✅ | Trading: signals (+ Chờ duyệt tab), open positions, history, market chart restyle | Write actions tested (approve, reject, close) |
-| 4 | AI Intelligence: 9 pages; learning landing = what is being researched / tested / learned / failed / promising / validated | Copy reviewed in Vietnamese |
-| 5 | System: health, data sources, scheduler, audit, settings | No hardcoded statuses left |
-| 6 | QA: every route at 1440 / 820 / 390 px, console errors, empty/error/stale states, keyboard, contrast, build + tests | Screenshot set for review |
+| 4 ✅ | AI Intelligence: 9 pages; learning landing = what is being researched / tested / learned / failed / promising / validated | Copy reviewed in Vietnamese |
+| 5 ✅ | System: health, data sources, scheduler, audit, settings | No hardcoded statuses left |
+| 6 ✅ | QA: every route at 1440 / 820 / 390 px, console errors, empty/error/stale states, keyboard, contrast, build + tests | Screenshot set for review |
 
 Each stage is deployed and verified live, then committed on `develop` and merged into `main`.
 
@@ -143,3 +143,25 @@ Each stage is deployed and verified live, then committed on `develop` and merged
   - `/api/system/events` returns at most 100 events and has no paging or type filter.
   - The scheduler job list is not exposed by an endpoint; the frontend mirrors it and must be updated when jobs change.
   - `POST /api/data/backfill` runs synchronously and can keep the request open for minutes.
+
+## Stage 6 notes (2026-12-22)
+- Root font size is now 16px (browser default).
+- `/performance` (Báo cáo lời/lỗ) and `/analytics` (Phân tích theo tháng) were rebuilt in the v2 design. Frontend-computed metrics were removed: running PnL sums, average cost per trade and the signal conversion rate.
+- **QA method:** Playwright 1.49 in docker, with every route at 1440 / 820 / 390 px (28 routes, 84 page loads). Each load records console errors, failed requests, page-level horizontal overflow and axe-core 4.10 (WCAG 2 A/AA), and takes a full-page screenshot. The script is in the session scratchpad and is not part of the repo.
+- **Keyboard:** on 4 pages the first Tab lands on the skip link "Bỏ qua menu", and the next 11 focus stops all show a visible focus style.
+- **Error states:** with the API unreachable, 7 key pages show "Không tải được …" with a retry button. None crash.
+- **Fixed:**
+  - roles for pass/fail icons and loading rows;
+  - `aria-expanded` moved from a table row to its button;
+  - chart containers are figures;
+  - scrollable tables are focusable, with an outline;
+  - `.sr-only` labels inside scrollable tables widened the page; `.overflow-x-auto` is now `position: relative`;
+  - segmented-control buttons no longer shrink and overlap;
+  - Lịch chạy on mobile shows the schedule and last run under the job name;
+  - the 404 page is in Vietnamese.
+- **Final sweep:** no axe violations and no page-level overflow at any width. The only console message is the expected 404 on the 404 route. In one run, the ~4 MB `/api/learning/experiments` request failed once inside the test proxy and passed on rerun; this is the known payload-size gap.
+- **Backend gaps found (not changed; each needs approval):**
+  - `/api/analytics/pnl` has no cumulative series.
+  - `/api/analytics/pnl` returns 0 instead of null for periods with no trades.
+  - No average cost per trade, and no monthly signal conversion rate.
+  - The frequency note is English-only.
