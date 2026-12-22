@@ -1,6 +1,6 @@
 # UI redesign implementation plan
 
-Status: **Stage 0 done, waiting for owner approval.** Nothing below Stage 0 starts before that.
+Status: Stage 0 approved by the owner (2026-12-22, all four decisions accepted). **Stage 1 done.**
 Review: open `http://localhost:3000/design-system`. It uses sample data only.
 
 ## Navigation: 4 sections (Vietnamese labels)
@@ -41,7 +41,7 @@ Until a gap is approved, the page shows "Chưa có dữ liệu từ hệ thống
 | Stage | Content | Exit check |
 |---|---|---|
 | 0 ✅ | Audit, 10 docs, `/design-system` preview, `geist` 1.10 | Owner approval |
-| 1 | Tokens into `globals.css` + Tailwind; Geist; `lang="vi"`; remove glass/glow/ambient and the Tailwind-v4 imports; new AppShell, sidebar (4 sections), header; shared components (Button, Input, Select, Tabs, Segmented, Badge, StatusDot, Metric, HeroMetric, Table, Tooltip, Dialog, Menu, Toast, Skeleton, Empty/Error/Stale states); remove dead code and unused packages; favicon | All pages still work (old content inside the new shell); screenshots; tests |
+| 1 ✅ | Tokens into `globals.css` + Tailwind; Geist; `lang="vi"`; remove glass/glow/ambient and the Tailwind-v4 imports; new AppShell, sidebar (4 sections), header; shared components (Button, Input, Select, Tabs, Segmented, Badge, StatusDot, Metric, HeroMetric, Table, Tooltip, Dialog, Menu, Toast, Skeleton, Empty/Error/Stale states); remove dead code and unused packages; favicon | All pages still work (old content inside the new shell); screenshots; tests |
 | 2 | Dashboard: hero + 5 KPIs, P&L charts (cumulative + per-period, day/week/month), coin table, AI summary, activity (`/api/system/events`) | 10-second check on screenshots; data matches API |
 | 3 | Trading: signals (+ Chờ duyệt tab), open positions, history, market chart restyle | Write actions tested (approve, reject, close) |
 | 4 | AI Intelligence: 9 pages; learning landing = what is being researched / tested / learned / failed / promising / validated | Copy reviewed in Vietnamese |
@@ -49,6 +49,12 @@ Until a gap is approved, the page shows "Chưa có dữ liệu từ hệ thống
 | 6 | QA: every route at 1440 / 820 / 390 px, console errors, empty/error/stale states, keyboard, contrast, build + tests | Screenshot set for review |
 
 Each stage is deployed and verified live, then committed on `develop` and merged into `main`.
+
+## Stage 1 notes
+- Legacy CSS variable names (`--glass-*`, `--accent-violet`, `--text-*`…) now point at the new palette, so pages not yet rebuilt already use it; violet as a generic accent became the brand blue. New code uses only the new Tailwind names (`bg`, `surface`, `line`, `fg`, `brand`, `gain`, `loss`, `warn`, `ai`).
+- Until stages 3–4, three pages stay in the menu so nothing becomes unreachable: "Chờ duyệt" (`/approvals`), "Xem lại quyết định" (`/replay`) and "Khám phá chiến lược" → `/strategy-lab`. A test checks that every route has a menu entry.
+- Removed: `features/dashboard` (unused), the common barrel, the Geist v1.2 files, `favicon.ico`, and the packages `next-themes`, `cn`, `tw-animate-css`. `react-hook-form` is kept for the Stage 3 forms decision.
+- Page titles and status badges are Vietnamese; page content is translated stage by stage.
 
 ## Risks
 - **No authentication.** Write actions are open to anyone who can reach port 3000. Out of scope (owner decision needed). Keep 127.0.0.1-only access; add a login before any remote access.

@@ -13,7 +13,11 @@
 - The sign is always shown for P&L. The unit (USDT) is in secondary colour after the number.
 - Missing values are "—". Zero is "0,00". A percentage keeps 1 decimal; a P&L figure keeps 2.
 
-## Scale (px, independent of the root size; Stage 1 resets the root to 16px)
+## Scale (px, independent of the root size)
+The html root stays at 14px until every page is rebuilt (Stage 6): changing it earlier would
+enlarge every rem-based size on the pages not yet redesigned. New components size text in px
+(Tailwind names `text-hero`, `text-page`, `text-section`, `text-metric`, `text-body`,
+`text-small`, `text-label`, `text-caption`), so they are not affected.
 | Token | Size / line | Weight | Use |
 |---|---|---|---|
 | display | 40 / 44 | 600, −0.02em | only the design-system page and empty hero screens |
