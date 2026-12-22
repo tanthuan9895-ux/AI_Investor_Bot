@@ -1,27 +1,32 @@
 # Icon usage
 
-- **Library:** lucide-react only. Outline style, `strokeWidth={1.75}`.
-- **Sizes:** 18px in navigation, 16px in buttons and section headers, 14px inline (info hints, sort arrows), 20px in empty states.
-- **Colour:** icons inherit the text colour (`currentColor`). Only the AI nav icon and the "Tiến độ học máy" header use violet.
-- **When to use an icon:** navigation items, buttons whose action an icon makes clearer (Xuất CSV, Thử lại), info hints, sort, status dots in empty and error states. **Not** for decoration: no icon tiles beside every KPI, no gradient icons.
-- **Icon-only controls** need an `aria-label`. Decorative icons get `aria-hidden`.
-- **No emoji**, and no "✓ ✗" glyphs used as icons: replace them with `Check` / `X` in Stage 4.
+- **Library:** lucide-react only. Outline style. No other icon set, no emoji, no glyphs such as ✓ ✗ ★ used as icons.
+- **Convention in code:** `frontend/src/config/icons.ts`. Import icons through `ICONS` so that one meaning always maps to one icon.
+- **Stroke:** `ICON_STROKE` = 1.75 everywhere.
+- **Sizes (`ICON_SIZE`):**
+  - `inline` 14: hints, sort, inline status
+  - `button` 16: buttons, section headers
+  - `nav` 18: sidebar sections
+  - `empty` 20: empty states
+- **Colour:** icons inherit `currentColor`. Only AI features use violet (`text-ai`).
+- **Use an icon only when it helps** recognition or navigation. There are no decorative icon tiles beside KPIs, and no gradient or glowing icons.
+- **Accessibility:**
+  - Icon-only controls carry an `aria-label`.
+  - Decorative icons carry `aria-hidden`.
+  - A status icon is always paired with text.
 
-## Mapping
-| Place | Icon |
+## Categories (`ICONS`)
+| Group | Meaning → icon |
 |---|---|
-| Tổng quan | `LayoutDashboard` |
-| Giao dịch | `ArrowLeftRight` |
-| Trí tuệ AI | `BrainCircuit` (violet) |
-| Hệ thống | `Activity` |
-| Info hint | `Info` |
-| Sort | `ArrowUpDown` |
-| Menu open | `ChevronDown` |
-| Error | `CircleAlert` |
-| Warning | `TriangleAlert` |
-| Empty | `Inbox` |
-| Retry | `RefreshCw` |
-| Export | `Download` |
-| Close | `X` |
+| Navigation | Tổng quan `LayoutDashboard` · Giao dịch `ArrowLeftRight` · Trí tuệ AI `BrainCircuit` (violet) · Hệ thống `Activity`. Sub-items have no icons |
+| Trading | tín hiệu `Zap` · vị thế `Wallet` · lịch sử `History` · Long `ArrowUpRight` · Short `ArrowDownRight` · không vào lệnh `Minus` · xem lại `Play` |
+| AI intelligence | học máy `BrainCircuit` · thí nghiệm `FlaskConical` · nhận định `Lightbulb` · cổng chất lượng `ShieldCheck` · quy luật `Search` |
+| System status | ổn định `CircleCheck` · cảnh báo `TriangleAlert` · lỗi `CircleAlert` · lịch chạy `Clock` · dữ liệu `Database` · nhật ký `ScrollText` |
+| Financial metrics | only the `Info` hint next to a metric label (explains the metric in plain words) |
+| User actions | thử lại `RefreshCw` · xuất `Download` · đóng `X` · xác nhận `Check` · mở menu `ChevronDown` · sắp xếp `ArrowUpDown` · cài đặt `Settings` · chạy `Play` |
+| Empty state | `Inbox` |
 
-Sub-items in the sidebar have no icons. This removes today's duplicated `FlaskConical` and other near-random icons.
+## Done so far
+- Stage 1: sidebar sections use the navigation icons. The duplicated `FlaskConical` and the per-item icons are gone.
+- Addendum: "✓ ✗" glyphs on the Experiments page were replaced with `Check` / `X` plus `aria-label`.
+- Stages 3–5 move the remaining page-level icons onto `ICONS` as each page is rebuilt.

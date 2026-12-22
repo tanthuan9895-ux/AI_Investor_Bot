@@ -5,7 +5,10 @@
 - **Main logo:** mark + "AI Investor" (14px/600) + "Giao dịch giả lập" (12px caption).
 - **Compact:** mark only, for the collapsed sidebar and mobile header.
 - **Favicon:** the mark, exported as SVG plus a 32px PNG in Stage 1 (`app/icon.svg`).
-- Prototype: the `Logo` component in `features/design-system/preview.tsx`.
+- **Implemented (Stage 1):**
+  - `components/brand/logo.tsx`: `LogoMark` for the collapsed sidebar, `Logo` for the full lock-up.
+  - `app/icon.svg`: the favicon, the same mark.
+- No external image URLs and no raster assets in the app.
 - **Not used:** gradients, robot or brain illustrations, glow.
 
 ## Brand tokens

@@ -1,5 +1,11 @@
 # Chart and visualization guidelines
 
+Libraries: **Recharts** for analytics (P&L, equity, drawdown, distributions, comparisons) and
+**TradingView Lightweight Charts** for market price (candles, volume, indicators). Never two
+libraries for the same purpose. Colours come from `frontend/src/lib/chart-theme.ts` (`CHART`,
+`CANDLE`), which mirrors the CSS tokens. Canvas charts cannot read CSS variables, so no chart
+file hardcodes a colour: the market and replay charts were moved onto it (21 old values removed).
+
 Every chart answers one question, written as its title.
 
 ## Form per question

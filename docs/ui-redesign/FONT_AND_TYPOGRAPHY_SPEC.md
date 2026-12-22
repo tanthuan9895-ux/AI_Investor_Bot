@@ -7,6 +7,12 @@
 - Why not the bundled `GeistVF.woff`: it is v1.2 and is missing every Vietnamese precomposed character tested (88/88). v1.10 is missing 0/98.
 - Removed in Stage 1: Inter, JetBrains Mono (Google), the old local Geist files.
 
+## Implementation (Stage 1)
+- `app/layout.tsx` sets `GeistSans.variable` and `GeistMono.variable` on `<html lang="vi">`.
+- Tailwind `font-sans` = `var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`.
+- Tailwind `font-mono` = `var(--font-geist-mono), ui-monospace, monospace`.
+- `body` sets `font-variant-numeric: tabular-nums` globally; `.num` sets it on a single element.
+
 ## Numerals
 - `font-variant-numeric: tabular-nums` on every number. Columns align and values do not jitter when they update.
 - Money uses Vietnamese format with a real minus sign: `+1.284,50`, `−888,08`, `10.000,00`.
