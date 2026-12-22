@@ -214,11 +214,13 @@ def get_forward_paper_history(
         return [
             {
                 "date": s.snapshot_date.isoformat(),
+                "strategy_version": s.strategy_version,
                 "days_running": s.days_running,
                 "total_trades": s.total_trades,
-                "win_rate": s.win_rate,
-                "profit_factor": s.profit_factor,
-                "expectancy_r": s.expectancy_r,
+                # Ratios are undefined before the first closed trade (stored as 0.0).
+                "win_rate": s.win_rate if s.total_trades else None,
+                "profit_factor": s.profit_factor if s.total_trades else None,
+                "expectancy_r": s.expectancy_r if s.total_trades else None,
                 "net_pnl": s.net_pnl,
                 "max_drawdown_pct": s.max_drawdown_pct,
                 "equity": s.current_equity,

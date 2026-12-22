@@ -74,6 +74,14 @@ def trigger_monthly():
     return run_monthly_learning()
 
 
+def _run_ratios(r: LearningRun) -> dict:
+    """Ratios of a run; null when it had no closed trades (the stored 0.0 means "no data")."""
+    has = bool(r.total_closed_trades)
+    return {"win_rate": r.win_rate if has else None,
+            "profit_factor": r.profit_factor if has else None,
+            "expectancy_r": r.expectancy_r if has else None}
+
+
 @router.get("/runs")
 def list_runs(
     limit: int = Query(default=20, le=100),
@@ -93,9 +101,7 @@ def list_runs(
                 "run_type": r.run_type,
                 "status": r.status,
                 "total_trades": r.total_closed_trades,
-                "win_rate": r.win_rate,
-                "profit_factor": r.profit_factor,
-                "expectancy_r": r.expectancy_r,
+                **_run_ratios(r),
                 "net_pnl": r.net_pnl,
                 "insights_generated": r.insights_generated,
                 "proposals_generated": r.proposals_generated,
@@ -118,9 +124,7 @@ def get_run(run_id: int, db: Session = Depends(get_db)):
         "run_type": run.run_type,
         "status": run.status,
         "total_trades": run.total_closed_trades,
-        "win_rate": run.win_rate,
-        "profit_factor": run.profit_factor,
-        "expectancy_r": run.expectancy_r,
+        **_run_ratios(run),
         "net_pnl": run.net_pnl,
         "insights_generated": run.insights_generated,
         "proposals_generated": run.proposals_generated,
@@ -261,8 +265,28 @@ def reject(proposal_id: int, body: ProposalReviewRequest):
 _experiment_task: asyncio.Task | None = None
 
 
+def _without_entries(d: dict) -> dict:
+    """Experiment dict without the per-trade `entries` lists (hundreds of KB per experiment).
+
+    The full record, entries included, stays available at /experiments/{id}.
+    """
+    out = dict(d)
+    for key in ("dev_results", "holdout_results"):
+        res = out.get(key)
+        if not isinstance(res, dict):
+            continue
+        res = dict(res)
+        for side in ("baseline", "candidate"):
+            if isinstance(res.get(side), dict) and "entries" in res[side]:
+                res[side] = {k: v for k, v in res[side].items() if k != "entries"}
+        out[key] = res
+    return out
+
+
 @router.get("/experiments")
-def list_experiments(limit: int = Query(default=20, le=100), db: Session = Depends(get_db)):
+def list_experiments(limit: int = Query(default=20, le=100),
+                     include_entries: bool = Query(default=False),
+                     db: Session = Depends(get_db)):
     rows = (db.query(StrategyExperiment).order_by(StrategyExperiment.id.desc())
             .limit(limit).all())
     return {
@@ -283,7 +307,8 @@ def list_experiments(limit: int = Query(default=20, le=100), db: Session = Depen
             "preregistered": X.PREREGISTERED,
         },
         "experiments_tried": X.experiments_tried(db, 2**31 - 1),
-        "experiments": [X.experiment_dict(e) for e in rows],
+        "experiments": [X.experiment_dict(e) if include_entries else _without_entries(X.experiment_dict(e))
+                        for e in rows],
     }
 
 

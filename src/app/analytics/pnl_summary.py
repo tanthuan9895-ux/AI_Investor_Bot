@@ -96,6 +96,18 @@ def _round(m: dict) -> dict:
     out = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in m.items() if k != "costs"}
     out["costs"] = {k: round(v, 2) for k, v in m["costs"].items()}
     out["win_rate_pct"] = round(m["wins"] / m["trades"] * 100, 1) if m["trades"] else None
+    out["avg_cost_per_trade"] = round(m["costs"]["total"] / m["trades"], 2) if m["trades"] else None
+    return out
+
+
+def _with_cumulative(series: dict) -> list[dict]:
+    """Series points plus the period's running net (null for buckets not started yet)."""
+    now, running, out = datetime.now(UTC), 0.0, []
+    for b, v in series.items():
+        running += v["all"]["net"]
+        out.append({"bucket": b.isoformat(), "all": _round(v["all"]),
+                    "by_symbol": {s: _round(m) for s, m in v["by_symbol"].items()},
+                    "cumulative_net": round(running, 2) if b <= now else None})
     return out
 
 
@@ -147,9 +159,7 @@ def pnl_summary(db: Session, period: str, day: date, symbol: str | None = None,
         "start": start.isoformat(), "end": end.isoformat(), "timezone": "UTC",
         "totals": _round(total),
         "by_symbol": {s: _round(m) for s, m in by_sym.items()},
-        "series": [{"bucket": b.isoformat(), "all": _round(v["all"]),
-                    "by_symbol": {s: _round(m) for s, m in v["by_symbol"].items()}}
-                   for b, v in series.items()],
+        "series": _with_cumulative(series),
         "opened_in_period": opened.count(),
         "open_positions": [{
             "trade_uid": t.trade_uid, "symbol": t.symbol, "direction": t.direction,

@@ -141,6 +141,43 @@ def trigger_gate_evaluation(strategy_version: int | None = None):
     return result
 
 
+def _criteria(r: QualityGateReport) -> list[dict]:
+    """Per-criterion view of a stored report, against the gate's own thresholds.
+
+    Display only: the verdict stays the one `evaluate_trading` stored. Sample criteria are
+    checked first (any miss → INCONCLUSIVE), then performance ones (any miss → FAIL); `met` is
+    null when the value is unknown.
+    """
+    from app.quality_gate import quality_gate as qg
+
+    regimes = [x for x in (r.regimes_covered or "").split(",") if x]
+    pf = r.profit_factor
+    if pf is not None:
+        pf_met = pf >= qg.MIN_PROFIT_FACTOR
+    elif r.closed_trades and r.net_pnl is not None:
+        pf_met = r.net_pnl > 0            # no losing trades: passes when the trades made money
+    else:
+        pf_met = None
+
+    def row(key, kind, value, op, threshold, met):
+        return {"key": key, "kind": kind, "value": value, "operator": op,
+                "threshold": threshold, "met": met}
+
+    return [
+        row("closed_trades", "sample", r.closed_trades, ">=", qg.MIN_TRADES,
+            r.closed_trades >= qg.MIN_TRADES),
+        row("regime_count", "sample", len(regimes), ">=", qg.MIN_REGIMES,
+            len(regimes) >= qg.MIN_REGIMES),
+        row("forward_paper_days", "sample", r.forward_paper_days, ">=", qg.MIN_FORWARD_DAYS,
+            r.forward_paper_days >= qg.MIN_FORWARD_DAYS),
+        row("profit_factor", "performance", pf, ">=", qg.MIN_PROFIT_FACTOR, pf_met),
+        row("max_drawdown_pct", "performance", r.max_drawdown_pct, "<=", qg.MAX_DRAWDOWN_PCT,
+            None if r.max_drawdown_pct is None else r.max_drawdown_pct <= qg.MAX_DRAWDOWN_PCT),
+        row("expectancy_r", "performance", r.expectancy_r, ">", 0,
+            None if r.expectancy_r is None else r.expectancy_r > 0),
+    ]
+
+
 @router.get("/reports")
 def list_gate_reports(
     limit: int = Query(default=10, le=50),
@@ -167,6 +204,7 @@ def list_gate_reports(
                 "expectancy_r": r.expectancy_r,
                 "forward_paper_days": r.forward_paper_days,
                 "sample_sufficient": r.sample_sufficient,
+                "criteria": _criteria(r),
                 "review_decision": r.review_decision,
                 "reviewed_by": r.reviewed_by,
                 "created_at": r.created_at.isoformat(),
@@ -217,6 +255,7 @@ def get_gate_report(gate_id: int, db: Session = Depends(get_db)):
             "regimes_covered": report.regimes_covered,
             "sample_sufficient": report.sample_sufficient,
         },
+        "criteria": _criteria(report),
         "review": {
             "decision": report.review_decision,
             "reviewed_by": report.reviewed_by,

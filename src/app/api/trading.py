@@ -21,6 +21,7 @@ from app.database.models import (
     Signal,
     StrategyConfig,
 )
+from app.api.reason_codes import reason_code, with_reason_code
 from app.metrics import portfolio_max_drawdown_pct
 from app.strategy.risk_manager import get_current_portfolio, ledger_start, ledger_trades
 from app.strategy.marks import accrued_funding, mark_price, unrealized_pnl
@@ -58,7 +59,7 @@ class RejectRequest(BaseModel):
 @router.get("/signals/pending")
 def list_pending_signals():
     """Get all signals awaiting human approval."""
-    return {"signals": get_pending_signals()}
+    return {"signals": [with_reason_code(s) for s in get_pending_signals()]}
 
 
 @router.get("/signals/history")
@@ -67,7 +68,7 @@ def list_signal_history(
     limit: int = Query(default=50, le=200),
 ):
     """Get signal history with approval status."""
-    return {"signals": get_signal_history(symbol=symbol, limit=limit)}
+    return {"signals": [with_reason_code(s) for s in get_signal_history(symbol=symbol, limit=limit)]}
 
 
 @router.get("/signals/{signal_uid}")
@@ -98,6 +99,7 @@ def get_signal(signal_uid: str, db: Session = Depends(get_db)):
         "trend_1d": signal.trend_1d,
         "setup_description": signal.setup_description,
         "rejection_reason": signal.rejection_reason,
+        "rejection_code": reason_code(signal.rejection_reason),
         "created_at": signal.created_at.isoformat(),
         "expires_at": signal.expires_at.isoformat() if signal.expires_at else None,
         "approved_at": signal.approved_at.isoformat() if signal.approved_at else None,
@@ -190,10 +192,11 @@ def trigger_scan_symbol(symbol: str):
 def list_trades(
     status: str | None = None,
     symbol: str | None = None,
-    limit: int = Query(default=50, le=200),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
-    """List paper trades with optional filters."""
+    """List paper trades with optional filters, newest first; page with offset/limit (total = all matches)."""
     query = db.query(PaperTrade).order_by(PaperTrade.created_at.desc())
     if status:
         if status == "OPEN":
@@ -202,10 +205,14 @@ def list_trades(
             query = query.filter(PaperTrade.status.like("CLOSED_%"))
     if symbol:
         query = query.filter_by(symbol=symbol.upper())
-    trades = query.limit(limit).all()
+    total = query.count()
+    trades = query.offset(offset).limit(limit).all()
 
     return {
         "count": len(trades),
+        "total": total,
+        "offset": offset,
+        "limit": limit,
         "trades": [
             {
                 "trade_uid": t.trade_uid,
@@ -317,7 +324,8 @@ def list_positions(state: Literal["open", "closed"] = "open",
             u = unrealized_pnl(t, m)
             fund = accrued_funding(db, t, now)
             out.append({
-                "trade_uid": t.trade_uid, "symbol": t.symbol, "direction": t.direction,
+                "trade_uid": t.trade_uid, "signal_uid": t.signal_uid, "symbol": t.symbol,
+                "direction": t.direction,
                 "quantity": t.quantity, "entry_price": t.actual_entry, "entry_mid": t.entry_mid,
                 "stop_loss": t.stop_loss, "take_profit": t.take_profit,
                 "notional_usdt": t.notional_usdt, "entry_fee": t.entry_fee,
@@ -333,8 +341,8 @@ def list_positions(state: Literal["open", "closed"] = "open",
     rows = (db.query(PaperTrade).filter(PaperTrade.status.like("CLOSED_%"))
             .order_by(PaperTrade.exit_time.desc()).limit(limit).all())
     return {"state": "closed", "count": len(rows), "positions": [
-        {"trade_uid": t.trade_uid, "symbol": t.symbol, "direction": t.direction,
-         "status": t.status, "exit_reason": t.exit_reason, "quantity": t.quantity,
+        {"trade_uid": t.trade_uid, "signal_uid": t.signal_uid, "symbol": t.symbol,
+         "direction": t.direction, "status": t.status, "exit_reason": t.exit_reason, "quantity": t.quantity,
          "entry_price": t.actual_entry, "exit_price": t.exit_price,
          "entry_time": t.entry_time.isoformat(),
          "exit_time": t.exit_time.isoformat() if t.exit_time else None,
@@ -411,12 +419,27 @@ def trigger_exit_check():
 # ── Portfolio ────────────────────────────────────────────
 
 
+def _open_notional(db: Session, config: StrategyConfig | None) -> float:
+    """Entry notional (USDT) of the open paper positions in the active ledger."""
+    q = ledger_trades(db.query(func.coalesce(func.sum(PaperTrade.notional_usdt), 0.0))
+                      .filter(PaperTrade.status == "OPEN"), config)
+    return round(float(q.scalar() or 0.0), 2)
+
+
+def _exposure_pct(open_notional: float, equity: float | None) -> float | None:
+    """Open notional as a % of equity; None when equity is unknown."""
+    if not equity:
+        return None
+    return round(open_notional / equity * 100, 2)
+
+
 @router.get("/portfolio")
 def get_portfolio(db: Session = Depends(get_db)):
     """Get current portfolio state (of the active strategy's ledger when it has one)."""
     config = (db.query(StrategyConfig).filter_by(is_active=True)
               .order_by(StrategyConfig.version.desc()).first())
     portfolio = get_current_portfolio(db, config)
+    open_notional = _open_notional(db, config)
     if not portfolio:
         # No snapshot yet. Only when no trade exists in the ledger is the account provably at
         # its configured starting equity; otherwise the value is unavailable (never invented).
@@ -437,6 +460,8 @@ def get_portfolio(db: Session = Depends(get_db)):
             "historical_max_drawdown_pct": None,
             "peak_equity": eq,
             "aggregate_risk_usdt": 0.0 if pristine else None,
+            "open_notional_usdt": open_notional,
+            "exposure_pct": _exposure_pct(open_notional, eq),
             "snapshot_at": None,
             "source": "INITIAL_PAPER_EQUITY" if pristine else "UNAVAILABLE",
         }
@@ -459,6 +484,8 @@ def get_portfolio(db: Session = Depends(get_db)):
         "ledger_start": ledger_start(config).isoformat() if ledger_start(config) else None,
         "peak_equity": portfolio.peak_equity,
         "aggregate_risk_usdt": portfolio.aggregate_risk_usdt,
+        "open_notional_usdt": open_notional,
+        "exposure_pct": _exposure_pct(open_notional, portfolio.equity),
         "snapshot_at": portfolio.snapshot_at.isoformat(),
         "source": "PORTFOLIO_SNAPSHOT",
     }
@@ -538,6 +565,54 @@ def get_strategy_config(db: Session = Depends(get_db)):
             "volume": config.weight_volume,
             "rr": config.weight_rr,
         },
+        "short_rules": _short_rules(config),
         "is_active": config.is_active,
         "created_at": config.created_at.isoformat(),
     }
+
+
+def _short_rules(config: StrategyConfig) -> dict | None:
+    """RS-1 short book parameters as the strategy module applies them (None when it is off)."""
+    from app.strategy import sma_trend as st
+
+    if not st.short_enabled(config):
+        return None
+    return {
+        "module": config.short_module,
+        "regime_symbol": st.REGIME_SYMBOL,
+        "regime_sma_length": st.regime_length(config),
+        "sma_length": st.sma_length(config),
+        "slope_lag_days": st.SLOPE_LAG,
+        "touch_window_days": st.TOUCH_WINDOW,
+        "stop_window_days": st.STOP_WINDOW,
+        "min_stop_pct": st.MIN_STOP_FRAC * 100,
+        "target_r": float(config.short_target_r or st.DEFAULT_TARGET_R),
+        "max_days": int(config.short_max_days or st.DEFAULT_MAX_DAYS),
+    }
+
+
+@router.get("/strategy-versions")
+def list_strategy_versions(db: Session = Depends(get_db)):
+    """Every strategy version on record (newest first) with its role and how often it was tested."""
+    from app.database.models import BacktestRun, StrategyExperiment
+
+    bt = dict(db.query(BacktestRun.strategy_version, func.count(BacktestRun.id))
+              .group_by(BacktestRun.strategy_version).all())
+    bt_last = dict(db.query(BacktestRun.strategy_version, func.max(BacktestRun.started_at))
+                   .group_by(BacktestRun.strategy_version).all())
+    as_candidate = dict(db.query(StrategyExperiment.candidate_version, func.count(StrategyExperiment.id))
+                        .group_by(StrategyExperiment.candidate_version).all())
+    as_baseline = dict(db.query(StrategyExperiment.baseline_version, func.count(StrategyExperiment.id))
+                       .group_by(StrategyExperiment.baseline_version).all())
+    rows = db.query(StrategyConfig).order_by(StrategyConfig.version.desc()).all()
+    return {"versions": [
+        {"version": c.version, "name": c.name, "description": c.description,
+         "strategy_type": c.strategy_type, "role": c.role, "parent_version": c.parent_version,
+         "is_active": c.is_active,
+         "created_at": c.created_at.isoformat() if c.created_at else None,
+         "ledger_start": c.ledger_start.isoformat() if c.ledger_start else None,
+         "backtests": int(bt.get(c.version, 0)),
+         "last_backtest_at": bt_last[c.version].isoformat() if bt_last.get(c.version) else None,
+         "experiments_as_candidate": int(as_candidate.get(c.version, 0)),
+         "experiments_as_baseline": int(as_baseline.get(c.version, 0))}
+        for c in rows]}

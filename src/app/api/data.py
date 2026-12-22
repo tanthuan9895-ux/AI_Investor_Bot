@@ -1,5 +1,6 @@
 """Data API endpoints — candles, indicators, freshness, backfill triggers."""
 
+import asyncio
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -108,6 +109,40 @@ def get_indicators(
     }
 
 
+@router.get("/sma/{symbol}/{timeframe}")
+def get_sma(
+    symbol: str,
+    timeframe: str,
+    length: int = Query(default=50, ge=2, le=400),
+    limit: int = Query(default=200, ge=1, le=1000),
+    db: Session = Depends(get_db),
+):
+    """Simple moving average of closed-candle closes (the same formula the SMA trend strategy uses).
+
+    Read-only: computed from stored candles on request; points are newest last and start once
+    `length` closed candles exist (no warm-up values are invented).
+    """
+    from app.strategy.sma_trend import sma
+
+    symbol = symbol.upper()
+    if timeframe not in TIMEFRAMES:
+        raise HTTPException(400, f"Timeframe must be one of {TIMEFRAMES}")
+    rows = (
+        db.query(OHLCVCandle.open_time, OHLCVCandle.close)
+        .filter_by(symbol=symbol, timeframe=timeframe, is_closed=True)
+        .order_by(OHLCVCandle.open_time.desc())
+        .limit(limit + length - 1)
+        .all()
+    )[::-1]
+    closes = [float(c) for _, c in rows]
+    points = []
+    for i in range(length - 1, len(rows)):
+        value = sma(closes[: i + 1], length)
+        points.append({"open_time": rows[i][0].isoformat(), "sma": round(value, 8)})
+    return {"symbol": symbol, "timeframe": timeframe, "length": length,
+            "count": len(points), "points": points[-limit:]}
+
+
 # ── Freshness ────────────────────────────────────────────
 
 
@@ -208,15 +243,44 @@ def get_data_stats(db: Session = Depends(get_db)):
 # ── Triggers ─────────────────────────────────────────────
 
 
-@router.post("/backfill")
-async def trigger_backfill():
-    """Trigger a full historical backfill for all symbols/timeframes."""
+# State of the one background backfill this process may run (reset on restart).
+BACKFILL_STATE: dict = {"status": "idle", "started_at": None, "finished_at": None,
+                        "results": None, "error": None}
+_backfill_task: asyncio.Task | None = None
+
+
+async def _run_backfill() -> None:
     service = CollectorService()
     try:
-        results = await service.backfill_all()
-        return {"status": "complete", "results": results}
+        BACKFILL_STATE["results"] = await service.backfill_all()
+        BACKFILL_STATE["status"] = "complete"
+    except Exception as e:  # reported through /backfill/status, never swallowed silently
+        BACKFILL_STATE["status"] = "failed"
+        BACKFILL_STATE["error"] = str(e)
     finally:
+        BACKFILL_STATE["finished_at"] = datetime.now(timezone.utc).isoformat()
         await service.close()
+
+
+@router.post("/backfill", status_code=202)
+async def trigger_backfill():
+    """Start a full historical backfill for all symbols/timeframes in the background.
+
+    Returns at once; poll GET /api/data/backfill/status. A second start while one runs is refused.
+    """
+    global _backfill_task
+    if BACKFILL_STATE["status"] == "running":
+        raise HTTPException(409, "A backfill is already running")
+    BACKFILL_STATE.update(status="running", started_at=datetime.now(timezone.utc).isoformat(),
+                          finished_at=None, results=None, error=None)
+    _backfill_task = asyncio.create_task(_run_backfill())
+    return {"status": "started", "started_at": BACKFILL_STATE["started_at"]}
+
+
+@router.get("/backfill/status")
+def backfill_status():
+    """Progress of the background backfill: idle / running / complete / failed."""
+    return dict(BACKFILL_STATE)
 
 
 @router.post("/backfill/{symbol}/{timeframe}")

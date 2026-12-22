@@ -252,6 +252,8 @@ def test_frequency_excludes_months_before_first_activity(db):
     assert f["months_with_zero_trades"] == 2               # Nov, Dec (Dec IN_PROGRESS)
     assert f["monthly_breakdown"][-1]["period_status"] == "IN_PROGRESS"
     assert f["avg_trades_per_month"] == pytest.approx(1 / 3, abs=0.01)
+    assert f["note_code"] == "LOW_FREQUENCY_BY_DESIGN"
+    assert all(m["signal_to_execution_rate"] is None for m in f["monthly_breakdown"])  # no signals
 
 
 def test_frequency_with_no_activity_is_unavailable(db):

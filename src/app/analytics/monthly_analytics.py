@@ -226,6 +226,7 @@ def get_trading_frequency(months_back: int = 12, now: datetime | None = None) ->
             monthly_breakdown.append({
                 "year": yr, "month": mo, "trades_opened": opened_n, "trades_closed": closed_n,
                 "signals_generated": sig_n, "period_status": period_status(start, end, now),
+                "signal_to_execution_rate": round(opened_n / sig_n * 100, 2) if sig_n else None,
             })
             total_trades += opened_n
             total_signals += sig_n
@@ -247,6 +248,7 @@ def get_trading_frequency(months_back: int = 12, now: datetime | None = None) ->
                 sym: {"total_trades": n,
                       "avg_per_month": round(n / n_months, 2) if n_months else None}
                 for sym, n in by_symbol.items()},
+            "note_code": "LOW_FREQUENCY_BY_DESIGN",
             "note": (
                 "Low trade frequency is normal when market conditions do not "
                 "satisfy the strategy. Signal quality thresholds are never "

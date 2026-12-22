@@ -45,8 +45,8 @@ def _get_collector() -> CollectorService:
     return _collector
 
 
-async def _collect_and_compute(symbol: str, timeframe: str):
-    """Collect latest candles then recompute indicators."""
+async def _collect_and_compute(symbol: str, timeframe: str) -> bool:
+    """Collect latest candles then recompute indicators. True when it worked."""
     collector = _get_collector()
     try:
         result = await collector.collect_latest(symbol, timeframe)
@@ -57,6 +57,7 @@ async def _collect_and_compute(symbol: str, timeframe: str):
             ind_result = await asyncio.to_thread(
                 compute_indicators, symbol, timeframe, INCREMENTAL_LOOKBACK)
             logger.info("Scheduled indicator update done", **ind_result)
+        return True
 
     except Exception as e:
         logger.error(
@@ -65,29 +66,63 @@ async def _collect_and_compute(symbol: str, timeframe: str):
             timeframe=timeframe,
             error=str(e),
         )
+        return False
+
+
+async def _collect_timeframe(timeframe: str) -> None:
+    failed = [symbol for symbol in SYMBOLS if not await _collect_and_compute(symbol, timeframe)]
+    if failed:
+        _mark_failure(f"collect_{timeframe}", f"collection failed for {', '.join(failed)}")
+    else:
+        _mark_success(f"collect_{timeframe}")
 
 
 async def collect_1h():
-    for symbol in SYMBOLS:
-        await _collect_and_compute(symbol, "1h")
+    await _collect_timeframe("1h")
 
 
 async def collect_4h():
-    for symbol in SYMBOLS:
-        await _collect_and_compute(symbol, "4h")
+    await _collect_timeframe("4h")
 
 
 async def collect_1d():
-    for symbol in SYMBOLS:
-        await _collect_and_compute(symbol, "1d")
+    await _collect_timeframe("1d")
 
 
 # Last successful run of the interval jobs, in this process (reset when the API restarts).
 LAST_SUCCESS: dict[str, datetime] = {}
 
 
+def _record_run(job_id: str, ok: bool, error: str | None = None) -> None:
+    """Upsert the job's last success/failure into scheduler_job_runs (bookkeeping only:
+    a database problem here is logged and never breaks the job)."""
+    from sqlalchemy.dialects.postgresql import insert
+    from app.database.database import SessionLocal
+    from app.database.models import SchedulerJobRun
+
+    now = datetime.now(timezone.utc)
+    values = ({"last_success_at": now} if ok
+              else {"last_failure_at": now, "last_error": (error or "")[:2000]})
+    db = SessionLocal()
+    try:
+        stmt = insert(SchedulerJobRun).values(job_id=job_id, updated_at=now, **values)
+        db.execute(stmt.on_conflict_do_update(index_elements=["job_id"],
+                                              set_={"updated_at": now, **values}))
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        logger.warning("Could not record job run", job=job_id, error=str(e))
+    finally:
+        db.close()
+
+
 def _mark_success(job_id: str) -> None:
     LAST_SUCCESS[job_id] = datetime.now(timezone.utc)
+    _record_run(job_id, True)
+
+
+def _mark_failure(job_id: str, error: str) -> None:
+    _record_run(job_id, False, error)
 
 
 async def run_strategy_scan():
@@ -97,10 +132,14 @@ async def run_strategy_scan():
         results = scan_all_symbols()
         for r in results:
             logger.info("Strategy scan result", **r)
-        if not any(r.get("status") == "ERROR" for r in results):
+        errors = [r for r in results if r.get("status") == "ERROR"]
+        if errors:
+            _mark_failure("strategy_scan", f"{len(errors)} symbol(s) errored")
+        else:
             _mark_success("strategy_scan")
     except Exception as e:
         logger.error("Strategy scan failed", error=str(e))
+        _mark_failure("strategy_scan", str(e))
 
 
 async def run_exit_check():
@@ -118,6 +157,7 @@ async def run_exit_check():
         _mark_success("exit_check")
     except Exception as e:
         logger.error("Exit check failed", error=str(e))
+        _mark_failure("exit_check", str(e))
 
 
 async def run_auto_approval():
@@ -128,6 +168,7 @@ async def run_auto_approval():
         _mark_success("auto_approval")
     except Exception as e:
         logger.error("Auto-approval failed", error=str(e))
+        _mark_failure("auto_approval", str(e))
 
 
 async def run_outcome_processing():
@@ -135,8 +176,10 @@ async def run_outcome_processing():
     from app.learning.outcome_collector import process_all_pending_outcomes
     try:
         process_all_pending_outcomes()
+        _mark_success("outcome_processing")
     except Exception as e:
         logger.error("Outcome processing failed", error=str(e))
+        _mark_failure("outcome_processing", str(e))
 
 
 async def run_daily_learning():
@@ -145,8 +188,10 @@ async def run_daily_learning():
     try:
         result = run_daily_learning()
         logger.info("Daily learning complete", **{k: v for k, v in result.items() if k != "report"})
+        _mark_success("daily_learning")
     except Exception as e:
         logger.error("Daily learning failed", error=str(e))
+        _mark_failure("daily_learning", str(e))
 
 
 async def run_weekly_learning():
@@ -155,8 +200,10 @@ async def run_weekly_learning():
     try:
         result = run_weekly_learning()
         logger.info("Weekly learning complete", **{k: v for k, v in result.items() if k != "report"})
+        _mark_success("weekly_learning")
     except Exception as e:
         logger.error("Weekly learning failed", error=str(e))
+        _mark_failure("weekly_learning", str(e))
 
 
 async def run_monthly_learning():
@@ -165,8 +212,10 @@ async def run_monthly_learning():
     try:
         result = run_monthly_learning()
         logger.info("Monthly learning complete", **{k: v for k, v in result.items() if k != "report"})
+        _mark_success("monthly_learning")
     except Exception as e:
         logger.error("Monthly learning failed", error=str(e))
+        _mark_failure("monthly_learning", str(e))
 
 
 async def run_experiments():
@@ -192,8 +241,10 @@ async def run_experiments():
             db.commit()
         finally:
             db.close()
+        _mark_success("experiments")
     except Exception as e:
         logger.error("Experiments run failed", error=str(e))
+        _mark_failure("experiments", str(e))
 
 
 async def run_forward_paper_snapshot():
@@ -205,8 +256,10 @@ async def run_forward_paper_snapshot():
             logger.warning("Forward paper alerts", alerts=result["alerts"])
         else:
             logger.info("Forward paper snapshot captured")
+        _mark_success("forward_paper_snapshot")
     except Exception as e:
         logger.error("Forward paper snapshot failed", error=str(e))
+        _mark_failure("forward_paper_snapshot", str(e))
 
 
 async def run_signal_expiry():
@@ -214,8 +267,10 @@ async def run_signal_expiry():
     from app.strategy.approval_service import expire_stale_signals
     try:
         expire_stale_signals()
+        _mark_success("signal_expiry")
     except Exception as e:
         logger.error("Signal expiry failed", error=str(e))
+        _mark_failure("signal_expiry", str(e))
 
 
 async def run_cost_snapshots():
@@ -226,8 +281,10 @@ async def run_cost_snapshots():
     try:
         result = await capture_all_snapshots(db, _get_collector().client)
         logger.info("Cost snapshots captured", **{k: v.get("spread_bps", v.get("error")) for k, v in result.items()})
+        _mark_success("cost_snapshots")
     except Exception as e:
         logger.error("Cost snapshot capture failed", error=str(e))
+        _mark_failure("cost_snapshots", str(e))
     finally:
         db.close()
 
@@ -254,8 +311,10 @@ async def run_funding_sync():
     try:
         result = await sync_all_funding_rates(db, _get_collector().client)
         logger.info("Funding rates synced", **{k: v.get("inserted", v.get("error")) for k, v in result.items()})
+        _mark_success("funding_sync")
     except Exception as e:
         logger.error("Funding sync failed", error=str(e))
+        _mark_failure("funding_sync", str(e))
     finally:
         db.close()
 
@@ -269,8 +328,10 @@ async def run_startup_history():
         # event loop it blocked the API for ~6 minutes after every restart
         await asyncio.to_thread(compute_all_indicators)
         logger.info("Startup history check complete")
+        _mark_success("startup_history")
     except Exception as e:
         logger.error("Startup history check failed", error=str(e))
+        _mark_failure("startup_history", str(e))
 
 
 # Restart behaviour

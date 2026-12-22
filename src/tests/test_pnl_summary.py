@@ -85,3 +85,19 @@ def test_open_positions_listed_not_counted_as_closed(db):
     assert [p["trade_uid"] for p in body["open_positions"]] == ["open1"]
     assert body["opened_in_period"] >= 1
     assert TestClient(app).get("/api/analytics/pnl", params={"period": "week"}).status_code == 422
+
+
+def test_cumulative_net_and_average_cost(db):
+    trade(db, "BTCUSDT", datetime(2026, 3, 2, 10, tzinfo=timezone.utc), 30.0, costs=4.0)
+    trade(db, "ETHUSDT", datetime(2026, 3, 5, 10, tzinfo=timezone.utc), -10.0, costs=2.0)
+    out = pnl_summary(db, "month", date(2026, 3, 15))
+    assert out["totals"]["avg_cost_per_trade"] == 3.0
+    cum = {p["bucket"][:10]: p["cumulative_net"] for p in out["series"]}
+    assert cum["2026-03-01"] == 0.0 and cum["2026-03-02"] == 30.0
+    assert cum["2026-03-04"] == 30.0 and cum["2026-03-31"] == 20.0
+    assert out["by_symbol"]["SOLUSDT"]["avg_cost_per_trade"] is None      # no trades → no average
+
+
+def test_cumulative_net_is_null_for_buckets_not_started(db):
+    future = pnl_summary(db, "year", date(2099, 1, 1))
+    assert all(p["cumulative_net"] is None for p in future["series"])
