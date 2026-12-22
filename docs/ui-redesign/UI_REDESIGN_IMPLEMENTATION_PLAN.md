@@ -1,0 +1,56 @@
+# UI redesign implementation plan
+
+Status: **Stage 0 done, waiting for owner approval.** Nothing below Stage 0 starts before that.
+Review: open `http://localhost:3000/design-system`. It uses sample data only.
+
+## Navigation: 4 sections (Vietnamese labels)
+| Section | Sub-pages → existing route |
+|---|---|
+| **Tổng quan** | (single page) → `/` |
+| **Giao dịch** | Tín hiệu → `/signals` (pending approvals become a "Chờ duyệt" tab, from `/approvals`) · Vị thế đang mở → `/portfolio` · Lịch sử lệnh → `/trades` · Thị trường → `/market` |
+| **Trí tuệ AI** | Tổng quan học máy → `/learning` (Reports becomes a tab) · Khám phá chiến lược → *new view* · Thí nghiệm → `/strategy-lab/experiments` · Backtest → `/strategy-lab/backtests` · Quy luật → `/learning/patterns` · Nhận định → `/learning/insights` · Đề xuất chiến lược → `/learning/proposals` · Phiên bản chiến lược → `/strategy-lab/versions` · Cổng chất lượng → `/strategy-lab/quality-gate` |
+| **Hệ thống** | Tình trạng → `/system/health` · Nguồn dữ liệu → `/system/data-sources` · Lịch chạy → `/system/scheduler` · Nhật ký → `/system/audit` · Cài đặt → `/system/settings` |
+
+Nothing is deleted. Pages that are not in the menu stay reachable:
+| Page | Where it is reached from |
+|---|---|
+| `/performance` (P&L by day/month/year) | "Xem báo cáo chi tiết" link under the dashboard chart |
+| `/analytics` (monthly analysis) | Tab inside that report |
+| `/replay/*` (decision replay) | "Xem lại quyết định" on a signal or trade |
+| `/signals/[id]`, `/market/[symbol]` | Their lists |
+| `/strategy-lab` (combined lab) | Redirects to Backtest (its tabs duplicate the sub-pages) |
+
+### Owner decisions needed
+1. **Thị trường (`/market`)** is not in the brief's Trading list. Proposal: keep it as the 4th Trading item.
+2. **Performance reports** live under the dashboard (link), not in the menu. Is that OK?
+3. **Short display.** The paper bot simulates RS-1 shorts using perpetual-futures costs, but it never trades futures or leverage, and it never trades real money. The UI will label these "Short giả định" (hypothetical short) next to "Long giả lập" and "Không vào lệnh", as the brief asks. This is display only; strategy logic does not change.
+
+## Backend gaps (documented only; each needs separate approval, none is in Stage 0)
+| UI need | Gap | Proposed read-only API |
+|---|---|---|
+| Dashboard coin comparison for 7d/30d/90d/1y/all | `/api/analytics/coins` is monthly only | `GET /api/analytics/coins-range?range&scope=current` |
+| Real scheduler page | page is hardcoded | `GET /api/system/scheduler` (jobs, next run, last success from APScheduler + `LAST_SUCCESS`) |
+| Audit log page | placeholder | none needed: use the existing `GET /api/system/events?activity_only=false` |
+| Strategy versions history | only the active config | `GET /api/trading/strategy-versions` |
+| Strategy discovery (research registry, candidates vs baseline) | research results live outside the DB | `GET /api/learning/research` (needs a small table + migration) |
+| AI summary counts | derivable on the frontend from `/api/learning/experiments` | none for Stage 2 |
+
+Until a gap is approved, the page shows "Chưa có dữ liệu từ hệ thống". It never shows invented numbers.
+
+## Stages
+| Stage | Content | Exit check |
+|---|---|---|
+| 0 ✅ | Audit, 10 docs, `/design-system` preview, `geist` 1.10 | Owner approval |
+| 1 | Tokens into `globals.css` + Tailwind; Geist; `lang="vi"`; remove glass/glow/ambient and the Tailwind-v4 imports; new AppShell, sidebar (4 sections), header; shared components (Button, Input, Select, Tabs, Segmented, Badge, StatusDot, Metric, HeroMetric, Table, Tooltip, Dialog, Menu, Toast, Skeleton, Empty/Error/Stale states); remove dead code and unused packages; favicon | All pages still work (old content inside the new shell); screenshots; tests |
+| 2 | Dashboard: hero + 5 KPIs, P&L charts (cumulative + per-period, day/week/month), coin table, AI summary, activity (`/api/system/events`) | 10-second check on screenshots; data matches API |
+| 3 | Trading: signals (+ Chờ duyệt tab), open positions, history, market chart restyle | Write actions tested (approve, reject, close) |
+| 4 | AI Intelligence: 9 pages; learning landing = what is being researched / tested / learned / failed / promising / validated | Copy reviewed in Vietnamese |
+| 5 | System: health, data sources, scheduler, audit, settings | No hardcoded statuses left |
+| 6 | QA: every route at 1440 / 820 / 390 px, console errors, empty/error/stale states, keyboard, contrast, build + tests | Screenshot set for review |
+
+Each stage is deployed and verified live, then committed on `develop` and merged into `main`.
+
+## Risks
+- **No authentication.** Write actions are open to anyone who can reach port 3000. Out of scope (owner decision needed). Keep 127.0.0.1-only access; add a login before any remote access.
+- **Tailwind v3 vs base-nova v4 classes.** Stage 1 rewrites the ui components. A Tailwind v4 upgrade is avoided.
+- **Old pages inside the new shell** will look mixed between Stage 1 and Stage 5. This is expected; each stage closes one area.
