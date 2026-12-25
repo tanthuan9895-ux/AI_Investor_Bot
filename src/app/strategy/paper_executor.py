@@ -50,6 +50,7 @@ from app.costs.service import (
     resolve_assumption_set,
 )
 from app.database.database import SessionLocal
+from app.notify import telegram
 from app.database.models import (
     MARKET_PERP,
     MARKET_SPOT,
@@ -297,6 +298,7 @@ def execute_paper_entry(
         db.refresh(order)
         logger.info("Paper entry executed", trade_uid=trade.trade_uid, order_status=order.status,
                     entry=trade.actual_entry, mid=mid, fee=trade.entry_fee)
+        telegram.notify_entry(trade)
         return ExecutionResult(trade=trade, order=order)
 
     except IntegrityError:
@@ -441,6 +443,7 @@ def _close(db: Session, trade: PaperTrade, *, reference: float | None, reason: s
     db.commit()
     logger.info("Paper trade closed", trade_uid=trade.trade_uid, reason=reason, net_pnl=net,
                 source=source)
+    telegram.notify_exit(trade)
     return {"trade_uid": trade.trade_uid, "symbol": trade.symbol, "exit_reason": reason,
             "exit_price": trade.exit_price, "gross_pnl": trade.gross_pnl,
             "total_costs": trade.total_costs, "funding_pnl": trade.funding_pnl,

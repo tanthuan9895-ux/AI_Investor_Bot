@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     risk_per_trade_pct: float = 0.5
     max_concurrent_positions: int = 4
 
+    # --- Telegram (notify only: entries and exits; never reads commands) ---
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+
     # --- OpenAI (explanations only) ---
     openai_api_key: str = ""
 

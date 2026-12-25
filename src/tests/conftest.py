@@ -16,6 +16,9 @@ os.environ["POSTGRES_PORT"] = os.environ.get("TEST_POSTGRES_PORT", "55432")
 os.environ["POSTGRES_USER"] = os.environ.get("TEST_POSTGRES_USER", "test")
 os.environ["POSTGRES_PASSWORD"] = os.environ.get("TEST_POSTGRES_PASSWORD", "test")
 os.environ["POSTGRES_DB"] = os.environ.get("TEST_POSTGRES_DB", "aibot_test")
+# Never send real Telegram messages from tests, whatever .env holds.
+os.environ["TELEGRAM_BOT_TOKEN"] = ""
+os.environ["TELEGRAM_CHAT_ID"] = ""
 
 import pytest  # noqa: E402
 from sqlalchemy import text  # noqa: E402
