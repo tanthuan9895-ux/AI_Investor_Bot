@@ -85,3 +85,17 @@ BNB, not forecasts. Nothing selected, nothing implemented. Cumulative N unchange
 | `tests/test_r6.py` | seed reproducibility, nothing after the anchor is used, drift variants, analog alignment, budgets untouched |
 
 Registry: `PROJ-R6-FULL`, kind `engine_check` with `round=6` (opens D+V+H, counts against no budget).
+
+## Round 7 (2026-12-28): v12 with 2x / 3x leverage (diagnostic, not a strategy trial)
+
+Report: `docs/research/round7/LEVERAGED_V12_REPORT.md`. Leverage raises the return less than proportionally and the
+drawdown proportionally or more (CAGR 77 % / 125 % / 154 %, max drawdown -25 % / -50 % / -66 % at 1x / 2x / 3x,
+2020-09-15 .. 2026-12-21, conservative costs); one liquidation at 3x (SOL, 2025-10-10), none at 2x. Nothing selected,
+nothing implemented. Cumulative N unchanged (403).
+
+| File | Purpose |
+|---|---|
+| `r7_leverage.py` | `simulate_lev`: port of `engine.simulate` for one signal sleeve with isolated-margin perp longs / shorts at a leverage (funding paid by longs, mark-price liquidation, margin availability); variants BASE / P1 / L2 / L3 / L2B / L3B / L2BE / L3BE, cost scenarios, no-trim + 1h delay, staggered window, bootstrap of drawdown and terminal wealth; writes `results/r7/` |
+| `tests/test_r7.py` | liquidation arithmetic on synthetic paths, funding sign and margin effect for longs, costs and margin availability, 1x perp = spot when prices agree, BASE reproduces the engine on tier D, no look-ahead / nothing after the anchor, budgets untouched |
+
+Registry: `LEV-R7-V12`, kind `engine_check` with `round=7` (opens D+V+H, counts against no budget).
