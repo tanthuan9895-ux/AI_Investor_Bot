@@ -1,8 +1,8 @@
 # Experiment registry (generated from trials.jsonl; do not edit)
 
-Hash chain verified: 160 entries. Last hash `8931ca6604dafe9e7528cb7fe8db62812af4a988f37f32c33fb9d528ca476dac`.
+Hash chain verified: 361 entries. Last hash `63c8def6c30f5363fa835f62f149e71297d9dabc8e7615413ca4baa595525a8c`.
 
-Counters: N0 = 274; feature tests 40 / 40; configurations 34 / 60 in 4 / 6 families (BRD, CSMN, SHK, TOM); validation looks 3 / 3; cumulative N = 308.
+Counters: N0 = 274; feature tests 40 / 40; configurations 34 / 60 in 4 / 6 families (BRD, CSMN, SHK, TOM); validation looks 3 / 3; cumulative N = 403.
 
 Prior trials (N0): `docs/research/prior_research/round1/registry.md` (151), `round2/registry.md` (113), in-app PULLBACK v1-v10 (10).
 
@@ -12,6 +12,11 @@ Prior trials (N0): `docs/research/prior_research/round1/registry.md` (151), `rou
 - seq 2 2026-12-22T10:07:55+00:00 **FREEZE-1** rules frozen, spec hash `5a0ee88b9c2f4fdc`, data manifest `82729b3d507fe0ad…` (text: `research/freeze.py`, `VALIDATION_METHODOLOGY.md`)
 - seq 151 2026-12-22T10:30:23+00:00 **ROBUST-1**: Phase 7 robustness run on tier D complete (results/robust_results.json). {"TOM": {"config": "TOM-10", "rules": {"1a_standalone_t_ge_3": true, "1b_addon_paired_holm_p_lt_0.05": false, "2_sample": true, "3_random_p95": true, "4_plateau_and_pbo": false, "5_years_and_coins": true, "6_stress_and_delay": true, "7_concentration": true}, "eligible": true}, "CSMN": {"config": "CSMN-02", "rules": {"1a_standalone_t_ge_3": false, "1b_addon_paired_holm_p_lt_0.05": false, "2_sample": true, "3_random_p95": true, "4_plateau_and_pbo": false, "5_years_and_coins": true, "6_stress_and_delay": true, "7_concentration": false}, "eligible": true}, "SHK": {"config": "SHK-04", "rules": {"1a_standalone_t_ge_3": true, 
 - seq 160 2026-12-22T10:37:03+00:00 **FINAL-1**: Final statuses (Phase 9): TOM-10 FAIL (V net -18.5 %); CSMN-02 FAIL (V +3.1 %, H -0.1 %, short leg negative, stress negative on V); SHK-04 INCONCLUSIVE (stand-alone V +39.1 % Sharpe 0.84, H +7.4 % Sharpe 1.17; add-on Sharpe difference vs v12: D +0.112 Holm p 0.47, V -0.043, H -0.447; PBO 0.65); BRD-01 INCONCLUSIVE, redundant with v12, not validated. No candidate recommended alongside v12; no implementation proposal. Validation budget (3 looks) spent. Post-look diagnostic on the frozen SHK-04 run: cash crowding of v12 in the joint account (126 orders reduced or skipped). No configuration was added or changed after the look.
+- seq 161 2026-12-28T02:42:51+00:00 **FREEZE-R4** rules frozen, spec hash `34a32f0a0efcccd3`, data manifest `82729b3d507fe0ad…` (text: `research/r4_freeze.py`, `VALIDATION_METHODOLOGY.md`)
+- seq 260 2026-12-28T03:28:21+00:00 **R4-SHORTLIST**: Round 4 Phase C complete (results/r4/robust_results.json). Frozen shortlist for the single validation run: ["M4H-01", "RSF-12"]; eligible by rule: []. Family-best: {"RSF": {"config": "RSF-12", "R1": false, "R2": true, "eligible": false}, "EXH": {"config": "EXH-03", "R1": false, "R2": false, "eligible": false}, "TRL": {"config": "TRL-04", "R1": false, "R2": false, "eligible": false}, "M4H": {"config": "M4H-01", "R1": false, "R2": false, "eligible": false}}
+- seq 265 2026-12-28T03:30:26+00:00 **R4-FINAL**: Round 4 final statuses (frozen rules of FREEZE-R4). D statuses of the 37 configurations: {"INCONCLUSIVE": 13, "FAIL": 24}. No configuration meets P2 (win rate >= 60 % with Wilson lower bound >= 50 %) together with the other profile rules; none was eligible for validation by rule. Validation run (shortlist filled by the fallback rule): M4H-01 FAIL (D PF 1.19 < 1.2; V net pnl -5.73 % of equity, PF 0.91, win 50.0 %, streak 11); RSF-12 INCONCLUSIVE (D 29 trades, win 65.5 % CI [47.3, 80.1], PF 2.01, random-entry percentile 91.7; V 24 trades, win 50.0 %, PF 1.48, +4.37 %; H 2 trades, both lost). Neither is better than RS-1 by the frozen comparison. Recommendation: add nothing; keep RS-1. Cumulativ
+- seq 266 2026-12-28T04:39:16+00:00 **FREEZE-R5** rules frozen, spec hash `e14cf358462bd861`, data manifest `82729b3d507fe0ad…` (text: `research/r5_freeze.py`, `VALIDATION_METHODOLOGY.md`)
+- seq 361 2026-12-28T05:23:40+00:00 **R5-FINAL**: Round 5 final (frozen rules of FREEZE-R5, single full-history run, no out-of-sample data). Families: MM FAIL (0 pass / 3 inconclusive / 6 fail), DD INCONCLUSIVE (0/6/1), HAL PASS (2/5/0: HAL-05 and HAL-06, calendar with profit-taking), CMB FAIL (0/0/7; the Mayer > 2.4 sell rule never triggered on a pay day). HAL-05: IRR 30.28 % vs plain DCA 21.94 %, final value 1.465 x plain, max DD -67.0 % vs -76.6 %; rests on two tops (2021-11, 2025-10) 17.9 and 17.5 months after the halving; 60 % of circular shifts of its schedule end below plain DCA (shift -12 months: 0.73); deflated Sharpe 0.03, paired bootstrap P(no gain) 0.22. Post-hoc listing of the registered circular shifts in results/r5/shift.json
 
 ## Feature tests (tier D)
 
@@ -102,3 +107,135 @@ Prior trials (N0): `docs/research/prior_research/round1/registry.md` (151), `rou
 - seq 152 2026-12-22T10:31:58+00:00 **VL-TOM-10** registered. Result: `{"H": {"maxdd_pct": -6.17, "net_pct": 0.74, "pf": 1.234, "sharpe": 0.183, "trades": 12}, "V": {"maxdd_pct": -35.15, "net_pct": -18.52, "pf": 0.753, "sharpe": -0.417, "trades": 124}, "addon_d_sharpe_H": -0.282, "addon_d_sharpe_V": -0.226, "pass": false, "rules": {"net_pos_H": true, "net_pos_V": false, "sharpe_VH_ge_half_D": false, "short_book_pos_VH": null}}`
 - seq 153 2026-12-22T10:31:58+00:00 **VL-CSMN-02** registered. Result: `{"H": {"maxdd_pct": -2.89, "net_pct": -0.06, "pf": 1.01, "sharpe": -0.008, "trades": 40}, "V": {"maxdd_pct": -10.77, "net_pct": 3.1, "pf": 1.05, "sharpe": 0.151, "trades": 362}, "addon_d_sharpe_H": -0.435, "addon_d_sharpe_V": -0.346, "pass": false, "rules": {"net_pos_H": false, "net_pos_V": true, "sharpe_VH_ge_half_D": false, "short_book_pos_VH": false}}`
 - seq 154 2026-12-22T10:31:58+00:00 **VL-SHK-04** registered. Result: `{"H": {"maxdd_pct": -5.69, "net_pct": 7.35, "pf": 2.154, "sharpe": 1.172, "trades": 18}, "V": {"maxdd_pct": -19.04, "net_pct": 39.11, "pf": 1.545, "sharpe": 0.844, "trades": 157}, "addon_d_sharpe_H": -0.447, "addon_d_sharpe_V": -0.043, "pass": true, "rules": {"net_pos_H": true, "net_pos_V": true, "sharpe_VH_ge_half_D": true, "short_book_pos_VH": null}}`
+
+# Round 4: selective short research (2026-12-28)
+
+Budget: configurations 37 / 40 in 4 / 4 families (EXH, M4H, RSF, TRL); sensitivity perturbations 12 / 12; validation looks 2 / 2. Rules: entry **FREEZE-R4** (text: `research/r4_freeze.py`).
+
+## Round 4 configurations (tier D from 2019-09-10, CONSERVATIVE, stand-alone short book)
+
+| seq | id | family | registered | params | trades | win % | win 95 % CI | PF | sum pnl % eq | max DD % | streak | worst % | trades / bear month | profile rules P1..P8 | add-on dSharpe | P(no gain) | repl. dSharpe |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 162 | RSF-01 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "btc200", "tgt": 2.0}` | 35 | 51.4 | [35.6, 67.0] | 2.104 | 14.941 | -6.0 | 4 | -2.203 | 1.69 | 1-34-6-8 | 0.063 | 0.2224 | -0.044 |
+| 163 | RSF-02 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "reject", "tgt": 2.0}` | 34 | 52.9 | [36.7, 68.5] | 2.698 | 20.08 | -4.35 | 4 | -2.034 | 1.64 | 1-34-6-8 | 0.122 | 0.091 | 0.018 |
+| 164 | RSF-03 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "volume", "tgt": 2.0}` | 17 | 41.2 | [21.6, 64.0] | 1.714 | 7.432 | -6.75 | 3 | -2.203 | 0.82 | --345--8 | 0.047 | 0.303 | -0.086 |
+| 165 | RSF-04 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "mtf4h", "tgt": 2.0}` | 20 | 55.0 | [34.2, 74.2] | 2.237 | 13.728 | -6.62 | 2 | -2.203 | 0.96 | --345-78 | 0.08 | 0.2088 | -0.046 |
+| 166 | RSF-05 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "slope", "tgt": 2.0}` | 16 | 50.0 | [28.0, 72.0] | 1.103 | 0.607 | -4.57 | 5 | -1.541 | 0.77 | ---4-6-8 | -0.015 | 0.643 | -0.169 |
+| 167 | RSF-06 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "lowvol", "tgt": 2.0}` | 25 | 52.0 | [33.5, 70.0] | 1.662 | 6.183 | -4.97 | 3 | -2.203 | 1.21 | --3456-8 | 0.016 | 0.3732 | -0.126 |
+| 168 | RSF-07 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "btc200", "tgt": 1.0}` | 41 | 58.5 | [43.4, 72.2] | 1.57 | 9.271 | -6.46 | 4 | -2.203 | 1.98 | 1-34---8 | 0.043 | 0.2584 | -0.09 |
+| 169 | RSF-08 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "reject", "tgt": 1.0}` | 41 | 58.5 | [43.4, 72.2] | 1.551 | 9.687 | -6.5 | 4 | -3.284 | 1.98 | 1-3----8 | 0.043 | 0.2696 | -0.088 |
+| 170 | RSF-09 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "volume", "tgt": 1.0}` | 20 | 45.0 | [25.8, 65.8] | 1.123 | 1.559 | -8.88 | 3 | -2.203 | 0.96 | ---45--8 | -0.0 | 0.489 | -0.151 |
+| 171 | RSF-10 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "mtf4h", "tgt": 1.0}` | 22 | 54.5 | [34.7, 73.1] | 1.627 | 7.533 | -5.81 | 4 | -2.203 | 1.06 | --34-678 | 0.035 | 0.306 | -0.11 |
+| 172 | RSF-11 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "slope", "tgt": 1.0}` | 19 | 63.2 | [41.0, 80.9] | 1.694 | 4.361 | -3.59 | 4 | -1.541 | 0.92 | --34-6-8 | 0.021 | 0.2894 | -0.139 |
+| 173 | RSF-12 | RSF | 2026-12-28T02:42:51+00:00 | `{"filt": "lowvol", "tgt": 1.0}` | 29 | 65.5 | [47.3, 80.1] | 2.007 | 9.067 | -4.57 | 4 | -2.203 | 1.4 | --34-6-8 | 0.056 | 0.139 | -0.097 |
+| 174 | RSF-13 | RSF | 2026-12-28T02:42:51+00:00 | `{"tgt": 1.0}` | 42 | 59.5 | [44.5, 73.0] | 1.711 | 11.569 | -6.46 | 4 | -2.203 | 2.03 | 1-34---8 | 0.067 | 0.181 | -0.064 |
+| 175 | RSF-14 | RSF | 2026-12-28T02:42:51+00:00 | `{"score": 2, "tgt": 2.0}` | 36 | 52.8 | [37.0, 68.0] | 2.443 | 19.524 | -6.0 | 4 | -2.203 | 1.74 | 1-34-6-8 | 0.114 | 0.1216 | 0.014 |
+| 176 | RSF-15 | RSF | 2026-12-28T02:42:51+00:00 | `{"score": 2, "tgt": 1.0}` | 42 | 59.5 | [44.5, 73.0] | 1.711 | 11.569 | -6.46 | 4 | -2.203 | 2.03 | 1-34---8 | 0.067 | 0.181 | -0.064 |
+| 177 | RSF-16 | RSF | 2026-12-28T02:42:51+00:00 | `{"score": 3, "tgt": 1.0}` | 40 | 57.5 | [42.2, 71.5] | 1.599 | 9.912 | -6.45 | 4 | -2.203 | 1.93 | 1-34---8 | 0.053 | 0.2348 | -0.079 |
+| 178 | EXH-01 | EXH | 2026-12-28T02:42:51+00:00 | `{"k": 1.5, "tgt": 1.0, "trig": "rsi"}` | 42 | 45.2 | [31.2, 60.1] | 0.983 | -0.277 | -7.76 | 5 | -1.66 | 2.03 | 1--4---8 | 0.018 | 0.3644 | -0.173 |
+| 179 | EXH-02 | EXH | 2026-12-28T02:42:51+00:00 | `{"k": 2.5, "tgt": 1.0, "trig": "rsi"}` | 41 | 46.3 | [32.1, 61.3] | 0.928 | -1.278 | -9.98 | 5 | -2.341 | 1.98 | 1--4---8 | 0.006 | 0.453 | -0.181 |
+| 180 | EXH-03 | EXH | 2026-12-28T02:42:51+00:00 | `{"k": 1.5, "tgt": 1.5, "trig": "rsi"}` | 42 | 45.2 | [31.2, 60.1] | 1.096 | 1.577 | -8.34 | 5 | -1.66 | 2.03 | 1--4---8 | 0.031 | 0.3022 | -0.156 |
+| 181 | EXH-04 | EXH | 2026-12-28T02:42:51+00:00 | `{"k": 1.5, "tgt": 1.0, "trig": "bb"}` | 19 | 52.6 | [31.7, 72.7] | 0.703 | -2.707 | -4.65 | 4 | -1.443 | 0.92 | -----6-8 | 0.001 | 0.4668 | -0.169 |
+| 182 | EXH-05 | EXH | 2026-12-28T02:42:51+00:00 | `{"k": 2.5, "tgt": 1.0, "trig": "bb"}` | 17 | 64.7 | [41.3, 82.7] | 0.916 | -0.643 | -4.79 | 2 | -2.344 | 0.82 | ----56-8 | 0.03 | 0.1902 | -0.154 |
+| 183 | EXH-06 | EXH | 2026-12-28T02:42:51+00:00 | `{"k": 1.5, "tgt": 1.5, "trig": "bb"}` | 19 | 52.6 | [31.7, 72.7] | 0.67 | -3.005 | -4.67 | 4 | -1.443 | 0.92 | -----6-8 | -0.002 | 0.5132 | -0.17 |
+| 184 | EXH-07 | EXH | 2026-12-28T02:42:51+00:00 | `{"k": 1.5, "tgt": 1.0, "trig": "streak"}` | 10 | 30.0 | [10.8, 60.3] | 0.34 | -4.324 | -4.82 | 4 | -1.327 | 0.48 | ---4-6-8 | -0.038 | 0.8872 | -0.215 |
+| 185 | EXH-08 | EXH | 2026-12-28T02:42:51+00:00 | `{"k": 2.5, "tgt": 1.0, "trig": "streak"}` | 10 | 30.0 | [10.8, 60.3] | 0.139 | -7.904 | -8.22 | 4 | -1.985 | 0.48 | -------8 | -0.069 | 0.9734 | -0.245 |
+| 186 | EXH-09 | EXH | 2026-12-28T02:42:51+00:00 | `{"k": 1.5, "tgt": 1.5, "trig": "streak"}` | 10 | 30.0 | [10.8, 60.3] | 0.194 | -5.277 | -5.71 | 4 | -1.327 | 0.48 | -----6-8 | -0.046 | 0.946 | -0.223 |
+| 187 | TRL-01 | TRL | 2026-12-28T02:42:51+00:00 | `{"btc200": false, "entry": "rs1", "mult": 3.0}` | 27 | 37.0 | [21.5, 55.8] | 1.667 | 9.067 | -9.98 | 4 | -2.203 | 1.3 | --34---8 | 0.01 | 0.4538 | -0.088 |
+| 188 | TRL-02 | TRL | 2026-12-28T02:42:51+00:00 | `{"btc200": false, "entry": "rs1", "mult": 4.5}` | 24 | 41.7 | [24.5, 61.2] | 1.917 | 13.224 | -9.44 | 5 | -2.203 | 1.16 | --34---8 | 0.031 | 0.3858 | -0.056 |
+| 189 | TRL-03 | TRL | 2026-12-28T02:42:51+00:00 | `{"btc200": true, "entry": "rs1", "mult": 3.0}` | 26 | 34.6 | [19.4, 53.8] | 1.369 | 5.014 | -9.98 | 7 | -2.203 | 1.25 | ---4---8 | -0.028 | 0.5986 | -0.131 |
+| 190 | TRL-04 | TRL | 2026-12-28T02:42:51+00:00 | `{"btc200": false, "entry": "brk", "mult": 3.0}` | 49 | 40.8 | [28.2, 54.8] | 1.422 | 16.558 | -21.06 | 10 | -2.804 | 2.36 | 1------8 | -0.119 | 0.7186 | -0.21 |
+| 191 | TRL-05 | TRL | 2026-12-28T02:42:51+00:00 | `{"btc200": false, "entry": "brk", "mult": 4.5}` | 46 | 39.1 | [26.4, 53.5] | 1.279 | 12.211 | -21.98 | 8 | -4.01 | 2.22 | 1------8 | -0.17 | 0.7788 | -0.255 |
+| 192 | TRL-06 | TRL | 2026-12-28T02:42:51+00:00 | `{"btc200": true, "entry": "brk", "mult": 3.0}` | 47 | 34.0 | [22.2, 48.3] | 1.051 | 2.317 | -29.99 | 16 | -3.017 | 2.27 | 1------8 | -0.228 | 0.8746 | -0.327 |
+| 193 | M4H-01 | M4H | 2026-12-28T02:42:51+00:00 | `{"tgt": 1.0, "trig": "sma"}` | 191 | 54.5 | [47.4, 61.4] | 1.194 | 11.385 | -10.99 | 7 | -1.483 | 9.21 | 1--4---- | 0.014 | 0.4494 | -0.113 |
+| 194 | M4H-02 | M4H | 2026-12-28T02:42:51+00:00 | `{"tgt": 1.5, "trig": "sma"}` | 174 | 48.9 | [41.5, 56.2] | 1.268 | 16.547 | -13.32 | 9 | -3.545 | 8.39 | 1------- | 0.037 | 0.3988 | -0.079 |
+| 195 | M4H-03 | M4H | 2026-12-28T02:42:51+00:00 | `{"tgt": 2.0, "trig": "sma"}` | 166 | 44.6 | [37.2, 52.2] | 1.228 | 14.047 | -15.13 | 9 | -3.545 | 8.01 | 1-----7- | 0.017 | 0.4476 | -0.097 |
+| 196 | M4H-04 | M4H | 2026-12-28T02:42:51+00:00 | `{"tgt": 1.0, "trig": "rsi"}` | 38 | 55.3 | [39.7, 69.9] | 1.191 | 2.134 | -4.34 | 4 | -1.274 | 1.83 | 1--4-6-8 | 0.008 | 0.4056 | -0.163 |
+| 197 | M4H-05 | M4H | 2026-12-28T02:42:52+00:00 | `{"tgt": 1.5, "trig": "rsi"}` | 38 | 44.7 | [30.1, 60.3] | 0.973 | -0.352 | -5.3 | 4 | -1.274 | 1.83 | 1--4-6-8 | -0.02 | 0.6488 | -0.185 |
+| 198 | M4H-06 | M4H | 2026-12-28T02:42:52+00:00 | `{"tgt": 2.0, "trig": "rsi"}` | 38 | 44.7 | [30.1, 60.3] | 1.133 | 1.74 | -5.2 | 4 | -1.274 | 1.83 | 1--4-6-8 | -0.005 | 0.523 | -0.168 |
+
+## Round 4 sensitivity perturbations (never selectable, counted in N)
+
+| seq | id | trades | win % | PF | sum pnl % eq | max DD % |
+|---|---|---|---|---|---|---|
+| 236 | M4H-01~sma4=40 | 208 | 52.4 | 1.116 | 7.763 | -10.45 |
+| 238 | M4H-01~sma4=60 | 184 | 51.6 | 1.09 | 5.59 | -17.55 |
+| 240 | M4H-01~stop_win=8 | 205 | 55.1 | 1.177 | 10.679 | -10.92 |
+| 242 | M4H-01~stop_win=18 | 182 | 53.3 | 1.191 | 11.48 | -12.08 |
+| 244 | M4H-01~regime=80 | 196 | 52.6 | 1.118 | 7.096 | -10.93 |
+| 246 | M4H-01~regime=120 | 190 | 54.2 | 1.175 | 10.266 | -10.99 |
+| 248 | RSF-12~sma=40 | 26 | 61.5 | 2.052 | 9.086 | -5.99 |
+| 250 | RSF-12~sma=60 | 14 | 57.1 | 1.135 | 1.044 | -5.46 |
+| 252 | RSF-12~regime=80 | 28 | 67.9 | 2.251 | 10.044 | -2.95 |
+| 254 | RSF-12~regime=120 | 29 | 65.5 | 1.907 | 8.594 | -4.57 |
+| 256 | RSF-12~stop_win=3 | 29 | 65.5 | 2.112 | 9.281 | -4.57 |
+| 258 | RSF-12~stop_win=7 | 29 | 65.5 | 1.891 | 8.598 | -4.57 |
+
+## Round 4 validation looks (tiers V and H, one run)
+
+- seq 261 2026-12-28T03:28:31+00:00 **VL-R4-M4H-01** registered. Result: `{"H": {"expectancy_pct_eq": 0.1079, "max_consec_losses": 4, "maxdd_pct": -4.15, "net_pct": 2.41, "pf": 1.349, "pnl_sum_pct": 3.345, "sharpe": 0.585, "trades": 31, "win_ci95": [37.8, 70.8], "win_pct": 54.8, "worst_trade_pct_eq": -1.324}, "V": {"expectancy_pct_eq": -0.0318, "max_consec_losses": 11, "maxdd_pct": -16.5, "net_pct": -7.52, "pf": 0.913, "pnl_sum_pct": -5.733, "sharpe": -0.223, "trades": 180, "win_ci95": [42.8, 57.2], "win_pct": 50.0, "worst_trade_pct_eq": -1.819}, "better_than_RS1": {"D": false, "V": false}, "pass": false, "rules": {"H_net_ge_0_if_3_trades": true, "V_net_pos": false, "V_pf_ge_1.3": false, "V_streak_le_4": false, "V_trades_ge_10": true, "V_win_ge_55": false, "V_worst_ge_-2.5": true}}`
+- seq 262 2026-12-28T03:28:31+00:00 **VL-R4-RSF-12** registered. Result: `{"H": {"expectancy_pct_eq": -0.8634, "max_consec_losses": 2, "maxdd_pct": -1.72, "net_pct": -1.72, "pf": 0.0, "pnl_sum_pct": -1.727, "sharpe": -2.994, "trades": 2, "win_ci95": [0.0, 65.8], "win_pct": 0.0, "worst_trade_pct_eq": -0.954}, "V": {"expectancy_pct_eq": 0.182, "max_consec_losses": 3, "maxdd_pct": -3.82, "net_pct": 4.29, "pf": 1.478, "pnl_sum_pct": 4.367, "sharpe": 0.324, "trades": 24, "win_ci95": [31.4, 68.6], "win_pct": 50.0, "worst_trade_pct_eq": -1.179}, "better_than_RS1": {"D": false, "V": false}, "pass": false, "rules": {"H_net_ge_0_if_3_trades": null, "V_net_pos": true, "V_pf_ge_1.3": true, "V_streak_le_4": true, "V_trades_ge_10": true, "V_win_ge_55": false, "V_worst_ge_-2.5": true}}`
+
+# Round 5: cycle-aware DCA research (2026-12-28)
+
+Budget: configurations 30 / 30 in 4 / 4 families (CMB, DD, HAL, MM); sensitivity perturbations 16 / 16; full-history looks 1 / 1. Rules: entry **FREEZE-R5** (text: `research/r5_freeze.py`). Cumulative N = 403.
+
+## Round 5 configurations (full history 2018-04-01 .. 2026-12-21, CONSERVATIVE, versus plain DCA of the same mix)
+
+| seq | id | family | registered | mix | freq | rule | IRR % | plain IRR % | excess pts | final / plain | max DD % | plain max DD % | final / plain per epoch | start months won % | 48m windows won % | permutation pctile | rules A1..R5 | status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 267 | MM-01 | MM | 2026-12-28T04:39:16+00:00 | BTC | M | Mayer multiple (BTC close / SMA200): <0.8 buy 3x, 0.8-1.0 2x, 1.0-1.6 1x, 1.6-2.4 0.5x, >2.4 nothing | 21.983 | 21.944 | 0.039 | 1.0018 | -76.633 | -76.633 | [1.0041, 0.9974, 1.0] | 60.215 | 70.175 | 71.8 | -----Y-- | INCONCLUSIVE |
+| 268 | MM-02 | MM | 2026-12-28T04:39:16+00:00 | BE | M | Mayer multiple (BTC close / SMA200): <0.8 buy 3x, 0.8-1.0 2x, 1.0-1.6 1x, 1.6-2.4 0.5x, >2.4 nothing | 21.911 | 21.856 | 0.054 | 1.0025 | -80.419 | -80.419 | [1.0089, 0.9825, 1.0] | 58.065 | 66.667 | 68.4 | -----Y-- | INCONCLUSIVE |
+| 269 | MM-03 | MM | 2026-12-28T04:39:16+00:00 | BTC | M | BTC below SMA200 buy 2x, above 0.5x | 21.118 | 21.944 | -0.826 | 0.9628 | -76.473 | -76.633 | [1.0108, 0.8485, 1.0644] | 35.484 | 0.0 | 19.4 | -------- | FAIL |
+| 270 | MM-04 | MM | 2026-12-28T04:39:16+00:00 | BE | M | BTC below SMA200 buy 2x, above 0.5x | 21.094 | 21.856 | -0.762 | 0.9656 | -80.419 | -80.419 | [1.0223, 0.7825, 1.0754] | 64.516 | 3.509 | 22.2 | -------- | FAIL |
+| 271 | MM-05 | MM | 2026-12-28T04:39:16+00:00 | BTC | M | buy 3x only while BTC is below SMA200, otherwise save | 20.258 | 21.944 | -1.686 | 0.9255 | -76.295 | -76.633 | [1.0217, 0.697, 1.1287] | 35.484 | 0.0 | 19.4 | -------- | FAIL |
+| 272 | MM-06 | MM | 2026-12-28T04:39:16+00:00 | BE | M | buy 3x only while BTC is below SMA200, otherwise save | 20.305 | 21.856 | -1.551 | 0.9313 | -80.419 | -80.419 | [1.0446, 0.5651, 1.1508] | 64.516 | 3.509 | 22.2 | -------- | FAIL |
+| 273 | MM-07 | MM | 2026-12-28T04:39:16+00:00 | BTC | W | Mayer multiple (BTC close / SMA200): <0.8 buy 3x, 0.8-1.0 2x, 1.0-1.6 1x, 1.6-2.4 0.5x, >2.4 nothing (weekly) | 22.029 | 21.919 | 0.11 | 1.005 | -76.633 | -76.633 | [1.0061, 1.0038, 1.0] | 78.495 | 100.0 | 99.2 | --YY-Y-Y | INCONCLUSIVE |
+| 274 | MM-08 | MM | 2026-12-28T04:39:16+00:00 | BE | M | Mayer multiple (BTC close / SMA200): <0.8 buy 3x, 0.8-1.0 2x, 1.0-1.6 1x, 1.6-2.4 0.5x, >2.4 nothing (each coin on its own Mayer multiple) | 21.789 | 21.856 | -0.067 | 0.9969 | -80.419 | -80.419 | [1.01, 0.9543, 1.0021] | 60.215 | 40.351 | 40.4 | -------- | FAIL |
+| 275 | MM-09 | MM | 2026-12-28T04:39:16+00:00 | EW4 | M | Mayer multiple (BTC close / SMA200): <0.8 buy 3x, 0.8-1.0 2x, 1.0-1.6 1x, 1.6-2.4 0.5x, >2.4 nothing | 37.93 | 38.254 | -0.324 | 0.9855 | -77.066 | -77.066 | [1.0116, 0.8989, 1.0] | 39.785 | 36.842 | 10.0 | -------- | FAIL |
+| 276 | DD-01 | DD | 2026-12-28T04:39:16+00:00 | BTC | M | BTC drawdown from ATH: <20 % buy 0.5x, 20-40 % 1x, 40-60 % 2x, >=60 % 3x | 22.135 | 21.944 | 0.191 | 1.0088 | -76.559 | -76.633 | [1.0, 1.0021, 1.1117] | 98.925 | 77.193 | 89.2 | --YYYY-Y | INCONCLUSIVE |
+| 277 | DD-02 | DD | 2026-12-28T04:39:16+00:00 | BE | M | BTC drawdown from ATH: <20 % buy 0.5x, 20-40 % 1x, 40-60 % 2x, >=60 % 3x | 22.029 | 21.856 | 0.173 | 1.008 | -80.419 | -80.419 | [1.0, 0.9879, 1.1409] | 98.925 | 24.561 | 80.6 | ----YY-Y | INCONCLUSIVE |
+| 278 | DD-03 | DD | 2026-12-28T04:39:16+00:00 | BTC | M | BTC drawdown >=50 % buy 3x, otherwise 0.5x | 22.84 | 21.944 | 0.896 | 1.042 | -75.123 | -76.633 | [1.0085, 1.0452, 1.3061] | 100.0 | 80.702 | 98.4 | --YYYY-Y | INCONCLUSIVE |
+| 279 | DD-04 | DD | 2026-12-28T04:39:16+00:00 | BE | M | BTC drawdown >=50 % buy 3x, otherwise 0.5x | 22.532 | 21.856 | 0.676 | 1.0315 | -80.419 | -80.419 | [1.0094, 0.9903, 1.32] | 100.0 | 66.667 | 93.8 | --YYYY-Y | INCONCLUSIVE |
+| 280 | DD-05 | DD | 2026-12-28T04:39:16+00:00 | BTC | M | BTC within 10 % of ATH buy nothing, 10-40 % 1x, >=40 % 2x | 22.182 | 21.944 | 0.238 | 1.011 | -76.445 | -76.633 | [1.0, 1.003, 1.1271] | 97.849 | 80.702 | 85.0 | --YYYY-Y | INCONCLUSIVE |
+| 281 | DD-06 | DD | 2026-12-28T04:39:16+00:00 | BE | M | BTC within 10 % of ATH buy nothing, 10-40 % 1x, >=40 % 2x | 22.022 | 21.856 | 0.165 | 1.0076 | -80.419 | -80.419 | [1.0, 0.979, 1.1454] | 97.849 | 33.333 | 75.8 | ----YY-Y | INCONCLUSIVE |
+| 282 | DD-07 | DD | 2026-12-28T04:39:16+00:00 | EW4 | M | BTC drawdown from ATH: <20 % buy 0.5x, 20-40 % 1x, 40-60 % 2x, >=60 % 3x | 37.844 | 38.254 | -0.41 | 0.9817 | -77.066 | -77.066 | [1.0, 0.9035, 1.1431] | 62.366 | 28.07 | 21.8 | ----Y--- | FAIL |
+| 283 | HAL-01 | HAL | 2026-12-28T04:39:16+00:00 | BTC | M | months after halving: 0-12 buy 1x, 12-24 nothing, 24-36 3x, 36-48 2x | 22.997 | 21.944 | 1.053 | 1.0495 | -75.116 | -76.633 | [1.0003, 1.1376, 1.0945] | 100.0 | 98.246 | 99.2 | Y-YYYY-Y | INCONCLUSIVE |
+| 284 | HAL-02 | HAL | 2026-12-28T04:39:17+00:00 | BE | M | months after halving: 0-12 buy 1x, 12-24 nothing, 24-36 3x, 36-48 2x | 22.907 | 21.856 | 1.051 | 1.0494 | -75.933 | -80.419 | [1.013, 1.112, 1.1015] | 100.0 | 100.0 | 96.6 | YYYYYY-Y | INCONCLUSIVE |
+| 285 | HAL-03 | HAL | 2026-12-28T04:39:17+00:00 | BTC | M | months after halving: 0-12 buy 1x, 12-24 0.5x, 24-48 1.5x | 22.595 | 21.944 | 0.651 | 1.0303 | -75.644 | -76.633 | [1.0047, 1.0688, 1.0893] | 100.0 | 100.0 | 100.0 | --YYYYYY | INCONCLUSIVE |
+| 286 | HAL-04 | HAL | 2026-12-28T04:39:17+00:00 | BE | M | months after halving: 0-12 buy 1x, 12-24 0.5x, 24-48 1.5x | 22.563 | 21.856 | 0.707 | 1.033 | -76.408 | -80.419 | [1.0149, 1.0552, 1.0885] | 100.0 | 100.0 | 99.4 | -YYYYY-Y | INCONCLUSIVE |
+| 287 | HAL-05 | HAL | 2026-12-28T04:39:17+00:00 | BTC | M | months after halving: 0-12 buy 1x, 12-24 nothing, 24-36 3x, 36-48 2x; sell 5 % of holdings per month in months 12-18, redeploy 1/6 of reserve per month in months 24-36 | 30.277 | 21.944 | 8.333 | 1.4647 | -66.975 | -76.633 | [0.9974, 1.2288, 1.1649] | 100.0 | 98.246 | 100.0 | YYYYYYYY | PASS |
+| 288 | HAL-06 | HAL | 2026-12-28T04:39:17+00:00 | BE | M | months after halving: 0-12 buy 1x, 12-24 nothing, 24-36 3x, 36-48 2x; sell 5 % of holdings per month in months 12-18, redeploy 1/6 of reserve per month in months 24-36 | 30.285 | 21.856 | 8.429 | 1.4712 | -68.373 | -80.419 | [1.0079, 1.2489, 1.1776] | 100.0 | 98.246 | 100.0 | YYYYYYYY | PASS |
+| 289 | HAL-07 | HAL | 2026-12-28T04:39:17+00:00 | EW4 | M | months after halving: 0-12 buy 1x, 12-24 nothing, 24-36 3x, 36-48 2x | 38.864 | 38.254 | 0.61 | 1.0278 | -74.483 | -77.066 | [1.0134, 1.0529, 1.1071] | 100.0 | 100.0 | 91.6 | --YYYY-Y | INCONCLUSIVE |
+| 290 | CMB-01 | CMB | 2026-12-28T04:39:17+00:00 | BTC | M | deep (Mayer<0.8 or DD>=60 %) 3x + 1/6 of reserve; cheap (Mayer<1 or DD>=40 %) 2x + 1/12 of reserve; hot (Mayer>2.4) buy nothing and sell 10 % of holdings per month; warm (Mayer>1.6 and DD<20 %) 0.5x; else 1x | 21.93 | 21.944 | -0.014 | 0.9993 | -76.633 | -76.633 | [1.0, 0.9977, 1.0] | 43.011 | 42.105 | 50.2 | -------- | FAIL |
+| 291 | CMB-02 | CMB | 2026-12-28T04:39:17+00:00 | BE | M | deep (Mayer<0.8 or DD>=60 %) 3x + 1/6 of reserve; cheap (Mayer<1 or DD>=40 %) 2x + 1/12 of reserve; hot (Mayer>2.4) buy nothing and sell 10 % of holdings per month; warm (Mayer>1.6 and DD<20 %) 0.5x; else 1x | 21.781 | 21.856 | -0.076 | 0.9965 | -80.419 | -80.419 | [1.0, 0.9844, 1.0] | 41.935 | 40.351 | 26.2 | -------- | FAIL |
+| 292 | CMB-03 | CMB | 2026-12-28T04:39:17+00:00 | BTC | M | same zones as CMB-01 but multipliers only (no selling, no reserve sweep) | 21.924 | 21.944 | -0.02 | 0.9991 | -76.633 | -76.633 | [1.0, 0.9969, 1.0] | 43.011 | 42.105 | 48.0 | -------- | FAIL |
+| 293 | CMB-04 | CMB | 2026-12-28T04:39:17+00:00 | BE | M | same zones as CMB-01 but multipliers only (no selling, no reserve sweep) | 21.778 | 21.856 | -0.078 | 0.9964 | -80.419 | -80.419 | [1.0, 0.984, 1.0] | 41.935 | 40.351 | 25.0 | -------- | FAIL |
+| 294 | CMB-05 | CMB | 2026-12-28T04:39:17+00:00 | BTC | M | plain 1x DCA; Mayer>2.4: stop buying and sell 10 % of holdings per month; Mayer<1: also redeploy 1/6 of reserve per month | 21.944 | 21.944 | 0.0 | 1.0 | -76.633 | -76.633 | [1.0, 1.0, 1.0] | 0.0 | 0.0 | 0.0 | -------- | FAIL |
+| 295 | CMB-06 | CMB | 2026-12-28T04:39:17+00:00 | BE | M | plain 1x DCA; Mayer>2.4: stop buying and sell 10 % of holdings per month; Mayer<1: also redeploy 1/6 of reserve per month | 21.856 | 21.856 | 0.0 | 1.0 | -80.419 | -80.419 | [1.0, 1.0, 1.0] | 0.0 | 0.0 | 0.0 | -------- | FAIL |
+| 296 | CMB-07 | CMB | 2026-12-28T04:39:17+00:00 | EW4 | M | deep (Mayer<0.8 or DD>=60 %) 3x + 1/6 of reserve; cheap (Mayer<1 or DD>=40 %) 2x + 1/12 of reserve; hot (Mayer>2.4) buy nothing and sell 10 % of holdings per month; warm (Mayer>1.6 and DD<20 %) 0.5x; else 1x | 37.725 | 38.254 | -0.529 | 0.9764 | -77.066 | -77.066 | [1.0, 0.9027, 1.0] | 40.86 | 38.596 | 0.4 | -------- | FAIL |
+
+## Round 5 sensitivity perturbations (never selectable, counted in N)
+
+| seq | id | params | excess IRR pts | final / plain | max DD difference pts |
+|---|---|---|---|---|---|
+| 297 | MM-01~thr-10% | `{"bounds": [0.72, 0.9, 1.44, 2.16], "m": [3, 2, 1, 0.5, 0]}` | 0.11 | 1.0051 | 0.12 |
+| 298 | MM-01~thr+10% | `{"bounds": [0.88, 1.1, 1.76, 2.64], "m": [3, 2, 1, 0.5, 0]}` | 0.067 | 1.0031 | 0.0 |
+| 299 | MM-01~mild | `{"bounds": [0.8, 1.0, 1.6, 2.4], "m": [2, 1.5, 1, 0.75, 0.5]}` | 0.02 | 1.0009 | 0.0 |
+| 300 | MM-01~extreme | `{"bounds": [0.8, 1.0, 1.6, 2.4], "m": [4, 2.5, 1, 0.25, 0]}` | 0.059 | 1.0027 | 0.0 |
+| 301 | DD-01~thr-5pt | `{"bounds": [0.15, 0.35, 0.55], "m": [0.5, 1, 2, 3]}` | 0.069 | 1.0032 | 0.03 |
+| 302 | DD-01~thr+5pt | `{"bounds": [0.25, 0.45, 0.65], "m": [0.5, 1, 2, 3]}` | 0.489 | 1.0227 | 0.54 |
+| 303 | DD-01~mild | `{"bounds": [0.2, 0.4, 0.6], "m": [0.75, 1, 1.5, 2]}` | 0.095 | 1.0044 | 0.04 |
+| 304 | DD-01~extreme | `{"bounds": [0.2, 0.4, 0.6], "m": [0.25, 1, 2.5, 4]}` | 0.285 | 1.0132 | 0.11 |
+| 305 | HAL-01~-3m | `{"bounds": [9, 21, 33], "m": [1, 0, 3, 2]}` | 0.495 | 1.023 | 0.93 |
+| 306 | HAL-01~+3m | `{"bounds": [15, 27, 39], "m": [1, 0, 3, 2]}` | 3.261 | 1.1614 | 1.52 |
+| 307 | HAL-01~mild | `{"bounds": [12, 24, 36], "m": [1, 0.5, 2, 1.5]}` | 0.533 | 1.0248 | 0.75 |
+| 308 | HAL-01~extreme | `{"bounds": [12, 24, 36], "m": [1, 0, 4, 2.5]}` | 0.956 | 1.0449 | 1.4 |
+| 309 | CMB-01~thr- | `{"dd_cheap": 0.35, "dd_deep": 0.55, "dd_warm": 0.15, "m": [3, 2, 0, 0.5], "mm_cheap": 0.9, "mm_deep": 0.72, "mm_hot": 2.16, "mm_warm": 1.44, "q": 0.16666666666666666, "sell": 0.1}` | -0.105 | 0.9952 | 1.08 |
+| 310 | CMB-01~thr+ | `{"dd_cheap": 0.45, "dd_deep": 0.65, "dd_warm": 0.25, "m": [3, 2, 0, 0.5], "mm_cheap": 1.1, "mm_deep": 0.88, "mm_hot": 2.64, "mm_warm": 1.76, "q": 0.16666666666666666, "sell": 0.1}` | 0.01 | 1.0005 | 0.0 |
+| 311 | CMB-01~sell5% | `{"dd_cheap": 0.4, "dd_deep": 0.6, "dd_warm": 0.2, "m": [3, 2, 0, 0.5], "mm_cheap": 1.0, "mm_deep": 0.8, "mm_hot": 2.4, "mm_warm": 1.6, "q": 0.16666666666666666, "sell": 0.05}` | -0.014 | 0.9993 | -0.0 |
+| 312 | CMB-01~sell20% | `{"dd_cheap": 0.4, "dd_deep": 0.6, "dd_warm": 0.2, "m": [3, 2, 0, 0.5], "mm_cheap": 1.0, "mm_deep": 0.8, "mm_hot": 2.4, "mm_warm": 1.6, "q": 0.16666666666666666, "sell": 0.2}` | -0.014 | 0.9993 | -0.0 |
+
+## Round 5 full-history look
+
+- seq 313 2026-12-28T04:39:18+00:00 **VL-R5-FULL** registered. Result: `{"families": {"CMB": "FAIL", "DD": "INCONCLUSIVE", "HAL": "PASS", "MM": "FAIL"}, "status_counts": {"FAIL": 14, "INCONCLUSIVE": 14, "PASS": 2}}`

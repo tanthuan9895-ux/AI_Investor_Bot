@@ -37,3 +37,39 @@ The registry is idempotent on ids: re-running a script does not add trials, it a
 A new snapshot gets a new manifest hash; results are tied to the hash recorded with them
 (`82729b3d507fe0ad4fde641dc2828256e7c9478b143bea9023c1fa0990fe65cd` for this program).
 Seeds: bootstrap 7; random baselines 1000 + i (and 5000 + i for the regime-matched variant).
+
+## Round 4 (2026-12-28): selective short research
+
+Report: `docs/research/round4/SHORT_STRATEGY_REPORT.md`. Result: no candidate; RS-1 stays. Cumulative N = 357.
+
+| File | Purpose |
+|---|---|
+| `r4_freeze.py` | acceptance rules (registry entry `FREEZE-R4`) and pre-registration of the 37 configurations |
+| `r4_strategies.py` | four short families (RSF, EXH, TRL, M4H), the registered grid and the sensitivity perturbations |
+| `r4_common.py` | frozen trade-level measurements (Wilson interval, losing streak, episodes, profile rules) |
+| `r4_run.py` | Phase B: all configurations on D, stand-alone, as add-on to v12 and as replacement of RS-1 |
+| `r4_robust.py` | Phase C: random-entry twins, family-best, sensitivity, PBO, deflated Sharpe, shortlist note |
+| `r4_validate.py` | Phase D: the single validation run on V and H |
+| `r4_tables.py` | renders `results/r4/tables.md` for the report |
+| `tests/test_r4.py` | RS-1 identity, truncation invariance of every round-4 builder, helpers, round-4 budget |
+
+`registry.py` keeps a separate round-4 budget (entries with `round=4`); the round-3 counters are unchanged.
+Environment used: Python 3.12.16, numpy 2.2.1, pandas 2.2.3.
+
+## Round 5 (2026-12-28): cycle-aware DCA research
+
+Report: `docs/research/round5/CYCLE_DCA_REPORT.md`. Result: price-threshold DCA (Mayer multiple, drawdown) is not
+materially better than plain monthly DCA; a halving-calendar rule with profit-taking passes the frozen rules on two
+market tops only (weak evidence, paper-tracking at most). Nothing implemented. Cumulative N = 403.
+
+| File | Purpose |
+|---|---|
+| `r5_core.py` | signals (Mayer multiple, drawdown from the high, months since halving), the 30 registered configurations and 16 perturbations, closed-budget contribution simulator, money-weighted metrics |
+| `r5_freeze.py` | investor setup, metrics and acceptance rules (registry entry `FREEZE-R5`), pre-registration, full-history look `VL-R5-FULL` |
+| `r5_run.py` | the single full-history run: benchmarks, epochs, tiers, every start month, cost / pay-day stress, random-timing baselines, single-decision neutralisation, leave-one-cycle-out, statuses, v12 correlation |
+| `r5_shift.py` | lists the circular shifts of the registered random-timing baseline one by one (timing sensitivity; no new trial) |
+| `r5_tables.py` | renders `results/r5/tables.md` for the report |
+| `tests/test_r5.py` | contribution accounting, closed budget, no look-ahead (synthetic and tier D), rule zones, metrics, round-5 budget |
+
+`registry.py` keeps a separate round-5 budget (entries with `round=5`: 30 configurations in 4 families, 16
+perturbations, 1 full-history look); the counters of rounds 3 and 4 are unchanged.

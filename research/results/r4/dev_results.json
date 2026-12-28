@@ -1,0 +1,7447 @@
+{
+ "eval": {
+  "start": "2019-09-10 00:00:00+00:00",
+  "end": "2023-01-01 00:00:00+00:00",
+  "bear_days": 631,
+  "days": 1209,
+  "manifest": "82729b3d507fe0ad4fde641dc2828256e7c9478b143bea9023c1fa0990fe65cd"
+ },
+ "v12": {
+  "sharpe": 2.09,
+  "net_pct": 834.92,
+  "maxdd_pct": -25.28,
+  "cash_limited": 0,
+  "expo_long_in_bear_note": "see v12_bear_exposure"
+ },
+ "v12_bear_exposure": {
+  "mean_long_weight_on_bear_days": 0.098,
+  "p90_long_weight_on_bear_days": 0.4,
+  "mean_short_weight_on_bear_days": 0.067,
+  "mean_long_weight_on_bull_days": 0.513
+ },
+ "RS1": {
+  "cons": {
+   "trades": 36,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.74,
+   "net_pct": 20.62,
+   "sharpe": 0.871,
+   "maxdd_pct": -6.0,
+   "time_in_mkt": 0.17,
+   "wins": 19,
+   "win_pct": 52.8,
+   "win_ci95": [
+    37.0,
+    68.0
+   ],
+   "pf": 2.443,
+   "pnl_sum_pct": 19.524,
+   "expectancy_pct_eq": 0.5423,
+   "avg_win_pct_eq": 1.74,
+   "avg_loss_pct_eq": -0.796,
+   "loss_to_win": 0.458,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 6.635,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 9.74,
+   "liquidations": 0,
+   "funding_pct_eq": -0.051,
+   "fees_pct_eq": 1.38,
+   "trade_t": 1.75,
+   "exit_reasons": {
+    "time": 16,
+    "stop": 10,
+    "tgt": 8,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 3.541,
+    "BTC": 8.513,
+    "ETH": 0.497,
+    "SOL": 6.972
+   },
+   "by_coin_n": {
+    "BNB": 6,
+    "BTC": 12,
+    "ETH": 5,
+    "SOL": 13
+   },
+   "by_year": {
+    "2019": [
+     2,
+     0.951,
+     50.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     7,
+     8.881,
+     71.0
+    ],
+    "2022": [
+     24,
+     11.398,
+     54.0
+    ]
+   },
+   "max_trade_share": 0.34,
+   "max_coin_share": 0.436,
+   "worst_week_pct_eq": -3.744,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 6,
+     "pnl_pct": 7.397,
+     "wins": 4
+    },
+    "bear_2022": {
+     "trades": 25,
+     "pnl_pct": 12.882,
+     "wins": 14
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "stress": {
+   "trades": 36,
+   "win_pct": 52.8,
+   "pf": 2.358,
+   "pnl_sum_pct": 18.834,
+   "net_pct": 19.8,
+   "expectancy_pct_eq": 0.5232,
+   "maxdd_pct": -6.19,
+   "sharpe": 0.841,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 36,
+   "win_pct": 52.8,
+   "pf": 2.478,
+   "pnl_sum_pct": 20.158,
+   "net_pct": 21.32,
+   "expectancy_pct_eq": 0.5599,
+   "maxdd_pct": -5.1,
+   "sharpe": 0.875,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 34,
+   "win_pct": 50.0,
+   "pf": 2.301,
+   "pnl_sum_pct": 16.105,
+   "net_pct": 16.42,
+   "expectancy_pct_eq": 0.4737,
+   "maxdd_pct": -5.78,
+   "sharpe": 0.707,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.005
+  },
+  "v12_minus_long_only": {
+   "d_sharpe": 0.177
+  }
+ },
+ "RSF-01": {
+  "cons": {
+   "trades": 35,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.69,
+   "net_pct": 15.34,
+   "sharpe": 0.691,
+   "maxdd_pct": -6.0,
+   "time_in_mkt": 0.165,
+   "wins": 18,
+   "win_pct": 51.4,
+   "win_ci95": [
+    35.6,
+    67.0
+   ],
+   "pf": 2.104,
+   "pnl_sum_pct": 14.941,
+   "expectancy_pct_eq": 0.4269,
+   "avg_win_pct_eq": 1.582,
+   "avg_loss_pct_eq": -0.796,
+   "loss_to_win": 0.503,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 6.635,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 9.83,
+   "liquidations": 0,
+   "funding_pct_eq": -0.107,
+   "fees_pct_eq": 1.351,
+   "trade_t": 1.45,
+   "exit_reasons": {
+    "time": 16,
+    "stop": 10,
+    "tgt": 7,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 3.541,
+    "BTC": 3.931,
+    "ETH": 0.497,
+    "SOL": 6.972
+   },
+   "by_coin_n": {
+    "BNB": 6,
+    "BTC": 11,
+    "ETH": 5,
+    "SOL": 13
+   },
+   "by_year": {
+    "2019": [
+     2,
+     0.951,
+     50.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     6,
+     4.298,
+     67.0
+    ],
+    "2022": [
+     24,
+     11.398,
+     54.0
+    ]
+   },
+   "max_trade_share": 0.444,
+   "max_coin_share": 0.467,
+   "worst_week_pct_eq": -3.744,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 5,
+     "pnl_pct": 2.814,
+     "wins": 3
+    },
+    "bear_2022": {
+     "trades": 25,
+     "pnl_pct": 12.882,
+     "wins": 14
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 35,
+   "win_pct": 51.4,
+   "pf": 2.181,
+   "pnl_sum_pct": 15.595,
+   "net_pct": 16.09,
+   "expectancy_pct_eq": 0.4456,
+   "maxdd_pct": -5.81,
+   "sharpe": 0.721,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 35,
+   "win_pct": 51.4,
+   "pf": 2.028,
+   "pnl_sum_pct": 14.265,
+   "net_pct": 14.57,
+   "expectancy_pct_eq": 0.4076,
+   "maxdd_pct": -6.19,
+   "sharpe": 0.66,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 35,
+   "win_pct": 51.4,
+   "pf": 2.145,
+   "pnl_sum_pct": 15.612,
+   "net_pct": 16.05,
+   "expectancy_pct_eq": 0.4461,
+   "maxdd_pct": -5.1,
+   "sharpe": 0.7,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 33,
+   "win_pct": 48.5,
+   "pf": 1.936,
+   "pnl_sum_pct": 11.591,
+   "net_pct": 11.39,
+   "expectancy_pct_eq": 0.3512,
+   "maxdd_pct": -5.78,
+   "sharpe": 0.526,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.153,
+   "net_pct": 983.63,
+   "maxdd_pct": -18.27,
+   "paired": {
+    "d_sharpe": 0.063,
+    "ci": [
+     -0.11,
+     0.243
+    ],
+    "p_no_gain": 0.2224
+   },
+   "cand_trades": 35,
+   "cand_pnl_pct": 16.008,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 0,
+   "overlap_with_rs1_short_same_coin": 35,
+   "d_maxdd": 7.01
+  },
+  "repl": {
+   "sharpe": 2.046,
+   "net_pct": 805.89,
+   "maxdd_pct": -26.18,
+   "paired": {
+    "d_sharpe": -0.044,
+    "ci": [
+     -0.168,
+     0.051
+    ],
+    "p_no_gain": 0.736
+   },
+   "cand_trades": 35,
+   "cand_pnl_pct": 14.94,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 12,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -0.9
+  }
+ },
+ "RSF-02": {
+  "cons": {
+   "trades": 34,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.64,
+   "net_pct": 21.39,
+   "sharpe": 0.925,
+   "maxdd_pct": -4.35,
+   "time_in_mkt": 0.166,
+   "wins": 18,
+   "win_pct": 52.9,
+   "win_ci95": [
+    36.7,
+    68.5
+   ],
+   "pf": 2.698,
+   "pnl_sum_pct": 20.08,
+   "expectancy_pct_eq": 0.5906,
+   "avg_win_pct_eq": 1.772,
+   "avg_loss_pct_eq": -0.739,
+   "loss_to_win": 0.417,
+   "worst_trade_pct_eq": -2.034,
+   "best_trade_pct_eq": 6.635,
+   "worst_price_move_pct": -13.0,
+   "max_consec_losses": 4,
+   "avg_hold_days": 10.08,
+   "liquidations": 0,
+   "funding_pct_eq": -0.067,
+   "fees_pct_eq": 1.332,
+   "trade_t": 1.85,
+   "exit_reasons": {
+    "time": 16,
+    "stop": 9,
+    "tgt": 7,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 3.541,
+    "BTC": 8.02,
+    "ETH": 0.497,
+    "SOL": 8.021
+   },
+   "by_coin_n": {
+    "BNB": 6,
+    "BTC": 12,
+    "ETH": 5,
+    "SOL": 11
+   },
+   "by_year": {
+    "2019": [
+     2,
+     0.951,
+     50.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     6,
+     7.727,
+     67.0
+    ],
+    "2022": [
+     23,
+     13.107,
+     57.0
+    ]
+   },
+   "max_trade_share": 0.33,
+   "max_coin_share": 0.399,
+   "worst_week_pct_eq": -2.034,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 5,
+     "pnl_pct": 6.243,
+     "wins": 3
+    },
+    "bear_2022": {
+     "trades": 24,
+     "pnl_pct": 14.591,
+     "wins": 14
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 34,
+   "win_pct": 52.9,
+   "pf": 2.8,
+   "pnl_sum_pct": 20.724,
+   "net_pct": 22.17,
+   "expectancy_pct_eq": 0.6095,
+   "maxdd_pct": -4.29,
+   "sharpe": 0.954,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.007
+  },
+  "stress": {
+   "trades": 34,
+   "win_pct": 52.9,
+   "pf": 2.599,
+   "pnl_sum_pct": 19.414,
+   "net_pct": 20.59,
+   "expectancy_pct_eq": 0.571,
+   "maxdd_pct": -4.41,
+   "sharpe": 0.894,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.062
+  },
+  "delay1h": {
+   "trades": 34,
+   "win_pct": 52.9,
+   "pf": 2.669,
+   "pnl_sum_pct": 20.417,
+   "net_pct": 21.73,
+   "expectancy_pct_eq": 0.6005,
+   "maxdd_pct": -4.77,
+   "sharpe": 0.913,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.322
+  },
+  "delay24h": {
+   "trades": 32,
+   "win_pct": 50.0,
+   "pf": 2.237,
+   "pnl_sum_pct": 14.86,
+   "net_pct": 15.0,
+   "expectancy_pct_eq": 0.4644,
+   "maxdd_pct": -5.78,
+   "sharpe": 0.662,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.09
+  },
+  "addon": {
+   "sharpe": 2.212,
+   "net_pct": 1044.1,
+   "maxdd_pct": -18.1,
+   "paired": {
+    "d_sharpe": 0.122,
+    "ci": [
+     -0.054,
+     0.327
+    ],
+    "p_no_gain": 0.091
+   },
+   "cand_trades": 34,
+   "cand_pnl_pct": 21.146,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 0,
+   "overlap_with_rs1_short_same_coin": 34,
+   "d_maxdd": 7.19
+  },
+  "repl": {
+   "sharpe": 2.108,
+   "net_pct": 858.03,
+   "maxdd_pct": -24.82,
+   "paired": {
+    "d_sharpe": 0.018,
+    "ci": [
+     -0.049,
+     0.087
+    ],
+    "p_no_gain": 0.2872
+   },
+   "cand_trades": 34,
+   "cand_pnl_pct": 20.078,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 11,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": 0.46
+  }
+ },
+ "RSF-03": {
+  "cons": {
+   "trades": 17,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.82,
+   "net_pct": 6.76,
+   "sharpe": 0.401,
+   "maxdd_pct": -6.75,
+   "time_in_mkt": 0.106,
+   "wins": 7,
+   "win_pct": 41.2,
+   "win_ci95": [
+    21.6,
+    64.0
+   ],
+   "pf": 1.714,
+   "pnl_sum_pct": 7.432,
+   "expectancy_pct_eq": 0.4372,
+   "avg_win_pct_eq": 2.55,
+   "avg_loss_pct_eq": -1.042,
+   "loss_to_win": 0.409,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 6.635,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 3,
+   "avg_hold_days": 9.79,
+   "liquidations": 0,
+   "funding_pct_eq": 0.019,
+   "fees_pct_eq": 0.682,
+   "trade_t": 0.76,
+   "exit_reasons": {
+    "time": 7,
+    "stop": 6,
+    "tgt": 3,
+    "sig": 1
+   },
+   "by_coin_pct": {
+    "BTC": 4.01,
+    "ETH": 0.386,
+    "SOL": 3.037
+   },
+   "by_coin_n": {
+    "BTC": 8,
+    "ETH": 3,
+    "SOL": 6
+   },
+   "by_year": {
+    "2020": [
+     2,
+     -1.052,
+     0.0
+    ],
+    "2021": [
+     3,
+     6.016,
+     67.0
+    ],
+    "2022": [
+     12,
+     2.468,
+     42.0
+    ]
+   },
+   "max_trade_share": 0.893,
+   "max_coin_share": 0.54,
+   "worst_week_pct_eq": -4.237,
+   "episodes": {
+    "covid_2020": {
+     "trades": 2,
+     "pnl_pct": -1.052,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 2,
+     "pnl_pct": 4.532,
+     "wins": 1
+    },
+    "bear_2022": {
+     "trades": 13,
+     "pnl_pct": 3.952,
+     "wins": 6
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 1
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": true,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 17,
+   "win_pct": 41.2,
+   "pf": 1.759,
+   "pnl_sum_pct": 7.762,
+   "net_pct": 7.12,
+   "expectancy_pct_eq": 0.4566,
+   "maxdd_pct": -6.58,
+   "sharpe": 0.421,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 17,
+   "win_pct": 41.2,
+   "pf": 1.668,
+   "pnl_sum_pct": 7.091,
+   "net_pct": 6.38,
+   "expectancy_pct_eq": 0.4171,
+   "maxdd_pct": -6.93,
+   "sharpe": 0.381,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 17,
+   "win_pct": 47.1,
+   "pf": 1.797,
+   "pnl_sum_pct": 8.281,
+   "net_pct": 7.71,
+   "expectancy_pct_eq": 0.4871,
+   "maxdd_pct": -6.89,
+   "sharpe": 0.447,
+   "max_consec_losses": 2,
+   "worst_trade_pct_eq": -2.322
+  },
+  "delay24h": {
+   "trades": 16,
+   "win_pct": 50.0,
+   "pf": 1.469,
+   "pnl_sum_pct": 3.858,
+   "net_pct": 3.73,
+   "expectancy_pct_eq": 0.2411,
+   "maxdd_pct": -5.65,
+   "sharpe": 0.226,
+   "max_consec_losses": 2,
+   "worst_trade_pct_eq": -2.09
+  },
+  "addon": {
+   "sharpe": 2.137,
+   "net_pct": 910.56,
+   "maxdd_pct": -24.05,
+   "paired": {
+    "d_sharpe": 0.047,
+    "ci": [
+     -0.121,
+     0.217
+    ],
+    "p_no_gain": 0.303
+   },
+   "cand_trades": 17,
+   "cand_pnl_pct": 8.499,
+   "cash_limited": 2,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 2,
+   "overlap_with_rs1_short_same_coin": 17,
+   "d_maxdd": 1.23
+  },
+  "repl": {
+   "sharpe": 2.004,
+   "net_pct": 741.72,
+   "maxdd_pct": -31.87,
+   "paired": {
+    "d_sharpe": -0.086,
+    "ci": [
+     -0.269,
+     0.058
+    ],
+    "p_no_gain": 0.8766
+   },
+   "cand_trades": 17,
+   "cand_pnl_pct": 7.432,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 6,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -6.59
+  }
+ },
+ "RSF-04": {
+  "cons": {
+   "trades": 20,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.96,
+   "net_pct": 13.57,
+   "sharpe": 0.686,
+   "maxdd_pct": -6.62,
+   "time_in_mkt": 0.129,
+   "wins": 11,
+   "win_pct": 55.0,
+   "win_ci95": [
+    34.2,
+    74.2
+   ],
+   "pf": 2.237,
+   "pnl_sum_pct": 13.728,
+   "expectancy_pct_eq": 0.6864,
+   "avg_win_pct_eq": 2.257,
+   "avg_loss_pct_eq": -1.233,
+   "loss_to_win": 0.546,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 6.635,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 2,
+   "avg_hold_days": 9.86,
+   "liquidations": 0,
+   "funding_pct_eq": -0.079,
+   "fees_pct_eq": 0.809,
+   "trade_t": 1.3,
+   "exit_reasons": {
+    "time": 9,
+    "stop": 6,
+    "tgt": 5
+   },
+   "by_coin_pct": {
+    "BNB": 3.693,
+    "BTC": 4.189,
+    "ETH": -0.586,
+    "SOL": 6.432
+   },
+   "by_coin_n": {
+    "BNB": 4,
+    "BTC": 7,
+    "ETH": 2,
+    "SOL": 7
+   },
+   "by_year": {
+    "2019": [
+     1,
+     1.797,
+     100.0
+    ],
+    "2020": [
+     1,
+     -0.997,
+     0.0
+    ],
+    "2021": [
+     4,
+     8.009,
+     100.0
+    ],
+    "2022": [
+     14,
+     4.919,
+     43.0
+    ]
+   },
+   "max_trade_share": 0.483,
+   "max_coin_share": 0.469,
+   "worst_week_pct_eq": -2.203,
+   "episodes": {
+    "covid_2020": {
+     "trades": 0,
+     "pnl_pct": 0.0,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 3,
+     "pnl_pct": 6.543,
+     "wins": 3
+    },
+    "bear_2022": {
+     "trades": 15,
+     "pnl_pct": 6.385,
+     "wins": 7
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": true,
+   "P6": false,
+   "P7": true,
+   "P8": true
+  },
+  "normal": {
+   "trades": 20,
+   "win_pct": 55.0,
+   "pf": 2.297,
+   "pnl_sum_pct": 14.12,
+   "net_pct": 14.05,
+   "expectancy_pct_eq": 0.706,
+   "maxdd_pct": -6.55,
+   "sharpe": 0.708,
+   "max_consec_losses": 2,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 20,
+   "win_pct": 55.0,
+   "pf": 2.177,
+   "pnl_sum_pct": 13.324,
+   "net_pct": 13.08,
+   "expectancy_pct_eq": 0.6662,
+   "maxdd_pct": -6.71,
+   "sharpe": 0.664,
+   "max_consec_losses": 2,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 20,
+   "win_pct": 55.0,
+   "pf": 2.351,
+   "pnl_sum_pct": 14.607,
+   "net_pct": 14.69,
+   "expectancy_pct_eq": 0.7303,
+   "maxdd_pct": -6.79,
+   "sharpe": 0.723,
+   "max_consec_losses": 2,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 20,
+   "win_pct": 65.0,
+   "pf": 2.617,
+   "pnl_sum_pct": 15.355,
+   "net_pct": 16.03,
+   "expectancy_pct_eq": 0.7678,
+   "maxdd_pct": -7.71,
+   "sharpe": 0.736,
+   "max_consec_losses": 2,
+   "worst_trade_pct_eq": -2.609
+  },
+  "addon": {
+   "sharpe": 2.17,
+   "net_pct": 966.56,
+   "maxdd_pct": -22.02,
+   "paired": {
+    "d_sharpe": 0.08,
+    "ci": [
+     -0.11,
+     0.285
+    ],
+    "p_no_gain": 0.2088
+   },
+   "cand_trades": 20,
+   "cand_pnl_pct": 14.235,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 4,
+   "overlap_with_rs1_short_same_coin": 20,
+   "d_maxdd": 3.27
+  },
+  "repl": {
+   "sharpe": 2.044,
+   "net_pct": 791.02,
+   "maxdd_pct": -30.29,
+   "paired": {
+    "d_sharpe": -0.046,
+    "ci": [
+     -0.203,
+     0.085
+    ],
+    "p_no_gain": 0.7532
+   },
+   "cand_trades": 20,
+   "cand_pnl_pct": 13.727,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 9,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -5.01
+  }
+ },
+ "RSF-05": {
+  "cons": {
+   "trades": 16,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.77,
+   "net_pct": 0.95,
+   "sharpe": 0.104,
+   "maxdd_pct": -4.57,
+   "time_in_mkt": 0.102,
+   "wins": 8,
+   "win_pct": 50.0,
+   "win_ci95": [
+    28.0,
+    72.0
+   ],
+   "pf": 1.103,
+   "pnl_sum_pct": 0.607,
+   "expectancy_pct_eq": 0.0379,
+   "avg_win_pct_eq": 0.814,
+   "avg_loss_pct_eq": -0.738,
+   "loss_to_win": 0.907,
+   "worst_trade_pct_eq": -1.541,
+   "best_trade_pct_eq": 2.212,
+   "worst_price_move_pct": -13.0,
+   "max_consec_losses": 5,
+   "avg_hold_days": 10.97,
+   "liquidations": 0,
+   "funding_pct_eq": -0.071,
+   "fees_pct_eq": 0.494,
+   "trade_t": 0.15,
+   "exit_reasons": {
+    "time": 8,
+    "stop": 7,
+    "tgt": 1
+   },
+   "by_coin_pct": {
+    "BNB": -0.973,
+    "BTC": -2.899,
+    "ETH": -0.028,
+    "SOL": 4.507
+   },
+   "by_coin_n": {
+    "BNB": 4,
+    "BTC": 3,
+    "ETH": 3,
+    "SOL": 6
+   },
+   "by_year": {
+    "2019": [
+     1,
+     -0.846,
+     0.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     5,
+     3.144,
+     60.0
+    ],
+    "2022": [
+     7,
+     0.015,
+     71.0
+    ]
+   },
+   "max_trade_share": 3.645,
+   "max_coin_share": 7.425,
+   "worst_week_pct_eq": -1.541,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 4,
+     "pnl_pct": 1.66,
+     "wins": 2
+    },
+    "bear_2022": {
+     "trades": 8,
+     "pnl_pct": 1.498,
+     "wins": 6
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 16,
+   "win_pct": 50.0,
+   "pf": 1.147,
+   "pnl_sum_pct": 0.846,
+   "net_pct": 1.23,
+   "expectancy_pct_eq": 0.0529,
+   "maxdd_pct": -4.51,
+   "sharpe": 0.129,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.512
+  },
+  "stress": {
+   "trades": 16,
+   "win_pct": 50.0,
+   "pf": 1.06,
+   "pnl_sum_pct": 0.36,
+   "net_pct": 0.67,
+   "expectancy_pct_eq": 0.0225,
+   "maxdd_pct": -4.63,
+   "sharpe": 0.078,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.571
+  },
+  "delay1h": {
+   "trades": 16,
+   "win_pct": 43.8,
+   "pf": 1.073,
+   "pnl_sum_pct": 0.426,
+   "net_pct": 0.7,
+   "expectancy_pct_eq": 0.0266,
+   "maxdd_pct": -4.66,
+   "sharpe": 0.077,
+   "max_consec_losses": 6,
+   "worst_trade_pct_eq": -1.452
+  },
+  "delay24h": {
+   "trades": 16,
+   "win_pct": 37.5,
+   "pf": 0.966,
+   "pnl_sum_pct": -0.231,
+   "net_pct": -0.48,
+   "expectancy_pct_eq": -0.0145,
+   "maxdd_pct": -5.63,
+   "sharpe": -0.031,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.431
+  },
+  "addon": {
+   "sharpe": 2.075,
+   "net_pct": 841.25,
+   "maxdd_pct": -24.34,
+   "paired": {
+    "d_sharpe": -0.015,
+    "ci": [
+     -0.1,
+     0.069
+    ],
+    "p_no_gain": 0.643
+   },
+   "cand_trades": 16,
+   "cand_pnl_pct": 0.607,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 0,
+   "overlap_with_rs1_short_same_coin": 16,
+   "d_maxdd": 0.94
+  },
+  "repl": {
+   "sharpe": 1.921,
+   "net_pct": 683.18,
+   "maxdd_pct": -33.23,
+   "paired": {
+    "d_sharpe": -0.169,
+    "ci": [
+     -0.384,
+     0.011
+    ],
+    "p_no_gain": 0.9664
+   },
+   "cand_trades": 16,
+   "cand_pnl_pct": 0.607,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 9,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.95
+  }
+ },
+ "RSF-06": {
+  "cons": {
+   "trades": 25,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.21,
+   "net_pct": 6.13,
+   "sharpe": 0.408,
+   "maxdd_pct": -4.97,
+   "time_in_mkt": 0.125,
+   "wins": 13,
+   "win_pct": 52.0,
+   "win_ci95": [
+    33.5,
+    70.0
+   ],
+   "pf": 1.662,
+   "pnl_sum_pct": 6.183,
+   "expectancy_pct_eq": 0.2473,
+   "avg_win_pct_eq": 1.194,
+   "avg_loss_pct_eq": -0.778,
+   "loss_to_win": 0.652,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 2.619,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 3,
+   "avg_hold_days": 10.21,
+   "liquidations": 0,
+   "funding_pct_eq": 0.107,
+   "fees_pct_eq": 1.023,
+   "trade_t": 0.99,
+   "exit_reasons": {
+    "time": 12,
+    "stop": 7,
+    "tgt": 4,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": -1.03,
+    "BTC": 7.81,
+    "ETH": 1.46,
+    "SOL": -2.057
+   },
+   "by_coin_n": {
+    "BNB": 5,
+    "BTC": 7,
+    "ETH": 3,
+    "SOL": 10
+   },
+   "by_year": {
+    "2019": [
+     2,
+     0.951,
+     50.0
+    ],
+    "2020": [
+     1,
+     -0.653,
+     0.0
+    ],
+    "2021": [
+     5,
+     3.144,
+     60.0
+    ],
+    "2022": [
+     17,
+     2.741,
+     53.0
+    ]
+   },
+   "max_trade_share": 0.424,
+   "max_coin_share": 1.263,
+   "worst_week_pct_eq": -2.203,
+   "episodes": {
+    "covid_2020": {
+     "trades": 1,
+     "pnl_pct": -0.653,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 4,
+     "pnl_pct": 1.66,
+     "wins": 2
+    },
+    "bear_2022": {
+     "trades": 18,
+     "pnl_pct": 4.225,
+     "wins": 10
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": true,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 25,
+   "win_pct": 52.0,
+   "pf": 1.733,
+   "pnl_sum_pct": 6.678,
+   "net_pct": 6.65,
+   "expectancy_pct_eq": 0.2671,
+   "maxdd_pct": -4.79,
+   "sharpe": 0.44,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 25,
+   "win_pct": 52.0,
+   "pf": 1.592,
+   "pnl_sum_pct": 5.671,
+   "net_pct": 5.59,
+   "expectancy_pct_eq": 0.2269,
+   "maxdd_pct": -5.15,
+   "sharpe": 0.376,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 25,
+   "win_pct": 52.0,
+   "pf": 1.686,
+   "pnl_sum_pct": 6.517,
+   "net_pct": 6.46,
+   "expectancy_pct_eq": 0.2607,
+   "maxdd_pct": -4.08,
+   "sharpe": 0.416,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 23,
+   "win_pct": 52.2,
+   "pf": 1.559,
+   "pnl_sum_pct": 4.914,
+   "net_pct": 4.49,
+   "expectancy_pct_eq": 0.2136,
+   "maxdd_pct": -5.63,
+   "sharpe": 0.33,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.106,
+   "net_pct": 898.54,
+   "maxdd_pct": -23.16,
+   "paired": {
+    "d_sharpe": 0.016,
+    "ci": [
+     -0.09,
+     0.128
+    ],
+    "p_no_gain": 0.3732
+   },
+   "cand_trades": 25,
+   "cand_pnl_pct": 7.252,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 25,
+   "d_maxdd": 2.12
+  },
+  "repl": {
+   "sharpe": 1.964,
+   "net_pct": 727.98,
+   "maxdd_pct": -32.45,
+   "paired": {
+    "d_sharpe": -0.126,
+    "ci": [
+     -0.325,
+     0.044
+    ],
+    "p_no_gain": 0.9226
+   },
+   "cand_trades": 25,
+   "cand_pnl_pct": 6.183,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 9,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.17
+  }
+ },
+ "RSF-07": {
+  "cons": {
+   "trades": 41,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.98,
+   "net_pct": 9.15,
+   "sharpe": 0.533,
+   "maxdd_pct": -6.46,
+   "time_in_mkt": 0.124,
+   "wins": 24,
+   "win_pct": 58.5,
+   "win_ci95": [
+    43.4,
+    72.2
+   ],
+   "pf": 1.57,
+   "pnl_sum_pct": 9.271,
+   "expectancy_pct_eq": 0.2261,
+   "avg_win_pct_eq": 1.064,
+   "avg_loss_pct_eq": -0.957,
+   "loss_to_win": 0.899,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 3.386,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 6.05,
+   "liquidations": 0,
+   "funding_pct_eq": 0.044,
+   "fees_pct_eq": 1.686,
+   "trade_t": 1.21,
+   "exit_reasons": {
+    "tgt": 22,
+    "stop": 11,
+    "time": 6,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 2.917,
+    "BTC": 1.978,
+    "ETH": 1.54,
+    "SOL": 2.835
+   },
+   "by_coin_n": {
+    "BNB": 7,
+    "BTC": 13,
+    "ETH": 8,
+    "SOL": 13
+   },
+   "by_year": {
+    "2019": [
+     2,
+     1.609,
+     100.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     6,
+     4.612,
+     83.0
+    ],
+    "2022": [
+     30,
+     4.755,
+     57.0
+    ]
+   },
+   "max_trade_share": 0.365,
+   "max_coin_share": 0.315,
+   "worst_week_pct_eq": -3.744,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 5,
+     "pnl_pct": 3.042,
+     "wins": 4
+    },
+    "bear_2022": {
+     "trades": 31,
+     "pnl_pct": 6.324,
+     "wins": 18
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 41,
+   "win_pct": 58.5,
+   "pf": 1.634,
+   "pnl_sum_pct": 10.086,
+   "net_pct": 10.05,
+   "expectancy_pct_eq": 0.246,
+   "maxdd_pct": -6.23,
+   "sharpe": 0.579,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 41,
+   "win_pct": 58.5,
+   "pf": 1.507,
+   "pnl_sum_pct": 8.428,
+   "net_pct": 8.24,
+   "expectancy_pct_eq": 0.2056,
+   "maxdd_pct": -6.68,
+   "sharpe": 0.485,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 39,
+   "win_pct": 66.7,
+   "pf": 2.367,
+   "pnl_sum_pct": 16.898,
+   "net_pct": 17.87,
+   "expectancy_pct_eq": 0.4333,
+   "maxdd_pct": -4.01,
+   "sharpe": 0.97,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 35,
+   "win_pct": 54.3,
+   "pf": 2.016,
+   "pnl_sum_pct": 11.727,
+   "net_pct": 11.68,
+   "expectancy_pct_eq": 0.3351,
+   "maxdd_pct": -5.6,
+   "sharpe": 0.572,
+   "max_consec_losses": 6,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.133,
+   "net_pct": 924.69,
+   "maxdd_pct": -23.39,
+   "paired": {
+    "d_sharpe": 0.043,
+    "ci": [
+     -0.1,
+     0.19
+    ],
+    "p_no_gain": 0.2584
+   },
+   "cand_trades": 41,
+   "cand_pnl_pct": 10.339,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 40,
+   "d_maxdd": 1.89
+  },
+  "repl": {
+   "sharpe": 2.0,
+   "net_pct": 753.47,
+   "maxdd_pct": -31.88,
+   "paired": {
+    "d_sharpe": -0.09,
+    "ci": [
+     -0.259,
+     0.054
+    ],
+    "p_no_gain": 0.877
+   },
+   "cand_trades": 41,
+   "cand_pnl_pct": 9.271,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 10,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -6.6
+  }
+ },
+ "RSF-08": {
+  "cons": {
+   "trades": 41,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.98,
+   "net_pct": 9.58,
+   "sharpe": 0.498,
+   "maxdd_pct": -6.5,
+   "time_in_mkt": 0.126,
+   "wins": 24,
+   "win_pct": 58.5,
+   "win_ci95": [
+    43.4,
+    72.2
+   ],
+   "pf": 1.551,
+   "pnl_sum_pct": 9.687,
+   "expectancy_pct_eq": 0.2363,
+   "avg_win_pct_eq": 1.136,
+   "avg_loss_pct_eq": -1.034,
+   "loss_to_win": 0.91,
+   "worst_trade_pct_eq": -3.284,
+   "best_trade_pct_eq": 3.386,
+   "worst_price_move_pct": -24.82,
+   "max_consec_losses": 4,
+   "avg_hold_days": 6.29,
+   "liquidations": 0,
+   "funding_pct_eq": -1.839,
+   "fees_pct_eq": 1.688,
+   "trade_t": 1.15,
+   "exit_reasons": {
+    "tgt": 22,
+    "stop": 10,
+    "time": 7,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 2.917,
+    "BTC": 4.047,
+    "ETH": 1.54,
+    "SOL": 1.183
+   },
+   "by_coin_n": {
+    "BNB": 7,
+    "BTC": 14,
+    "ETH": 8,
+    "SOL": 12
+   },
+   "by_year": {
+    "2019": [
+     2,
+     1.609,
+     100.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     6,
+     6.339,
+     83.0
+    ],
+    "2022": [
+     30,
+     3.444,
+     57.0
+    ]
+   },
+   "max_trade_share": 0.35,
+   "max_coin_share": 0.418,
+   "worst_week_pct_eq": -3.989,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 5,
+     "pnl_pct": 4.77,
+     "wins": 4
+    },
+    "bear_2022": {
+     "trades": 31,
+     "pnl_pct": 5.013,
+     "wins": 18
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": true,
+   "P4": false,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 41,
+   "win_pct": 58.5,
+   "pf": 1.609,
+   "pnl_sum_pct": 10.503,
+   "net_pct": 10.48,
+   "expectancy_pct_eq": 0.2562,
+   "maxdd_pct": -6.37,
+   "sharpe": 0.539,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -3.275
+  },
+  "stress": {
+   "trades": 41,
+   "win_pct": 58.5,
+   "pf": 1.493,
+   "pnl_sum_pct": 8.843,
+   "net_pct": 8.67,
+   "expectancy_pct_eq": 0.2157,
+   "maxdd_pct": -6.63,
+   "sharpe": 0.455,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -3.293
+  },
+  "delay1h": {
+   "trades": 39,
+   "win_pct": 64.1,
+   "pf": 1.987,
+   "pnl_sum_pct": 14.704,
+   "net_pct": 15.25,
+   "expectancy_pct_eq": 0.377,
+   "maxdd_pct": -4.91,
+   "sharpe": 0.75,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.669
+  },
+  "delay24h": {
+   "trades": 34,
+   "win_pct": 52.9,
+   "pf": 1.88,
+   "pnl_sum_pct": 10.949,
+   "net_pct": 10.78,
+   "expectancy_pct_eq": 0.322,
+   "maxdd_pct": -5.6,
+   "sharpe": 0.531,
+   "max_consec_losses": 6,
+   "worst_trade_pct_eq": -2.09
+  },
+  "addon": {
+   "sharpe": 2.133,
+   "net_pct": 929.87,
+   "maxdd_pct": -24.87,
+   "paired": {
+    "d_sharpe": 0.043,
+    "ci": [
+     -0.101,
+     0.189
+    ],
+    "p_no_gain": 0.2696
+   },
+   "cand_trades": 41,
+   "cand_pnl_pct": 10.755,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 39,
+   "d_maxdd": 0.41
+  },
+  "repl": {
+   "sharpe": 2.002,
+   "net_pct": 758.43,
+   "maxdd_pct": -33.05,
+   "paired": {
+    "d_sharpe": -0.088,
+    "ci": [
+     -0.27,
+     0.067
+    ],
+    "p_no_gain": 0.8506
+   },
+   "cand_trades": 41,
+   "cand_pnl_pct": 9.687,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 9,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.77
+  }
+ },
+ "RSF-09": {
+  "cons": {
+   "trades": 20,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.96,
+   "net_pct": 0.83,
+   "sharpe": 0.081,
+   "maxdd_pct": -8.88,
+   "time_in_mkt": 0.092,
+   "wins": 9,
+   "win_pct": 45.0,
+   "win_ci95": [
+    25.8,
+    65.8
+   ],
+   "pf": 1.123,
+   "pnl_sum_pct": 1.559,
+   "expectancy_pct_eq": 0.078,
+   "avg_win_pct_eq": 1.577,
+   "avg_loss_pct_eq": -1.149,
+   "loss_to_win": 0.728,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 3.386,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 3,
+   "avg_hold_days": 6.61,
+   "liquidations": 0,
+   "funding_pct_eq": 0.12,
+   "fees_pct_eq": 0.809,
+   "trade_t": 0.22,
+   "exit_reasons": {
+    "tgt": 8,
+    "stop": 7,
+    "time": 4,
+    "sig": 1
+   },
+   "by_coin_pct": {
+    "BTC": 2.505,
+    "ETH": -0.819,
+    "SOL": -0.127
+   },
+   "by_coin_n": {
+    "BTC": 9,
+    "ETH": 5,
+    "SOL": 6
+   },
+   "by_year": {
+    "2020": [
+     2,
+     -1.052,
+     0.0
+    ],
+    "2021": [
+     3,
+     5.142,
+     100.0
+    ],
+    "2022": [
+     15,
+     -2.531,
+     40.0
+    ]
+   },
+   "max_trade_share": 2.171,
+   "max_coin_share": 1.607,
+   "worst_week_pct_eq": -4.237,
+   "episodes": {
+    "covid_2020": {
+     "trades": 2,
+     "pnl_pct": -1.052,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 2,
+     "pnl_pct": 3.573,
+     "wins": 2
+    },
+    "bear_2022": {
+     "trades": 16,
+     "pnl_pct": -0.961,
+     "wins": 7
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": true,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 20,
+   "win_pct": 45.0,
+   "pf": 1.157,
+   "pnl_sum_pct": 1.951,
+   "net_pct": 1.26,
+   "expectancy_pct_eq": 0.0976,
+   "maxdd_pct": -8.67,
+   "sharpe": 0.113,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 20,
+   "win_pct": 45.0,
+   "pf": 1.09,
+   "pnl_sum_pct": 1.155,
+   "net_pct": 0.39,
+   "expectancy_pct_eq": 0.0577,
+   "maxdd_pct": -9.09,
+   "sharpe": 0.049,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 20,
+   "win_pct": 50.0,
+   "pf": 1.145,
+   "pnl_sum_pct": 1.838,
+   "net_pct": 1.23,
+   "expectancy_pct_eq": 0.0919,
+   "maxdd_pct": -9.31,
+   "sharpe": 0.11,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.322
+  },
+  "delay24h": {
+   "trades": 19,
+   "win_pct": 52.6,
+   "pf": 1.858,
+   "pnl_sum_pct": 6.344,
+   "net_pct": 6.36,
+   "expectancy_pct_eq": 0.3339,
+   "maxdd_pct": -4.84,
+   "sharpe": 0.394,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.09
+  },
+  "addon": {
+   "sharpe": 2.09,
+   "net_pct": 849.79,
+   "maxdd_pct": -27.19,
+   "paired": {
+    "d_sharpe": -0.0,
+    "ci": [
+     -0.138,
+     0.116
+    ],
+    "p_no_gain": 0.489
+   },
+   "cand_trades": 20,
+   "cand_pnl_pct": 2.626,
+   "cash_limited": 2,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 19,
+   "d_maxdd": -1.9
+  },
+  "repl": {
+   "sharpe": 1.939,
+   "net_pct": 689.03,
+   "maxdd_pct": -35.43,
+   "paired": {
+    "d_sharpe": -0.151,
+    "ci": [
+     -0.35,
+     0.004
+    ],
+    "p_no_gain": 0.9724
+   },
+   "cand_trades": 20,
+   "cand_pnl_pct": 1.559,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 5,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -10.15
+  }
+ },
+ "RSF-10": {
+  "cons": {
+   "trades": 22,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.06,
+   "net_pct": 6.99,
+   "sharpe": 0.509,
+   "maxdd_pct": -5.81,
+   "time_in_mkt": 0.103,
+   "wins": 12,
+   "win_pct": 54.5,
+   "win_ci95": [
+    34.7,
+    73.1
+   ],
+   "pf": 1.627,
+   "pnl_sum_pct": 7.533,
+   "expectancy_pct_eq": 0.3424,
+   "avg_win_pct_eq": 1.628,
+   "avg_loss_pct_eq": -1.201,
+   "loss_to_win": 0.737,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 3.386,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 6.49,
+   "liquidations": 0,
+   "funding_pct_eq": 0.136,
+   "fees_pct_eq": 0.904,
+   "trade_t": 1.01,
+   "exit_reasons": {
+    "tgt": 12,
+    "stop": 7,
+    "time": 3
+   },
+   "by_coin_pct": {
+    "BNB": 2.29,
+    "BTC": 2.286,
+    "ETH": -1.755,
+    "SOL": 4.711
+   },
+   "by_coin_n": {
+    "BNB": 4,
+    "BTC": 8,
+    "ETH": 3,
+    "SOL": 7
+   },
+   "by_year": {
+    "2019": [
+     1,
+     0.887,
+     100.0
+    ],
+    "2020": [
+     1,
+     -0.997,
+     0.0
+    ],
+    "2021": [
+     4,
+     6.36,
+     100.0
+    ],
+    "2022": [
+     16,
+     1.282,
+     44.0
+    ]
+   },
+   "max_trade_share": 0.45,
+   "max_coin_share": 0.625,
+   "worst_week_pct_eq": -2.399,
+   "episodes": {
+    "covid_2020": {
+     "trades": 0,
+     "pnl_pct": 0.0,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 3,
+     "pnl_pct": 4.348,
+     "wins": 3
+    },
+    "bear_2022": {
+     "trades": 17,
+     "pnl_pct": 3.294,
+     "wins": 8
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": true,
+   "P8": true
+  },
+  "normal": {
+   "trades": 22,
+   "win_pct": 54.5,
+   "pf": 1.677,
+   "pnl_sum_pct": 7.971,
+   "net_pct": 7.49,
+   "expectancy_pct_eq": 0.3623,
+   "maxdd_pct": -5.64,
+   "sharpe": 0.543,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 22,
+   "win_pct": 54.5,
+   "pf": 1.578,
+   "pnl_sum_pct": 7.081,
+   "net_pct": 6.47,
+   "expectancy_pct_eq": 0.3219,
+   "maxdd_pct": -5.98,
+   "sharpe": 0.473,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 22,
+   "win_pct": 59.1,
+   "pf": 1.801,
+   "pnl_sum_pct": 9.486,
+   "net_pct": 9.21,
+   "expectancy_pct_eq": 0.4312,
+   "maxdd_pct": -5.9,
+   "sharpe": 0.642,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 22,
+   "win_pct": 68.2,
+   "pf": 3.185,
+   "pnl_sum_pct": 15.411,
+   "net_pct": 16.24,
+   "expectancy_pct_eq": 0.7005,
+   "maxdd_pct": -4.53,
+   "sharpe": 0.907,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.609
+  },
+  "addon": {
+   "sharpe": 2.125,
+   "net_pct": 896.06,
+   "maxdd_pct": -23.87,
+   "paired": {
+    "d_sharpe": 0.035,
+    "ci": [
+     -0.109,
+     0.174
+    ],
+    "p_no_gain": 0.306
+   },
+   "cand_trades": 22,
+   "cand_pnl_pct": 7.533,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 2,
+   "overlap_with_rs1_short_same_coin": 21,
+   "d_maxdd": 1.41
+  },
+  "repl": {
+   "sharpe": 1.98,
+   "net_pct": 733.18,
+   "maxdd_pct": -32.61,
+   "paired": {
+    "d_sharpe": -0.11,
+    "ci": [
+     -0.28,
+     0.032
+    ],
+    "p_no_gain": 0.9328
+   },
+   "cand_trades": 22,
+   "cand_pnl_pct": 7.533,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 6,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.33
+  }
+ },
+ "RSF-11": {
+  "cons": {
+   "trades": 19,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.92,
+   "net_pct": 4.3,
+   "sharpe": 0.519,
+   "maxdd_pct": -3.59,
+   "time_in_mkt": 0.069,
+   "wins": 12,
+   "win_pct": 63.2,
+   "win_ci95": [
+    41.0,
+    80.9
+   ],
+   "pf": 1.694,
+   "pnl_sum_pct": 4.361,
+   "expectancy_pct_eq": 0.2295,
+   "avg_win_pct_eq": 0.887,
+   "avg_loss_pct_eq": -0.897,
+   "loss_to_win": 1.012,
+   "worst_trade_pct_eq": -1.541,
+   "best_trade_pct_eq": 1.57,
+   "worst_price_move_pct": -13.0,
+   "max_consec_losses": 4,
+   "avg_hold_days": 6.39,
+   "liquidations": 0,
+   "funding_pct_eq": -0.054,
+   "fees_pct_eq": 0.661,
+   "trade_t": 1.01,
+   "exit_reasons": {
+    "tgt": 11,
+    "stop": 7,
+    "time": 1
+   },
+   "by_coin_pct": {
+    "BNB": 0.029,
+    "BTC": -0.984,
+    "ETH": 1.114,
+    "SOL": 4.201
+   },
+   "by_coin_n": {
+    "BNB": 4,
+    "BTC": 4,
+    "ETH": 5,
+    "SOL": 6
+   },
+   "by_year": {
+    "2019": [
+     1,
+     0.722,
+     100.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     5,
+     4.041,
+     80.0
+    ],
+    "2022": [
+     10,
+     1.304,
+     70.0
+    ]
+   },
+   "max_trade_share": 0.36,
+   "max_coin_share": 0.963,
+   "worst_week_pct_eq": -1.541,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 4,
+     "pnl_pct": 2.471,
+     "wins": 3
+    },
+    "bear_2022": {
+     "trades": 11,
+     "pnl_pct": 2.873,
+     "wins": 8
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 19,
+   "win_pct": 63.2,
+   "pf": 1.757,
+   "pnl_sum_pct": 4.681,
+   "net_pct": 4.64,
+   "expectancy_pct_eq": 0.2463,
+   "maxdd_pct": -3.53,
+   "sharpe": 0.556,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.512
+  },
+  "stress": {
+   "trades": 19,
+   "win_pct": 63.2,
+   "pf": 1.631,
+   "pnl_sum_pct": 4.031,
+   "net_pct": 3.96,
+   "expectancy_pct_eq": 0.2121,
+   "maxdd_pct": -3.65,
+   "sharpe": 0.48,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.571
+  },
+  "delay1h": {
+   "trades": 19,
+   "win_pct": 68.4,
+   "pf": 2.839,
+   "pnl_sum_pct": 8.476,
+   "net_pct": 8.67,
+   "expectancy_pct_eq": 0.4461,
+   "maxdd_pct": -3.18,
+   "sharpe": 0.969,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.339
+  },
+  "delay24h": {
+   "trades": 17,
+   "win_pct": 47.1,
+   "pf": 1.901,
+   "pnl_sum_pct": 4.732,
+   "net_pct": 4.56,
+   "expectancy_pct_eq": 0.2783,
+   "maxdd_pct": -3.75,
+   "sharpe": 0.558,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.145
+  },
+  "addon": {
+   "sharpe": 2.111,
+   "net_pct": 871.91,
+   "maxdd_pct": -23.83,
+   "paired": {
+    "d_sharpe": 0.021,
+    "ci": [
+     -0.056,
+     0.103
+    ],
+    "p_no_gain": 0.2894
+   },
+   "cand_trades": 19,
+   "cand_pnl_pct": 4.361,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 0,
+   "overlap_with_rs1_short_same_coin": 18,
+   "d_maxdd": 1.45
+  },
+  "repl": {
+   "sharpe": 1.951,
+   "net_pct": 709.12,
+   "maxdd_pct": -32.74,
+   "paired": {
+    "d_sharpe": -0.139,
+    "ci": [
+     -0.361,
+     0.054
+    ],
+    "p_no_gain": 0.916
+   },
+   "cand_trades": 19,
+   "cand_pnl_pct": 4.361,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 7,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.46
+  }
+ },
+ "RSF-12": {
+  "cons": {
+   "trades": 29,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.4,
+   "net_pct": 9.21,
+   "sharpe": 0.73,
+   "maxdd_pct": -4.57,
+   "time_in_mkt": 0.081,
+   "wins": 19,
+   "win_pct": 65.5,
+   "win_ci95": [
+    47.3,
+    80.1
+   ],
+   "pf": 2.007,
+   "pnl_sum_pct": 9.067,
+   "expectancy_pct_eq": 0.3127,
+   "avg_win_pct_eq": 0.951,
+   "avg_loss_pct_eq": -0.9,
+   "loss_to_win": 0.947,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 1.57,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 5.84,
+   "liquidations": 0,
+   "funding_pct_eq": 0.038,
+   "fees_pct_eq": 1.27,
+   "trade_t": 1.64,
+   "exit_reasons": {
+    "tgt": 18,
+    "stop": 6,
+    "time": 3,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 0.644,
+    "BTC": 5.858,
+    "ETH": 4.127,
+    "SOL": -1.561
+   },
+   "by_coin_n": {
+    "BNB": 6,
+    "BTC": 9,
+    "ETH": 4,
+    "SOL": 10
+   },
+   "by_year": {
+    "2019": [
+     2,
+     1.609,
+     100.0
+    ],
+    "2020": [
+     1,
+     -0.653,
+     0.0
+    ],
+    "2021": [
+     5,
+     4.041,
+     80.0
+    ],
+    "2022": [
+     21,
+     4.071,
+     62.0
+    ]
+   },
+   "max_trade_share": 0.173,
+   "max_coin_share": 0.646,
+   "worst_week_pct_eq": -2.361,
+   "episodes": {
+    "covid_2020": {
+     "trades": 1,
+     "pnl_pct": -0.653,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 4,
+     "pnl_pct": 2.471,
+     "wins": 3
+    },
+    "bear_2022": {
+     "trades": 22,
+     "pnl_pct": 5.64,
+     "wins": 14
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 29,
+   "win_pct": 65.5,
+   "pf": 2.102,
+   "pnl_sum_pct": 9.682,
+   "net_pct": 9.87,
+   "expectancy_pct_eq": 0.3338,
+   "maxdd_pct": -4.46,
+   "sharpe": 0.776,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 29,
+   "win_pct": 65.5,
+   "pf": 1.914,
+   "pnl_sum_pct": 8.433,
+   "net_pct": 8.52,
+   "expectancy_pct_eq": 0.2908,
+   "maxdd_pct": -4.68,
+   "sharpe": 0.681,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 28,
+   "win_pct": 75.0,
+   "pf": 2.697,
+   "pnl_sum_pct": 12.899,
+   "net_pct": 13.42,
+   "expectancy_pct_eq": 0.4607,
+   "maxdd_pct": -4.01,
+   "sharpe": 0.986,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 24,
+   "win_pct": 58.3,
+   "pf": 1.648,
+   "pnl_sum_pct": 6.024,
+   "net_pct": 5.62,
+   "expectancy_pct_eq": 0.251,
+   "maxdd_pct": -4.77,
+   "sharpe": 0.432,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.146,
+   "net_pct": 927.44,
+   "maxdd_pct": -23.02,
+   "paired": {
+    "d_sharpe": 0.056,
+    "ci": [
+     -0.044,
+     0.174
+    ],
+    "p_no_gain": 0.139
+   },
+   "cand_trades": 29,
+   "cand_pnl_pct": 10.136,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 0,
+   "overlap_with_rs1_short_same_coin": 29,
+   "d_maxdd": 2.26
+  },
+  "repl": {
+   "sharpe": 1.993,
+   "net_pct": 751.65,
+   "maxdd_pct": -32.33,
+   "paired": {
+    "d_sharpe": -0.097,
+    "ci": [
+     -0.313,
+     0.097
+    ],
+    "p_no_gain": 0.8234
+   },
+   "cand_trades": 29,
+   "cand_pnl_pct": 9.067,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 6,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.05
+  }
+ },
+ "RSF-13": {
+  "cons": {
+   "trades": 42,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 2.03,
+   "net_pct": 11.66,
+   "sharpe": 0.66,
+   "maxdd_pct": -6.46,
+   "time_in_mkt": 0.129,
+   "wins": 25,
+   "win_pct": 59.5,
+   "win_ci95": [
+    44.5,
+    73.0
+   ],
+   "pf": 1.711,
+   "pnl_sum_pct": 11.569,
+   "expectancy_pct_eq": 0.2755,
+   "avg_win_pct_eq": 1.113,
+   "avg_loss_pct_eq": -0.957,
+   "loss_to_win": 0.859,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 3.386,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 6.06,
+   "liquidations": 0,
+   "funding_pct_eq": 0.097,
+   "fees_pct_eq": 1.717,
+   "trade_t": 1.46,
+   "exit_reasons": {
+    "tgt": 23,
+    "stop": 11,
+    "time": 6,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 2.917,
+    "BTC": 4.277,
+    "ETH": 1.54,
+    "SOL": 2.835
+   },
+   "by_coin_n": {
+    "BNB": 7,
+    "BTC": 14,
+    "ETH": 8,
+    "SOL": 13
+   },
+   "by_year": {
+    "2019": [
+     2,
+     1.609,
+     100.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     7,
+     6.911,
+     86.0
+    ],
+    "2022": [
+     30,
+     4.755,
+     57.0
+    ]
+   },
+   "max_trade_share": 0.293,
+   "max_coin_share": 0.37,
+   "worst_week_pct_eq": -3.744,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 6,
+     "pnl_pct": 5.341,
+     "wins": 5
+    },
+    "bear_2022": {
+     "trades": 31,
+     "pnl_pct": 6.324,
+     "wins": 18
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 42,
+   "win_pct": 59.5,
+   "pf": 1.779,
+   "pnl_sum_pct": 12.4,
+   "net_pct": 12.59,
+   "expectancy_pct_eq": 0.2952,
+   "maxdd_pct": -6.23,
+   "sharpe": 0.706,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 42,
+   "win_pct": 59.5,
+   "pf": 1.645,
+   "pnl_sum_pct": 10.71,
+   "net_pct": 10.71,
+   "expectancy_pct_eq": 0.255,
+   "maxdd_pct": -6.68,
+   "sharpe": 0.612,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 40,
+   "win_pct": 67.5,
+   "pf": 2.552,
+   "pnl_sum_pct": 19.178,
+   "net_pct": 20.56,
+   "expectancy_pct_eq": 0.4794,
+   "maxdd_pct": -4.01,
+   "sharpe": 1.092,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 36,
+   "win_pct": 55.6,
+   "pf": 2.212,
+   "pnl_sum_pct": 13.987,
+   "net_pct": 14.21,
+   "expectancy_pct_eq": 0.3885,
+   "maxdd_pct": -5.6,
+   "sharpe": 0.679,
+   "max_consec_losses": 6,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.157,
+   "net_pct": 948.52,
+   "maxdd_pct": -23.39,
+   "paired": {
+    "d_sharpe": 0.067,
+    "ci": [
+     -0.085,
+     0.222
+    ],
+    "p_no_gain": 0.181
+   },
+   "cand_trades": 42,
+   "cand_pnl_pct": 12.638,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 41,
+   "d_maxdd": 1.89
+  },
+  "repl": {
+   "sharpe": 2.026,
+   "net_pct": 774.33,
+   "maxdd_pct": -31.88,
+   "paired": {
+    "d_sharpe": -0.064,
+    "ci": [
+     -0.205,
+     0.059
+    ],
+    "p_no_gain": 0.8342
+   },
+   "cand_trades": 42,
+   "cand_pnl_pct": 11.569,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 10,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -6.6
+  }
+ },
+ "RSF-14": {
+  "cons": {
+   "trades": 36,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.74,
+   "net_pct": 20.62,
+   "sharpe": 0.871,
+   "maxdd_pct": -6.0,
+   "time_in_mkt": 0.17,
+   "wins": 19,
+   "win_pct": 52.8,
+   "win_ci95": [
+    37.0,
+    68.0
+   ],
+   "pf": 2.443,
+   "pnl_sum_pct": 19.524,
+   "expectancy_pct_eq": 0.5423,
+   "avg_win_pct_eq": 1.74,
+   "avg_loss_pct_eq": -0.796,
+   "loss_to_win": 0.458,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 6.635,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 9.74,
+   "liquidations": 0,
+   "funding_pct_eq": -0.051,
+   "fees_pct_eq": 1.38,
+   "trade_t": 1.75,
+   "exit_reasons": {
+    "time": 16,
+    "stop": 10,
+    "tgt": 8,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 3.541,
+    "BTC": 8.513,
+    "ETH": 0.497,
+    "SOL": 6.972
+   },
+   "by_coin_n": {
+    "BNB": 6,
+    "BTC": 12,
+    "ETH": 5,
+    "SOL": 13
+   },
+   "by_year": {
+    "2019": [
+     2,
+     0.951,
+     50.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     7,
+     8.881,
+     71.0
+    ],
+    "2022": [
+     24,
+     11.398,
+     54.0
+    ]
+   },
+   "max_trade_share": 0.34,
+   "max_coin_share": 0.436,
+   "worst_week_pct_eq": -3.744,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 6,
+     "pnl_pct": 7.397,
+     "wins": 4
+    },
+    "bear_2022": {
+     "trades": 25,
+     "pnl_pct": 12.882,
+     "wins": 14
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 36,
+   "win_pct": 52.8,
+   "pf": 2.529,
+   "pnl_sum_pct": 20.191,
+   "net_pct": 21.43,
+   "expectancy_pct_eq": 0.5609,
+   "maxdd_pct": -5.81,
+   "sharpe": 0.901,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 36,
+   "win_pct": 52.8,
+   "pf": 2.358,
+   "pnl_sum_pct": 18.834,
+   "net_pct": 19.8,
+   "expectancy_pct_eq": 0.5232,
+   "maxdd_pct": -6.19,
+   "sharpe": 0.841,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 36,
+   "win_pct": 52.8,
+   "pf": 2.478,
+   "pnl_sum_pct": 20.158,
+   "net_pct": 21.32,
+   "expectancy_pct_eq": 0.5599,
+   "maxdd_pct": -5.1,
+   "sharpe": 0.875,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 34,
+   "win_pct": 50.0,
+   "pf": 2.301,
+   "pnl_sum_pct": 16.105,
+   "net_pct": 16.42,
+   "expectancy_pct_eq": 0.4737,
+   "maxdd_pct": -5.78,
+   "sharpe": 0.707,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.204,
+   "net_pct": 1035.61,
+   "maxdd_pct": -18.27,
+   "paired": {
+    "d_sharpe": 0.114,
+    "ci": [
+     -0.081,
+     0.326
+    ],
+    "p_no_gain": 0.1216
+   },
+   "cand_trades": 36,
+   "cand_pnl_pct": 20.59,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 0,
+   "overlap_with_rs1_short_same_coin": 36,
+   "d_maxdd": 7.01
+  },
+  "repl": {
+   "sharpe": 2.104,
+   "net_pct": 851.55,
+   "maxdd_pct": -26.18,
+   "paired": {
+    "d_sharpe": 0.014,
+    "ci": [
+     -0.04,
+     0.067
+    ],
+    "p_no_gain": 0.2926
+   },
+   "cand_trades": 36,
+   "cand_pnl_pct": 19.522,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 12,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -0.9
+  }
+ },
+ "RSF-15": {
+  "cons": {
+   "trades": 42,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 2.03,
+   "net_pct": 11.66,
+   "sharpe": 0.66,
+   "maxdd_pct": -6.46,
+   "time_in_mkt": 0.129,
+   "wins": 25,
+   "win_pct": 59.5,
+   "win_ci95": [
+    44.5,
+    73.0
+   ],
+   "pf": 1.711,
+   "pnl_sum_pct": 11.569,
+   "expectancy_pct_eq": 0.2755,
+   "avg_win_pct_eq": 1.113,
+   "avg_loss_pct_eq": -0.957,
+   "loss_to_win": 0.859,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 3.386,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 6.06,
+   "liquidations": 0,
+   "funding_pct_eq": 0.097,
+   "fees_pct_eq": 1.717,
+   "trade_t": 1.46,
+   "exit_reasons": {
+    "tgt": 23,
+    "stop": 11,
+    "time": 6,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 2.917,
+    "BTC": 4.277,
+    "ETH": 1.54,
+    "SOL": 2.835
+   },
+   "by_coin_n": {
+    "BNB": 7,
+    "BTC": 14,
+    "ETH": 8,
+    "SOL": 13
+   },
+   "by_year": {
+    "2019": [
+     2,
+     1.609,
+     100.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     7,
+     6.911,
+     86.0
+    ],
+    "2022": [
+     30,
+     4.755,
+     57.0
+    ]
+   },
+   "max_trade_share": 0.293,
+   "max_coin_share": 0.37,
+   "worst_week_pct_eq": -3.744,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 6,
+     "pnl_pct": 5.341,
+     "wins": 5
+    },
+    "bear_2022": {
+     "trades": 31,
+     "pnl_pct": 6.324,
+     "wins": 18
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 42,
+   "win_pct": 59.5,
+   "pf": 1.779,
+   "pnl_sum_pct": 12.4,
+   "net_pct": 12.59,
+   "expectancy_pct_eq": 0.2952,
+   "maxdd_pct": -6.23,
+   "sharpe": 0.706,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 42,
+   "win_pct": 59.5,
+   "pf": 1.645,
+   "pnl_sum_pct": 10.71,
+   "net_pct": 10.71,
+   "expectancy_pct_eq": 0.255,
+   "maxdd_pct": -6.68,
+   "sharpe": 0.612,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 40,
+   "win_pct": 67.5,
+   "pf": 2.552,
+   "pnl_sum_pct": 19.178,
+   "net_pct": 20.56,
+   "expectancy_pct_eq": 0.4794,
+   "maxdd_pct": -4.01,
+   "sharpe": 1.092,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 36,
+   "win_pct": 55.6,
+   "pf": 2.212,
+   "pnl_sum_pct": 13.987,
+   "net_pct": 14.21,
+   "expectancy_pct_eq": 0.3885,
+   "maxdd_pct": -5.6,
+   "sharpe": 0.679,
+   "max_consec_losses": 6,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.157,
+   "net_pct": 948.52,
+   "maxdd_pct": -23.39,
+   "paired": {
+    "d_sharpe": 0.067,
+    "ci": [
+     -0.085,
+     0.222
+    ],
+    "p_no_gain": 0.181
+   },
+   "cand_trades": 42,
+   "cand_pnl_pct": 12.638,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 41,
+   "d_maxdd": 1.89
+  },
+  "repl": {
+   "sharpe": 2.026,
+   "net_pct": 774.33,
+   "maxdd_pct": -31.88,
+   "paired": {
+    "d_sharpe": -0.064,
+    "ci": [
+     -0.205,
+     0.059
+    ],
+    "p_no_gain": 0.8342
+   },
+   "cand_trades": 42,
+   "cand_pnl_pct": 11.569,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 10,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -6.6
+  }
+ },
+ "RSF-16": {
+  "cons": {
+   "trades": 40,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.93,
+   "net_pct": 9.86,
+   "sharpe": 0.58,
+   "maxdd_pct": -6.45,
+   "time_in_mkt": 0.127,
+   "wins": 23,
+   "win_pct": 57.5,
+   "win_ci95": [
+    42.2,
+    71.5
+   ],
+   "pf": 1.599,
+   "pnl_sum_pct": 9.912,
+   "expectancy_pct_eq": 0.2478,
+   "avg_win_pct_eq": 1.151,
+   "avg_loss_pct_eq": -0.974,
+   "loss_to_win": 0.846,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 3.386,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 6.24,
+   "liquidations": 0,
+   "funding_pct_eq": 0.072,
+   "fees_pct_eq": 1.666,
+   "trade_t": 1.24,
+   "exit_reasons": {
+    "tgt": 21,
+    "stop": 11,
+    "time": 6,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 2.917,
+    "BTC": 3.784,
+    "ETH": 0.947,
+    "SOL": 2.264
+   },
+   "by_coin_n": {
+    "BNB": 7,
+    "BTC": 14,
+    "ETH": 7,
+    "SOL": 12
+   },
+   "by_year": {
+    "2019": [
+     2,
+     1.609,
+     100.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     6,
+     6.339,
+     83.0
+    ],
+    "2022": [
+     29,
+     3.669,
+     55.0
+    ]
+   },
+   "max_trade_share": 0.342,
+   "max_coin_share": 0.382,
+   "worst_week_pct_eq": -4.237,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 5,
+     "pnl_pct": 4.77,
+     "wins": 4
+    },
+    "bear_2022": {
+     "trades": 30,
+     "pnl_pct": 5.239,
+     "wins": 17
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 40,
+   "win_pct": 57.5,
+   "pf": 1.661,
+   "pnl_sum_pct": 10.718,
+   "net_pct": 10.74,
+   "expectancy_pct_eq": 0.2679,
+   "maxdd_pct": -6.21,
+   "sharpe": 0.627,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 40,
+   "win_pct": 57.5,
+   "pf": 1.537,
+   "pnl_sum_pct": 9.079,
+   "net_pct": 8.95,
+   "expectancy_pct_eq": 0.227,
+   "maxdd_pct": -6.7,
+   "sharpe": 0.532,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 39,
+   "win_pct": 64.1,
+   "pf": 1.951,
+   "pnl_sum_pct": 14.431,
+   "net_pct": 14.87,
+   "expectancy_pct_eq": 0.37,
+   "maxdd_pct": -5.35,
+   "sharpe": 0.797,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.322
+  },
+  "delay24h": {
+   "trades": 35,
+   "win_pct": 51.4,
+   "pf": 1.796,
+   "pnl_sum_pct": 10.368,
+   "net_pct": 10.15,
+   "expectancy_pct_eq": 0.2962,
+   "maxdd_pct": -5.15,
+   "sharpe": 0.501,
+   "max_consec_losses": 6,
+   "worst_trade_pct_eq": -2.09
+  },
+  "addon": {
+   "sharpe": 2.143,
+   "net_pct": 932.02,
+   "maxdd_pct": -24.17,
+   "paired": {
+    "d_sharpe": 0.053,
+    "ci": [
+     -0.104,
+     0.208
+    ],
+    "p_no_gain": 0.2348
+   },
+   "cand_trades": 40,
+   "cand_pnl_pct": 10.981,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 39,
+   "d_maxdd": 1.11
+  },
+  "repl": {
+   "sharpe": 2.011,
+   "net_pct": 760.72,
+   "maxdd_pct": -32.55,
+   "paired": {
+    "d_sharpe": -0.079,
+    "ci": [
+     -0.224,
+     0.047
+    ],
+    "p_no_gain": 0.885
+   },
+   "cand_trades": 40,
+   "cand_pnl_pct": 9.912,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 10,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.27
+  }
+ },
+ "EXH-01": {
+  "cons": {
+   "trades": 42,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 2.03,
+   "net_pct": -0.52,
+   "sharpe": -0.025,
+   "maxdd_pct": -7.76,
+   "time_in_mkt": 0.094,
+   "wins": 19,
+   "win_pct": 45.2,
+   "win_ci95": [
+    31.2,
+    60.1
+   ],
+   "pf": 0.983,
+   "pnl_sum_pct": -0.277,
+   "expectancy_pct_eq": -0.0066,
+   "avg_win_pct_eq": 0.846,
+   "avg_loss_pct_eq": -0.711,
+   "loss_to_win": 0.84,
+   "worst_trade_pct_eq": -1.66,
+   "best_trade_pct_eq": 1.322,
+   "worst_price_move_pct": -13.31,
+   "max_consec_losses": 5,
+   "avg_hold_days": 4.0,
+   "liquidations": 0,
+   "funding_pct_eq": 0.268,
+   "fees_pct_eq": 1.663,
+   "trade_t": -0.05,
+   "exit_reasons": {
+    "tgt": 15,
+    "stop": 13,
+    "time": 8,
+    "sig": 6
+   },
+   "by_coin_pct": {
+    "BNB": -0.165,
+    "BTC": 3.386,
+    "ETH": -3.834,
+    "SOL": 0.337
+   },
+   "by_coin_n": {
+    "BNB": 8,
+    "BTC": 16,
+    "ETH": 12,
+    "SOL": 6
+   },
+   "by_year": {
+    "2019": [
+     2,
+     -0.193,
+     0.0
+    ],
+    "2020": [
+     5,
+     -2.388,
+     20.0
+    ],
+    "2021": [
+     8,
+     -1.34,
+     25.0
+    ],
+    "2022": [
+     27,
+     3.645,
+     59.0
+    ]
+   },
+   "max_trade_share": null,
+   "max_coin_share": null,
+   "worst_week_pct_eq": -2.945,
+   "episodes": {
+    "covid_2020": {
+     "trades": 4,
+     "pnl_pct": -1.529,
+     "wins": 1
+    },
+    "mid_2021": {
+     "trades": 6,
+     "pnl_pct": -2.246,
+     "wins": 1
+    },
+    "bear_2022": {
+     "trades": 28,
+     "pnl_pct": 4.7,
+     "wins": 17
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 42,
+   "win_pct": 45.2,
+   "pf": 1.033,
+   "pnl_sum_pct": 0.528,
+   "net_pct": 0.28,
+   "expectancy_pct_eq": 0.0126,
+   "maxdd_pct": -7.49,
+   "sharpe": 0.042,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.64
+  },
+  "stress": {
+   "trades": 42,
+   "win_pct": 45.2,
+   "pf": 0.934,
+   "pnl_sum_pct": -1.108,
+   "net_pct": -1.35,
+   "expectancy_pct_eq": -0.0264,
+   "maxdd_pct": -8.05,
+   "sharpe": -0.094,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.68
+  },
+  "delay1h": {
+   "trades": 42,
+   "win_pct": 47.6,
+   "pf": 0.873,
+   "pnl_sum_pct": -2.145,
+   "net_pct": -2.37,
+   "expectancy_pct_eq": -0.0511,
+   "maxdd_pct": -9.16,
+   "sharpe": -0.181,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.737
+  },
+  "delay24h": {
+   "trades": 46,
+   "win_pct": 41.3,
+   "pf": 0.745,
+   "pnl_sum_pct": -4.966,
+   "net_pct": -5.1,
+   "expectancy_pct_eq": -0.108,
+   "maxdd_pct": -10.13,
+   "sharpe": -0.399,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -2.213
+  },
+  "addon": {
+   "sharpe": 2.108,
+   "net_pct": 860.58,
+   "maxdd_pct": -21.42,
+   "paired": {
+    "d_sharpe": 0.018,
+    "ci": [
+     -0.099,
+     0.14
+    ],
+    "p_no_gain": 0.3644
+   },
+   "cand_trades": 42,
+   "cand_pnl_pct": -0.277,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 17,
+   "overlap_with_rs1_short_same_coin": 10,
+   "d_maxdd": 3.86
+  },
+  "repl": {
+   "sharpe": 1.917,
+   "net_pct": 679.13,
+   "maxdd_pct": -32.29,
+   "paired": {
+    "d_sharpe": -0.173,
+    "ci": [
+     -0.441,
+     0.069
+    ],
+    "p_no_gain": 0.9218
+   },
+   "cand_trades": 42,
+   "cand_pnl_pct": -0.277,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 17,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.0
+  }
+ },
+ "EXH-02": {
+  "cons": {
+   "trades": 41,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.98,
+   "net_pct": -1.63,
+   "sharpe": -0.089,
+   "maxdd_pct": -9.98,
+   "time_in_mkt": 0.115,
+   "wins": 19,
+   "win_pct": 46.3,
+   "win_ci95": [
+    32.1,
+    61.3
+   ],
+   "pf": 0.928,
+   "pnl_sum_pct": -1.278,
+   "expectancy_pct_eq": -0.0312,
+   "avg_win_pct_eq": 0.868,
+   "avg_loss_pct_eq": -0.808,
+   "loss_to_win": 0.931,
+   "worst_trade_pct_eq": -2.341,
+   "best_trade_pct_eq": 1.822,
+   "worst_price_move_pct": -18.09,
+   "max_consec_losses": 5,
+   "avg_hold_days": 5.22,
+   "liquidations": 0,
+   "funding_pct_eq": 0.332,
+   "fees_pct_eq": 1.629,
+   "trade_t": -0.19,
+   "exit_reasons": {
+    "time": 22,
+    "sig": 9,
+    "stop": 6,
+    "tgt": 4
+   },
+   "by_coin_pct": {
+    "BNB": -0.23,
+    "BTC": 3.555,
+    "ETH": -5.659,
+    "SOL": 1.056
+   },
+   "by_coin_n": {
+    "BNB": 8,
+    "BTC": 16,
+    "ETH": 11,
+    "SOL": 6
+   },
+   "by_year": {
+    "2019": [
+     2,
+     -0.193,
+     0.0
+    ],
+    "2020": [
+     5,
+     -3.095,
+     20.0
+    ],
+    "2021": [
+     8,
+     -3.167,
+     25.0
+    ],
+    "2022": [
+     26,
+     5.177,
+     62.0
+    ]
+   },
+   "max_trade_share": null,
+   "max_coin_share": null,
+   "worst_week_pct_eq": -4.278,
+   "episodes": {
+    "covid_2020": {
+     "trades": 4,
+     "pnl_pct": -2.145,
+     "wins": 1
+    },
+    "mid_2021": {
+     "trades": 6,
+     "pnl_pct": -4.047,
+     "wins": 1
+    },
+    "bear_2022": {
+     "trades": 27,
+     "pnl_pct": 6.206,
+     "wins": 17
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 41,
+   "win_pct": 46.3,
+   "pf": 0.972,
+   "pnl_sum_pct": -0.49,
+   "net_pct": -0.85,
+   "expectancy_pct_eq": -0.0119,
+   "maxdd_pct": -9.74,
+   "sharpe": -0.035,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -2.302
+  },
+  "stress": {
+   "trades": 41,
+   "win_pct": 46.3,
+   "pf": 0.885,
+   "pnl_sum_pct": -2.093,
+   "net_pct": -2.42,
+   "expectancy_pct_eq": -0.051,
+   "maxdd_pct": -10.23,
+   "sharpe": -0.144,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -2.382
+  },
+  "delay1h": {
+   "trades": 41,
+   "win_pct": 46.3,
+   "pf": 0.902,
+   "pnl_sum_pct": -1.829,
+   "net_pct": -2.19,
+   "expectancy_pct_eq": -0.0446,
+   "maxdd_pct": -11.13,
+   "sharpe": -0.129,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -2.409
+  },
+  "delay24h": {
+   "trades": 43,
+   "win_pct": 46.5,
+   "pf": 0.654,
+   "pnl_sum_pct": -7.362,
+   "net_pct": -7.43,
+   "expectancy_pct_eq": -0.1712,
+   "maxdd_pct": -13.03,
+   "sharpe": -0.438,
+   "max_consec_losses": 8,
+   "worst_trade_pct_eq": -2.763
+  },
+  "addon": {
+   "sharpe": 2.096,
+   "net_pct": 851.49,
+   "maxdd_pct": -21.3,
+   "paired": {
+    "d_sharpe": 0.006,
+    "ci": [
+     -0.129,
+     0.144
+    ],
+    "p_no_gain": 0.453
+   },
+   "cand_trades": 41,
+   "cand_pnl_pct": -1.278,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 17,
+   "overlap_with_rs1_short_same_coin": 12,
+   "d_maxdd": 3.98
+  },
+  "repl": {
+   "sharpe": 1.909,
+   "net_pct": 671.93,
+   "maxdd_pct": -32.18,
+   "paired": {
+    "d_sharpe": -0.181,
+    "ci": [
+     -0.454,
+     0.067
+    ],
+    "p_no_gain": 0.9254
+   },
+   "cand_trades": 41,
+   "cand_pnl_pct": -1.278,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 17,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -6.89
+  }
+ },
+ "EXH-03": {
+  "cons": {
+   "trades": 42,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 2.03,
+   "net_pct": 1.28,
+   "sharpe": 0.117,
+   "maxdd_pct": -8.34,
+   "time_in_mkt": 0.11,
+   "wins": 19,
+   "win_pct": 45.2,
+   "win_ci95": [
+    31.2,
+    60.1
+   ],
+   "pf": 1.096,
+   "pnl_sum_pct": 1.577,
+   "expectancy_pct_eq": 0.0375,
+   "avg_win_pct_eq": 0.943,
+   "avg_loss_pct_eq": -0.711,
+   "loss_to_win": 0.753,
+   "worst_trade_pct_eq": -1.66,
+   "best_trade_pct_eq": 1.632,
+   "worst_price_move_pct": -13.31,
+   "max_consec_losses": 5,
+   "avg_hold_days": 4.52,
+   "liquidations": 0,
+   "funding_pct_eq": 0.289,
+   "fees_pct_eq": 1.66,
+   "trade_t": 0.25,
+   "exit_reasons": {
+    "time": 16,
+    "stop": 13,
+    "tgt": 7,
+    "sig": 6
+   },
+   "by_coin_pct": {
+    "BNB": -1.174,
+    "BTC": 4.082,
+    "ETH": -2.355,
+    "SOL": 1.023
+   },
+   "by_coin_n": {
+    "BNB": 8,
+    "BTC": 16,
+    "ETH": 12,
+    "SOL": 6
+   },
+   "by_year": {
+    "2019": [
+     2,
+     -0.193,
+     0.0
+    ],
+    "2020": [
+     5,
+     -2.527,
+     20.0
+    ],
+    "2021": [
+     8,
+     -1.834,
+     25.0
+    ],
+    "2022": [
+     27,
+     6.131,
+     59.0
+    ]
+   },
+   "max_trade_share": 1.035,
+   "max_coin_share": 2.589,
+   "worst_week_pct_eq": -2.945,
+   "episodes": {
+    "covid_2020": {
+     "trades": 4,
+     "pnl_pct": -1.668,
+     "wins": 1
+    },
+    "mid_2021": {
+     "trades": 6,
+     "pnl_pct": -2.714,
+     "wins": 1
+    },
+    "bear_2022": {
+     "trades": 28,
+     "pnl_pct": 7.16,
+     "wins": 17
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 42,
+   "win_pct": 45.2,
+   "pf": 1.15,
+   "pnl_sum_pct": 2.38,
+   "net_pct": 2.09,
+   "expectancy_pct_eq": 0.0567,
+   "maxdd_pct": -8.07,
+   "sharpe": 0.18,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.64
+  },
+  "stress": {
+   "trades": 42,
+   "win_pct": 45.2,
+   "pf": 1.044,
+   "pnl_sum_pct": 0.747,
+   "net_pct": 0.44,
+   "expectancy_pct_eq": 0.0178,
+   "maxdd_pct": -8.62,
+   "sharpe": 0.053,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.68
+  },
+  "delay1h": {
+   "trades": 42,
+   "win_pct": 47.6,
+   "pf": 0.944,
+   "pnl_sum_pct": -0.944,
+   "net_pct": -1.22,
+   "expectancy_pct_eq": -0.0225,
+   "maxdd_pct": -9.22,
+   "sharpe": -0.076,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.737
+  },
+  "delay24h": {
+   "trades": 46,
+   "win_pct": 39.1,
+   "pf": 0.673,
+   "pnl_sum_pct": -6.421,
+   "net_pct": -6.47,
+   "expectancy_pct_eq": -0.1396,
+   "maxdd_pct": -10.65,
+   "sharpe": -0.465,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -2.213
+  },
+  "addon": {
+   "sharpe": 2.121,
+   "net_pct": 878.06,
+   "maxdd_pct": -20.29,
+   "paired": {
+    "d_sharpe": 0.031,
+    "ci": [
+     -0.093,
+     0.167
+    ],
+    "p_no_gain": 0.3022
+   },
+   "cand_trades": 42,
+   "cand_pnl_pct": 1.577,
+   "cash_limited": 3,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 17,
+   "overlap_with_rs1_short_same_coin": 11,
+   "d_maxdd": 5.0
+  },
+  "repl": {
+   "sharpe": 1.934,
+   "net_pct": 693.53,
+   "maxdd_pct": -31.29,
+   "paired": {
+    "d_sharpe": -0.156,
+    "ci": [
+     -0.423,
+     0.093
+    ],
+    "p_no_gain": 0.8948
+   },
+   "cand_trades": 42,
+   "cand_pnl_pct": 1.577,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 17,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -6.01
+  }
+ },
+ "EXH-04": {
+  "cons": {
+   "trades": 19,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.92,
+   "net_pct": -2.76,
+   "sharpe": -0.326,
+   "maxdd_pct": -4.65,
+   "time_in_mkt": 0.038,
+   "wins": 10,
+   "win_pct": 52.6,
+   "win_ci95": [
+    31.7,
+    72.7
+   ],
+   "pf": 0.703,
+   "pnl_sum_pct": -2.707,
+   "expectancy_pct_eq": -0.1424,
+   "avg_win_pct_eq": 0.64,
+   "avg_loss_pct_eq": -1.012,
+   "loss_to_win": 1.581,
+   "worst_trade_pct_eq": -1.443,
+   "best_trade_pct_eq": 0.998,
+   "worst_price_move_pct": -10.83,
+   "max_consec_losses": 4,
+   "avg_hold_days": 3.37,
+   "liquidations": 0,
+   "funding_pct_eq": 0.188,
+   "fees_pct_eq": 0.884,
+   "trade_t": -0.67,
+   "exit_reasons": {
+    "tgt": 8,
+    "stop": 7,
+    "time": 2,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": 1.391,
+    "BTC": -1.711,
+    "ETH": -3.335,
+    "SOL": 0.948
+   },
+   "by_coin_n": {
+    "BNB": 2,
+    "BTC": 11,
+    "ETH": 5,
+    "SOL": 1
+   },
+   "by_year": {
+    "2019": [
+     1,
+     -0.035,
+     0.0
+    ],
+    "2020": [
+     5,
+     0.529,
+     80.0
+    ],
+    "2021": [
+     1,
+     -1.22,
+     0.0
+    ],
+    "2022": [
+     12,
+     -1.981,
+     50.0
+    ]
+   },
+   "max_trade_share": null,
+   "max_coin_share": null,
+   "worst_week_pct_eq": -3.9,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": 1.302,
+     "wins": 3
+    },
+    "mid_2021": {
+     "trades": 1,
+     "pnl_pct": -1.22,
+     "wins": 0
+    },
+    "bear_2022": {
+     "trades": 12,
+     "pnl_pct": -1.981,
+     "wins": 6
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 19,
+   "win_pct": 52.6,
+   "pf": 0.743,
+   "pnl_sum_pct": -2.279,
+   "net_pct": -2.34,
+   "expectancy_pct_eq": -0.1199,
+   "maxdd_pct": -4.49,
+   "sharpe": -0.278,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.409
+  },
+  "stress": {
+   "trades": 19,
+   "win_pct": 52.6,
+   "pf": 0.664,
+   "pnl_sum_pct": -3.149,
+   "net_pct": -3.19,
+   "expectancy_pct_eq": -0.1657,
+   "maxdd_pct": -4.81,
+   "sharpe": -0.374,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.479
+  },
+  "delay1h": {
+   "trades": 19,
+   "win_pct": 47.4,
+   "pf": 0.625,
+   "pnl_sum_pct": -3.422,
+   "net_pct": -3.44,
+   "expectancy_pct_eq": -0.1801,
+   "maxdd_pct": -4.58,
+   "sharpe": -0.435,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.348
+  },
+  "delay24h": {
+   "trades": 19,
+   "win_pct": 63.2,
+   "pf": 1.697,
+   "pnl_sum_pct": 2.384,
+   "net_pct": 2.39,
+   "expectancy_pct_eq": 0.1255,
+   "maxdd_pct": -1.28,
+   "sharpe": 0.518,
+   "max_consec_losses": 2,
+   "worst_trade_pct_eq": -1.212
+  },
+  "addon": {
+   "sharpe": 2.091,
+   "net_pct": 833.35,
+   "maxdd_pct": -25.59,
+   "paired": {
+    "d_sharpe": 0.001,
+    "ci": [
+     -0.056,
+     0.06
+    ],
+    "p_no_gain": 0.4668
+   },
+   "cand_trades": 19,
+   "cand_pnl_pct": -0.227,
+   "cash_limited": 4,
+   "skipped_no_cash": 1,
+   "overlap_with_v12_long_same_coin": 14,
+   "overlap_with_rs1_short_same_coin": 4,
+   "d_maxdd": -0.31
+  },
+  "repl": {
+   "sharpe": 1.921,
+   "net_pct": 676.76,
+   "maxdd_pct": -34.24,
+   "paired": {
+    "d_sharpe": -0.169,
+    "ci": [
+     -0.435,
+     0.064
+    ],
+    "p_no_gain": 0.9238
+   },
+   "cand_trades": 19,
+   "cand_pnl_pct": -1.053,
+   "cash_limited": 4,
+   "skipped_no_cash": 1,
+   "overlap_with_v12_long_same_coin": 14,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -8.96
+  }
+ },
+ "EXH-05": {
+  "cons": {
+   "trades": 17,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.82,
+   "net_pct": -0.79,
+   "sharpe": -0.058,
+   "maxdd_pct": -4.79,
+   "time_in_mkt": 0.047,
+   "wins": 11,
+   "win_pct": 64.7,
+   "win_ci95": [
+    41.3,
+    82.7
+   ],
+   "pf": 0.916,
+   "pnl_sum_pct": -0.643,
+   "expectancy_pct_eq": -0.0378,
+   "avg_win_pct_eq": 0.637,
+   "avg_loss_pct_eq": -1.276,
+   "loss_to_win": 2.001,
+   "worst_trade_pct_eq": -2.344,
+   "best_trade_pct_eq": 1.436,
+   "worst_price_move_pct": -18.03,
+   "max_consec_losses": 2,
+   "avg_hold_days": 5.34,
+   "liquidations": 0,
+   "funding_pct_eq": 0.227,
+   "fees_pct_eq": 0.744,
+   "trade_t": -0.14,
+   "exit_reasons": {
+    "time": 11,
+    "stop": 3,
+    "sig": 2,
+    "tgt": 1
+   },
+   "by_coin_pct": {
+    "BNB": 1.115,
+    "BTC": 0.475,
+    "ETH": -3.649,
+    "SOL": 1.416
+   },
+   "by_coin_n": {
+    "BNB": 2,
+    "BTC": 10,
+    "ETH": 4,
+    "SOL": 1
+   },
+   "by_year": {
+    "2019": [
+     1,
+     -0.035,
+     0.0
+    ],
+    "2020": [
+     5,
+     -0.099,
+     80.0
+    ],
+    "2021": [
+     1,
+     -1.985,
+     0.0
+    ],
+    "2022": [
+     10,
+     1.477,
+     70.0
+    ]
+   },
+   "max_trade_share": null,
+   "max_coin_share": null,
+   "worst_week_pct_eq": -2.344,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": 0.765,
+     "wins": 3
+    },
+    "mid_2021": {
+     "trades": 1,
+     "pnl_pct": -1.985,
+     "wins": 0
+    },
+    "bear_2022": {
+     "trades": 10,
+     "pnl_pct": 1.477,
+     "wins": 7
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": true,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 17,
+   "win_pct": 64.7,
+   "pf": 0.962,
+   "pnl_sum_pct": -0.283,
+   "net_pct": -0.43,
+   "expectancy_pct_eq": -0.0166,
+   "maxdd_pct": -4.67,
+   "sharpe": -0.025,
+   "max_consec_losses": 2,
+   "worst_trade_pct_eq": -2.309
+  },
+  "stress": {
+   "trades": 17,
+   "win_pct": 64.7,
+   "pf": 0.87,
+   "pnl_sum_pct": -1.015,
+   "net_pct": -1.16,
+   "expectancy_pct_eq": -0.0597,
+   "maxdd_pct": -4.92,
+   "sharpe": -0.092,
+   "max_consec_losses": 2,
+   "worst_trade_pct_eq": -2.38
+  },
+  "delay1h": {
+   "trades": 17,
+   "win_pct": 58.8,
+   "pf": 0.957,
+   "pnl_sum_pct": -0.332,
+   "net_pct": -0.49,
+   "expectancy_pct_eq": -0.0195,
+   "maxdd_pct": -4.82,
+   "sharpe": -0.031,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -2.138
+  },
+  "delay24h": {
+   "trades": 19,
+   "win_pct": 63.2,
+   "pf": 1.429,
+   "pnl_sum_pct": 2.622,
+   "net_pct": 2.51,
+   "expectancy_pct_eq": 0.138,
+   "maxdd_pct": -3.49,
+   "sharpe": 0.268,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -1.914
+  },
+  "addon": {
+   "sharpe": 2.12,
+   "net_pct": 865.14,
+   "maxdd_pct": -22.47,
+   "paired": {
+    "d_sharpe": 0.03,
+    "ci": [
+     -0.038,
+     0.114
+    ],
+    "p_no_gain": 0.1902
+   },
+   "cand_trades": 17,
+   "cand_pnl_pct": 1.409,
+   "cash_limited": 2,
+   "skipped_no_cash": 2,
+   "overlap_with_v12_long_same_coin": 12,
+   "overlap_with_rs1_short_same_coin": 7,
+   "d_maxdd": 2.81
+  },
+  "repl": {
+   "sharpe": 1.936,
+   "net_pct": 691.61,
+   "maxdd_pct": -32.49,
+   "paired": {
+    "d_sharpe": -0.154,
+    "ci": [
+     -0.424,
+     0.094
+    ],
+    "p_no_gain": 0.891
+   },
+   "cand_trades": 17,
+   "cand_pnl_pct": 1.409,
+   "cash_limited": 2,
+   "skipped_no_cash": 1,
+   "overlap_with_v12_long_same_coin": 12,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.21
+  }
+ },
+ "EXH-06": {
+  "cons": {
+   "trades": 19,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.92,
+   "net_pct": -3.05,
+   "sharpe": -0.334,
+   "maxdd_pct": -4.67,
+   "time_in_mkt": 0.045,
+   "wins": 10,
+   "win_pct": 52.6,
+   "win_ci95": [
+    31.7,
+    72.7
+   ],
+   "pf": 0.67,
+   "pnl_sum_pct": -3.005,
+   "expectancy_pct_eq": -0.1582,
+   "avg_win_pct_eq": 0.611,
+   "avg_loss_pct_eq": -1.012,
+   "loss_to_win": 1.658,
+   "worst_trade_pct_eq": -1.443,
+   "best_trade_pct_eq": 1.432,
+   "worst_price_move_pct": -10.83,
+   "max_consec_losses": 4,
+   "avg_hold_days": 4.25,
+   "liquidations": 0,
+   "funding_pct_eq": 0.193,
+   "fees_pct_eq": 0.884,
+   "trade_t": -0.72,
+   "exit_reasons": {
+    "time": 8,
+    "stop": 7,
+    "sig": 2,
+    "tgt": 2
+   },
+   "by_coin_pct": {
+    "BNB": 1.115,
+    "BTC": -2.196,
+    "ETH": -3.356,
+    "SOL": 1.432
+   },
+   "by_coin_n": {
+    "BNB": 2,
+    "BTC": 11,
+    "ETH": 5,
+    "SOL": 1
+   },
+   "by_year": {
+    "2019": [
+     1,
+     -0.035,
+     0.0
+    ],
+    "2020": [
+     5,
+     -0.009,
+     80.0
+    ],
+    "2021": [
+     1,
+     -1.22,
+     0.0
+    ],
+    "2022": [
+     12,
+     -1.742,
+     50.0
+    ]
+   },
+   "max_trade_share": null,
+   "max_coin_share": null,
+   "worst_week_pct_eq": -3.9,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": 0.765,
+     "wins": 3
+    },
+    "mid_2021": {
+     "trades": 1,
+     "pnl_pct": -1.22,
+     "wins": 0
+    },
+    "bear_2022": {
+     "trades": 12,
+     "pnl_pct": -1.742,
+     "wins": 6
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 19,
+   "win_pct": 52.6,
+   "pf": 0.709,
+   "pnl_sum_pct": -2.578,
+   "net_pct": -2.63,
+   "expectancy_pct_eq": -0.1357,
+   "maxdd_pct": -4.5,
+   "sharpe": -0.289,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.409
+  },
+  "stress": {
+   "trades": 19,
+   "win_pct": 52.6,
+   "pf": 0.632,
+   "pnl_sum_pct": -3.448,
+   "net_pct": -3.48,
+   "expectancy_pct_eq": -0.1815,
+   "maxdd_pct": -4.98,
+   "sharpe": -0.378,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.479
+  },
+  "delay1h": {
+   "trades": 19,
+   "win_pct": 47.4,
+   "pf": 0.674,
+   "pnl_sum_pct": -2.97,
+   "net_pct": -3.01,
+   "expectancy_pct_eq": -0.1563,
+   "maxdd_pct": -4.58,
+   "sharpe": -0.348,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.348
+  },
+  "delay24h": {
+   "trades": 19,
+   "win_pct": 52.6,
+   "pf": 1.227,
+   "pnl_sum_pct": 1.023,
+   "net_pct": 0.99,
+   "expectancy_pct_eq": 0.0538,
+   "maxdd_pct": -2.09,
+   "sharpe": 0.186,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -1.212
+  },
+  "addon": {
+   "sharpe": 2.088,
+   "net_pct": 830.62,
+   "maxdd_pct": -25.73,
+   "paired": {
+    "d_sharpe": -0.002,
+    "ci": [
+     -0.06,
+     0.061
+    ],
+    "p_no_gain": 0.5132
+   },
+   "cand_trades": 19,
+   "cand_pnl_pct": -0.526,
+   "cash_limited": 4,
+   "skipped_no_cash": 1,
+   "overlap_with_v12_long_same_coin": 14,
+   "overlap_with_rs1_short_same_coin": 6,
+   "d_maxdd": -0.45
+  },
+  "repl": {
+   "sharpe": 1.92,
+   "net_pct": 674.59,
+   "maxdd_pct": -34.36,
+   "paired": {
+    "d_sharpe": -0.17,
+    "ci": [
+     -0.435,
+     0.064
+    ],
+    "p_no_gain": 0.926
+   },
+   "cand_trades": 19,
+   "cand_pnl_pct": -1.352,
+   "cash_limited": 4,
+   "skipped_no_cash": 1,
+   "overlap_with_v12_long_same_coin": 14,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -9.08
+  }
+ },
+ "EXH-07": {
+  "cons": {
+   "trades": 10,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.48,
+   "net_pct": -4.29,
+   "sharpe": -0.819,
+   "maxdd_pct": -4.82,
+   "time_in_mkt": 0.017,
+   "wins": 3,
+   "win_pct": 30.0,
+   "win_ci95": [
+    10.8,
+    60.3
+   ],
+   "pf": 0.34,
+   "pnl_sum_pct": -4.324,
+   "expectancy_pct_eq": -0.4324,
+   "avg_win_pct_eq": 0.742,
+   "avg_loss_pct_eq": -0.936,
+   "loss_to_win": 1.261,
+   "worst_trade_pct_eq": -1.327,
+   "best_trade_pct_eq": 0.906,
+   "worst_price_move_pct": -10.37,
+   "max_consec_losses": 4,
+   "avg_hold_days": 2.6,
+   "liquidations": 0,
+   "funding_pct_eq": 0.11,
+   "fees_pct_eq": 0.404,
+   "trade_t": -1.56,
+   "exit_reasons": {
+    "stop": 4,
+    "sig": 3,
+    "tgt": 2,
+    "time": 1
+   },
+   "by_coin_pct": {
+    "BNB": -1.327,
+    "BTC": -1.744,
+    "ETH": -1.254
+   },
+   "by_coin_n": {
+    "BNB": 1,
+    "BTC": 5,
+    "ETH": 4
+   },
+   "by_year": {
+    "2019": [
+     1,
+     0.488,
+     100.0
+    ],
+    "2021": [
+     3,
+     -3.323,
+     0.0
+    ],
+    "2022": [
+     6,
+     -1.49,
+     33.0
+    ]
+   },
+   "max_trade_share": null,
+   "max_coin_share": null,
+   "worst_week_pct_eq": -3.323,
+   "episodes": {
+    "covid_2020": {
+     "trades": 0,
+     "pnl_pct": 0.0,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 3,
+     "pnl_pct": -3.323,
+     "wins": 0
+    },
+    "bear_2022": {
+     "trades": 6,
+     "pnl_pct": -1.49,
+     "wins": 2
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.356,
+   "pnl_sum_pct": -4.129,
+   "net_pct": -4.1,
+   "expectancy_pct_eq": -0.4129,
+   "maxdd_pct": -4.64,
+   "sharpe": -0.787,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.303
+  },
+  "stress": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.324,
+   "pnl_sum_pct": -4.527,
+   "net_pct": -4.49,
+   "expectancy_pct_eq": -0.4527,
+   "maxdd_pct": -5.0,
+   "sharpe": -0.851,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.352
+  },
+  "delay1h": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.33,
+   "pnl_sum_pct": -4.577,
+   "net_pct": -4.54,
+   "expectancy_pct_eq": -0.4577,
+   "maxdd_pct": -5.4,
+   "sharpe": -0.82,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.443
+  },
+  "delay24h": {
+   "trades": 10,
+   "win_pct": 20.0,
+   "pf": 0.33,
+   "pnl_sum_pct": -2.911,
+   "net_pct": -2.9,
+   "expectancy_pct_eq": -0.2911,
+   "maxdd_pct": -3.24,
+   "sharpe": -0.694,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.024
+  },
+  "addon": {
+   "sharpe": 2.052,
+   "net_pct": 796.17,
+   "maxdd_pct": -26.44,
+   "paired": {
+    "d_sharpe": -0.038,
+    "ci": [
+     -0.114,
+     0.021
+    ],
+    "p_no_gain": 0.8872
+   },
+   "cand_trades": 10,
+   "cand_pnl_pct": -4.324,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 5,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -1.16
+  },
+  "repl": {
+   "sharpe": 1.875,
+   "net_pct": 642.89,
+   "maxdd_pct": -35.25,
+   "paired": {
+    "d_sharpe": -0.215,
+    "ci": [
+     -0.484,
+     0.006
+    ],
+    "p_no_gain": 0.9712
+   },
+   "cand_trades": 10,
+   "cand_pnl_pct": -4.324,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 5,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -9.96
+  }
+ },
+ "EXH-08": {
+  "cons": {
+   "trades": 10,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.48,
+   "net_pct": -7.71,
+   "sharpe": -1.258,
+   "maxdd_pct": -8.22,
+   "time_in_mkt": 0.031,
+   "wins": 3,
+   "win_pct": 30.0,
+   "win_ci95": [
+    10.8,
+    60.3
+   ],
+   "pf": 0.139,
+   "pnl_sum_pct": -7.904,
+   "expectancy_pct_eq": -0.7904,
+   "avg_win_pct_eq": 0.425,
+   "avg_loss_pct_eq": -1.311,
+   "loss_to_win": 3.088,
+   "worst_trade_pct_eq": -1.985,
+   "best_trade_pct_eq": 0.668,
+   "worst_price_move_pct": -17.24,
+   "max_consec_losses": 4,
+   "avg_hold_days": 4.91,
+   "liquidations": 0,
+   "funding_pct_eq": 0.142,
+   "fees_pct_eq": 0.41,
+   "trade_t": -2.49,
+   "exit_reasons": {
+    "time": 4,
+    "stop": 3,
+    "sig": 3
+   },
+   "by_coin_pct": {
+    "BNB": -1.985,
+    "BTC": -3.142,
+    "ETH": -2.778
+   },
+   "by_coin_n": {
+    "BNB": 1,
+    "BTC": 5,
+    "ETH": 4
+   },
+   "by_year": {
+    "2019": [
+     1,
+     0.488,
+     100.0
+    ],
+    "2021": [
+     3,
+     -4.668,
+     0.0
+    ],
+    "2022": [
+     6,
+     -3.725,
+     33.0
+    ]
+   },
+   "max_trade_share": null,
+   "max_coin_share": null,
+   "worst_week_pct_eq": -4.668,
+   "episodes": {
+    "covid_2020": {
+     "trades": 0,
+     "pnl_pct": 0.0,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 3,
+     "pnl_pct": -4.668,
+     "wins": 0
+    },
+    "bear_2022": {
+     "trades": 6,
+     "pnl_pct": -3.725,
+     "wins": 2
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.147,
+   "pnl_sum_pct": -7.706,
+   "net_pct": -7.52,
+   "expectancy_pct_eq": -0.7706,
+   "maxdd_pct": -8.04,
+   "sharpe": -1.233,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.96
+  },
+  "stress": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.131,
+   "pnl_sum_pct": -8.109,
+   "net_pct": -7.9,
+   "expectancy_pct_eq": -0.8109,
+   "maxdd_pct": -8.4,
+   "sharpe": -1.284,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.01
+  },
+  "delay1h": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.265,
+   "pnl_sum_pct": -6.66,
+   "net_pct": -6.57,
+   "expectancy_pct_eq": -0.666,
+   "maxdd_pct": -7.38,
+   "sharpe": -0.998,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.817
+  },
+  "delay24h": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.323,
+   "pnl_sum_pct": -3.978,
+   "net_pct": -3.96,
+   "expectancy_pct_eq": -0.3978,
+   "maxdd_pct": -5.56,
+   "sharpe": -0.628,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.481
+  },
+  "addon": {
+   "sharpe": 2.021,
+   "net_pct": 764.89,
+   "maxdd_pct": -28.11,
+   "paired": {
+    "d_sharpe": -0.069,
+    "ci": [
+     -0.17,
+     0.001
+    ],
+    "p_no_gain": 0.9734
+   },
+   "cand_trades": 10,
+   "cand_pnl_pct": -7.904,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 7,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -2.83
+  },
+  "repl": {
+   "sharpe": 1.845,
+   "net_pct": 617.06,
+   "maxdd_pct": -36.7,
+   "paired": {
+    "d_sharpe": -0.245,
+    "ci": [
+     -0.521,
+     -0.018
+    ],
+    "p_no_gain": 0.9842
+   },
+   "cand_trades": 10,
+   "cand_pnl_pct": -7.904,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 7,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -11.42
+  }
+ },
+ "EXH-09": {
+  "cons": {
+   "trades": 10,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 0.48,
+   "net_pct": -5.19,
+   "sharpe": -0.952,
+   "maxdd_pct": -5.71,
+   "time_in_mkt": 0.022,
+   "wins": 3,
+   "win_pct": 30.0,
+   "win_ci95": [
+    10.8,
+    60.3
+   ],
+   "pf": 0.194,
+   "pnl_sum_pct": -5.277,
+   "expectancy_pct_eq": -0.5277,
+   "avg_win_pct_eq": 0.425,
+   "avg_loss_pct_eq": -0.936,
+   "loss_to_win": 2.204,
+   "worst_trade_pct_eq": -1.327,
+   "best_trade_pct_eq": 0.668,
+   "worst_price_move_pct": -10.37,
+   "max_consec_losses": 4,
+   "avg_hold_days": 3.64,
+   "liquidations": 0,
+   "funding_pct_eq": 0.126,
+   "fees_pct_eq": 0.406,
+   "trade_t": -2.25,
+   "exit_reasons": {
+    "stop": 4,
+    "time": 3,
+    "sig": 3
+   },
+   "by_coin_pct": {
+    "BNB": -1.327,
+    "BTC": -2.459,
+    "ETH": -1.492
+   },
+   "by_coin_n": {
+    "BNB": 1,
+    "BTC": 5,
+    "ETH": 4
+   },
+   "by_year": {
+    "2019": [
+     1,
+     0.488,
+     100.0
+    ],
+    "2021": [
+     3,
+     -3.323,
+     0.0
+    ],
+    "2022": [
+     6,
+     -2.443,
+     33.0
+    ]
+   },
+   "max_trade_share": null,
+   "max_coin_share": null,
+   "worst_week_pct_eq": -3.323,
+   "episodes": {
+    "covid_2020": {
+     "trades": 0,
+     "pnl_pct": 0.0,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 3,
+     "pnl_pct": -3.323,
+     "wins": 0
+    },
+    "bear_2022": {
+     "trades": 6,
+     "pnl_pct": -2.443,
+     "wins": 2
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.207,
+   "pnl_sum_pct": -5.081,
+   "net_pct": -5.0,
+   "expectancy_pct_eq": -0.5081,
+   "maxdd_pct": -5.53,
+   "sharpe": -0.925,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.303
+  },
+  "stress": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.182,
+   "pnl_sum_pct": -5.48,
+   "net_pct": -5.38,
+   "expectancy_pct_eq": -0.548,
+   "maxdd_pct": -5.89,
+   "sharpe": -0.98,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.352
+  },
+  "delay1h": {
+   "trades": 10,
+   "win_pct": 30.0,
+   "pf": 0.351,
+   "pnl_sum_pct": -4.433,
+   "net_pct": -4.4,
+   "expectancy_pct_eq": -0.4433,
+   "maxdd_pct": -5.24,
+   "sharpe": -0.744,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.443
+  },
+  "delay24h": {
+   "trades": 10,
+   "win_pct": 20.0,
+   "pf": 0.201,
+   "pnl_sum_pct": -3.475,
+   "net_pct": -3.44,
+   "expectancy_pct_eq": -0.3475,
+   "maxdd_pct": -3.54,
+   "sharpe": -0.762,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -1.024
+  },
+  "addon": {
+   "sharpe": 2.044,
+   "net_pct": 787.78,
+   "maxdd_pct": -27.13,
+   "paired": {
+    "d_sharpe": -0.046,
+    "ci": [
+     -0.121,
+     0.008
+    ],
+    "p_no_gain": 0.946
+   },
+   "cand_trades": 10,
+   "cand_pnl_pct": -5.277,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 5,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -1.85
+  },
+  "repl": {
+   "sharpe": 1.867,
+   "net_pct": 635.93,
+   "maxdd_pct": -35.85,
+   "paired": {
+    "d_sharpe": -0.223,
+    "ci": [
+     -0.494,
+     -0.002
+    ],
+    "p_no_gain": 0.976
+   },
+   "cand_trades": 10,
+   "cand_pnl_pct": -5.277,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 5,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -10.57
+  }
+ },
+ "TRL-01": {
+  "cons": {
+   "trades": 27,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.3,
+   "net_pct": 11.19,
+   "sharpe": 0.407,
+   "maxdd_pct": -9.98,
+   "time_in_mkt": 0.31,
+   "wins": 10,
+   "win_pct": 37.0,
+   "win_ci95": [
+    21.5,
+    55.8
+   ],
+   "pf": 1.667,
+   "pnl_sum_pct": 9.067,
+   "expectancy_pct_eq": 0.3358,
+   "avg_win_pct_eq": 2.265,
+   "avg_loss_pct_eq": -0.799,
+   "loss_to_win": 0.353,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 5.587,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 4,
+   "avg_hold_days": 21.51,
+   "liquidations": 0,
+   "funding_pct_eq": -2.056,
+   "fees_pct_eq": 0.981,
+   "trade_t": 0.87,
+   "exit_reasons": {
+    "stop": 22,
+    "time": 3,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": -1.68,
+    "BTC": 7.058,
+    "ETH": -0.921,
+    "SOL": 4.609
+   },
+   "by_coin_n": {
+    "BNB": 6,
+    "BTC": 9,
+    "ETH": 3,
+    "SOL": 9
+   },
+   "by_year": {
+    "2019": [
+     2,
+     0.669,
+     50.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     6,
+     8.216,
+     50.0
+    ],
+    "2022": [
+     16,
+     1.886,
+     38.0
+    ]
+   },
+   "max_trade_share": 0.616,
+   "max_coin_share": 0.778,
+   "worst_week_pct_eq": -3.744,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 5,
+     "pnl_pct": 3.578,
+     "wins": 2
+    },
+    "bear_2022": {
+     "trades": 17,
+     "pnl_pct": 6.524,
+     "wins": 7
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 27,
+   "win_pct": 37.0,
+   "pf": 1.718,
+   "pnl_sum_pct": 9.541,
+   "net_pct": 11.75,
+   "expectancy_pct_eq": 0.3534,
+   "maxdd_pct": -9.81,
+   "sharpe": 0.424,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 27,
+   "win_pct": 37.0,
+   "pf": 1.617,
+   "pnl_sum_pct": 8.576,
+   "net_pct": 10.6,
+   "expectancy_pct_eq": 0.3176,
+   "maxdd_pct": -10.14,
+   "sharpe": 0.389,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 27,
+   "win_pct": 37.0,
+   "pf": 1.573,
+   "pnl_sum_pct": 7.961,
+   "net_pct": 10.18,
+   "expectancy_pct_eq": 0.2949,
+   "maxdd_pct": -10.07,
+   "sharpe": 0.377,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 26,
+   "win_pct": 38.5,
+   "pf": 1.447,
+   "pnl_sum_pct": 5.868,
+   "net_pct": 5.24,
+   "expectancy_pct_eq": 0.2257,
+   "maxdd_pct": -9.58,
+   "sharpe": 0.222,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.1,
+   "net_pct": 943.79,
+   "maxdd_pct": -22.89,
+   "paired": {
+    "d_sharpe": 0.01,
+    "ci": [
+     -0.207,
+     0.215
+    ],
+    "p_no_gain": 0.4538
+   },
+   "cand_trades": 27,
+   "cand_pnl_pct": 9.642,
+   "cash_limited": 2,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 4,
+   "overlap_with_rs1_short_same_coin": 27,
+   "d_maxdd": 2.39
+  },
+  "repl": {
+   "sharpe": 2.002,
+   "net_pct": 774.12,
+   "maxdd_pct": -29.75,
+   "paired": {
+    "d_sharpe": -0.088,
+    "ci": [
+     -0.231,
+     0.039
+    ],
+    "p_no_gain": 0.91
+   },
+   "cand_trades": 27,
+   "cand_pnl_pct": 9.067,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 12,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -4.47
+  }
+ },
+ "TRL-02": {
+  "cons": {
+   "trades": 24,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.16,
+   "net_pct": 15.48,
+   "sharpe": 0.512,
+   "maxdd_pct": -9.44,
+   "time_in_mkt": 0.334,
+   "wins": 10,
+   "win_pct": 41.7,
+   "win_ci95": [
+    24.5,
+    61.2
+   ],
+   "pf": 1.917,
+   "pnl_sum_pct": 13.224,
+   "expectancy_pct_eq": 0.551,
+   "avg_win_pct_eq": 2.764,
+   "avg_loss_pct_eq": -1.03,
+   "loss_to_win": 0.373,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 6.555,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 5,
+   "avg_hold_days": 27.75,
+   "liquidations": 0,
+   "funding_pct_eq": -2.087,
+   "fees_pct_eq": 0.851,
+   "trade_t": 1.08,
+   "exit_reasons": {
+    "stop": 11,
+    "sig": 7,
+    "time": 6
+   },
+   "by_coin_pct": {
+    "BNB": 3.316,
+    "BTC": 7.61,
+    "ETH": -1.867,
+    "SOL": 4.165
+   },
+   "by_coin_n": {
+    "BNB": 5,
+    "BTC": 8,
+    "ETH": 3,
+    "SOL": 8
+   },
+   "by_year": {
+    "2019": [
+     1,
+     1.859,
+     100.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     5,
+     7.467,
+     60.0
+    ],
+    "2022": [
+     15,
+     5.603,
+     40.0
+    ]
+   },
+   "max_trade_share": 0.496,
+   "max_coin_share": 0.575,
+   "worst_week_pct_eq": -3.744,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 4,
+     "pnl_pct": 2.829,
+     "wins": 2
+    },
+    "bear_2022": {
+     "trades": 16,
+     "pnl_pct": 10.241,
+     "wins": 7
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": true,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 24,
+   "win_pct": 41.7,
+   "pf": 1.963,
+   "pnl_sum_pct": 13.635,
+   "net_pct": 16.0,
+   "expectancy_pct_eq": 0.5681,
+   "maxdd_pct": -9.29,
+   "sharpe": 0.526,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 24,
+   "win_pct": 41.7,
+   "pf": 1.872,
+   "pnl_sum_pct": 12.798,
+   "net_pct": 14.96,
+   "expectancy_pct_eq": 0.5333,
+   "maxdd_pct": -9.59,
+   "sharpe": 0.497,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 24,
+   "win_pct": 37.5,
+   "pf": 1.869,
+   "pnl_sum_pct": 12.57,
+   "net_pct": 14.98,
+   "expectancy_pct_eq": 0.5238,
+   "maxdd_pct": -9.28,
+   "sharpe": 0.498,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 24,
+   "win_pct": 33.3,
+   "pf": 1.758,
+   "pnl_sum_pct": 10.047,
+   "net_pct": 9.42,
+   "expectancy_pct_eq": 0.4186,
+   "maxdd_pct": -8.33,
+   "sharpe": 0.34,
+   "max_consec_losses": 5,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.121,
+   "net_pct": 981.4,
+   "maxdd_pct": -23.38,
+   "paired": {
+    "d_sharpe": 0.031,
+    "ci": [
+     -0.214,
+     0.273
+    ],
+    "p_no_gain": 0.3858
+   },
+   "cand_trades": 24,
+   "cand_pnl_pct": 13.224,
+   "cash_limited": 2,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 9,
+   "overlap_with_rs1_short_same_coin": 24,
+   "d_maxdd": 1.9
+  },
+  "repl": {
+   "sharpe": 2.034,
+   "net_pct": 809.11,
+   "maxdd_pct": -27.12,
+   "paired": {
+    "d_sharpe": -0.056,
+    "ci": [
+     -0.22,
+     0.1
+    ],
+    "p_no_gain": 0.7622
+   },
+   "cand_trades": 24,
+   "cand_pnl_pct": 13.224,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 15,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -1.84
+  }
+ },
+ "TRL-03": {
+  "cons": {
+   "trades": 26,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.25,
+   "net_pct": 6.86,
+   "sharpe": 0.276,
+   "maxdd_pct": -9.98,
+   "time_in_mkt": 0.28,
+   "wins": 9,
+   "win_pct": 34.6,
+   "win_ci95": [
+    19.4,
+    53.8
+   ],
+   "pf": 1.369,
+   "pnl_sum_pct": 5.014,
+   "expectancy_pct_eq": 0.1929,
+   "avg_win_pct_eq": 2.067,
+   "avg_loss_pct_eq": -0.799,
+   "loss_to_win": 0.387,
+   "worst_trade_pct_eq": -2.203,
+   "best_trade_pct_eq": 5.587,
+   "worst_price_move_pct": -22.39,
+   "max_consec_losses": 7,
+   "avg_hold_days": 20.61,
+   "liquidations": 0,
+   "funding_pct_eq": -2.148,
+   "fees_pct_eq": 0.952,
+   "trade_t": 0.52,
+   "exit_reasons": {
+    "stop": 22,
+    "time": 2,
+    "sig": 2
+   },
+   "by_coin_pct": {
+    "BNB": -1.68,
+    "BTC": 3.005,
+    "ETH": -0.921,
+    "SOL": 4.609
+   },
+   "by_coin_n": {
+    "BNB": 6,
+    "BTC": 8,
+    "ETH": 3,
+    "SOL": 9
+   },
+   "by_year": {
+    "2019": [
+     2,
+     0.669,
+     50.0
+    ],
+    "2020": [
+     3,
+     -1.705,
+     0.0
+    ],
+    "2021": [
+     5,
+     4.164,
+     40.0
+    ],
+    "2022": [
+     16,
+     1.886,
+     38.0
+    ]
+   },
+   "max_trade_share": 1.114,
+   "max_coin_share": 0.919,
+   "worst_week_pct_eq": -3.744,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -1.705,
+     "wins": 0
+    },
+    "mid_2021": {
+     "trades": 4,
+     "pnl_pct": -0.474,
+     "wins": 1
+    },
+    "bear_2022": {
+     "trades": 17,
+     "pnl_pct": 6.524,
+     "wins": 7
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": false,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 26,
+   "win_pct": 34.6,
+   "pf": 1.412,
+   "pnl_sum_pct": 5.475,
+   "net_pct": 7.38,
+   "expectancy_pct_eq": 0.2106,
+   "maxdd_pct": -9.81,
+   "sharpe": 0.293,
+   "max_consec_losses": 7,
+   "worst_trade_pct_eq": -2.187
+  },
+  "stress": {
+   "trades": 26,
+   "win_pct": 34.6,
+   "pf": 1.326,
+   "pnl_sum_pct": 4.538,
+   "net_pct": 6.31,
+   "expectancy_pct_eq": 0.1745,
+   "maxdd_pct": -10.14,
+   "sharpe": 0.258,
+   "max_consec_losses": 7,
+   "worst_trade_pct_eq": -2.22
+  },
+  "delay1h": {
+   "trades": 26,
+   "win_pct": 34.6,
+   "pf": 1.282,
+   "pnl_sum_pct": 3.919,
+   "net_pct": 5.9,
+   "expectancy_pct_eq": 0.1507,
+   "maxdd_pct": -10.07,
+   "sharpe": 0.245,
+   "max_consec_losses": 7,
+   "worst_trade_pct_eq": -2.279
+  },
+  "delay24h": {
+   "trades": 25,
+   "win_pct": 36.0,
+   "pf": 1.181,
+   "pnl_sum_pct": 2.374,
+   "net_pct": 1.69,
+   "expectancy_pct_eq": 0.095,
+   "maxdd_pct": -9.58,
+   "sharpe": 0.102,
+   "max_consec_losses": 6,
+   "worst_trade_pct_eq": -2.005
+  },
+  "addon": {
+   "sharpe": 2.062,
+   "net_pct": 901.19,
+   "maxdd_pct": -22.89,
+   "paired": {
+    "d_sharpe": -0.028,
+    "ci": [
+     -0.232,
+     0.16
+    ],
+    "p_no_gain": 0.5986
+   },
+   "cand_trades": 26,
+   "cand_pnl_pct": 5.59,
+   "cash_limited": 2,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 4,
+   "overlap_with_rs1_short_same_coin": 26,
+   "d_maxdd": 2.39
+  },
+  "repl": {
+   "sharpe": 1.959,
+   "net_pct": 736.62,
+   "maxdd_pct": -29.75,
+   "paired": {
+    "d_sharpe": -0.131,
+    "ci": [
+     -0.3,
+     0.013
+    ],
+    "p_no_gain": 0.9582
+   },
+   "cand_trades": 26,
+   "cand_pnl_pct": 5.014,
+   "cash_limited": 1,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 12,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -4.47
+  }
+ },
+ "TRL-04": {
+  "cons": {
+   "trades": 49,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 2.36,
+   "net_pct": 13.44,
+   "sharpe": 0.298,
+   "maxdd_pct": -21.06,
+   "time_in_mkt": 0.383,
+   "wins": 20,
+   "win_pct": 40.8,
+   "win_ci95": [
+    28.2,
+    54.8
+   ],
+   "pf": 1.422,
+   "pnl_sum_pct": 16.558,
+   "expectancy_pct_eq": 0.3379,
+   "avg_win_pct_eq": 2.791,
+   "avg_loss_pct_eq": -1.354,
+   "loss_to_win": 0.485,
+   "worst_trade_pct_eq": -2.804,
+   "best_trade_pct_eq": 9.417,
+   "worst_price_move_pct": -39.38,
+   "max_consec_losses": 10,
+   "avg_hold_days": 20.44,
+   "liquidations": 0,
+   "funding_pct_eq": -2.502,
+   "fees_pct_eq": 1.927,
+   "trade_t": 0.91,
+   "exit_reasons": {
+    "stop": 31,
+    "sig": 10,
+    "time": 8
+   },
+   "by_coin_pct": {
+    "BNB": -2.329,
+    "BTC": 10.422,
+    "ETH": 1.021,
+    "SOL": 7.445
+   },
+   "by_coin_n": {
+    "BNB": 12,
+    "BTC": 15,
+    "ETH": 13,
+    "SOL": 9
+   },
+   "by_year": {
+    "2019": [
+     3,
+     0.749,
+     67.0
+    ],
+    "2020": [
+     6,
+     4.2,
+     50.0
+    ],
+    "2021": [
+     16,
+     -4.011,
+     31.0
+    ],
+    "2022": [
+     24,
+     15.62,
+     42.0
+    ]
+   },
+   "max_trade_share": 0.569,
+   "max_coin_share": 0.629,
+   "worst_week_pct_eq": -3.634,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": 5.685,
+     "wins": 3
+    },
+    "mid_2021": {
+     "trades": 9,
+     "pnl_pct": -3.278,
+     "wins": 3
+    },
+    "bear_2022": {
+     "trades": 27,
+     "pnl_pct": 18.479,
+     "wins": 12
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 49,
+   "win_pct": 40.8,
+   "pf": 1.452,
+   "pnl_sum_pct": 17.484,
+   "net_pct": 14.51,
+   "expectancy_pct_eq": 0.3568,
+   "maxdd_pct": -20.6,
+   "sharpe": 0.313,
+   "max_consec_losses": 10,
+   "worst_trade_pct_eq": -2.772
+  },
+  "stress": {
+   "trades": 49,
+   "win_pct": 40.8,
+   "pf": 1.391,
+   "pnl_sum_pct": 15.595,
+   "net_pct": 12.33,
+   "expectancy_pct_eq": 0.3183,
+   "maxdd_pct": -21.52,
+   "sharpe": 0.281,
+   "max_consec_losses": 10,
+   "worst_trade_pct_eq": -2.837
+  },
+  "delay1h": {
+   "trades": 49,
+   "win_pct": 42.9,
+   "pf": 1.516,
+   "pnl_sum_pct": 19.03,
+   "net_pct": 16.39,
+   "expectancy_pct_eq": 0.3884,
+   "maxdd_pct": -19.67,
+   "sharpe": 0.341,
+   "max_consec_losses": 10,
+   "worst_trade_pct_eq": -2.752
+  },
+  "delay24h": {
+   "trades": 48,
+   "win_pct": 45.8,
+   "pf": 1.407,
+   "pnl_sum_pct": 14.719,
+   "net_pct": 12.56,
+   "expectancy_pct_eq": 0.3066,
+   "maxdd_pct": -17.14,
+   "sharpe": 0.288,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -4.98
+  },
+  "addon": {
+   "sharpe": 1.971,
+   "net_pct": 954.41,
+   "maxdd_pct": -26.31,
+   "paired": {
+    "d_sharpe": -0.119,
+    "ci": [
+     -0.507,
+     0.276
+    ],
+    "p_no_gain": 0.7186
+   },
+   "cand_trades": 49,
+   "cand_pnl_pct": 16.555,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 6,
+   "overlap_with_rs1_short_same_coin": 14,
+   "d_maxdd": -1.03
+  },
+  "repl": {
+   "sharpe": 1.88,
+   "net_pct": 790.2,
+   "maxdd_pct": -28.41,
+   "paired": {
+    "d_sharpe": -0.21,
+    "ci": [
+     -0.618,
+     0.176
+    ],
+    "p_no_gain": 0.8568
+   },
+   "cand_trades": 49,
+   "cand_pnl_pct": 16.555,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 6,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -3.13
+  }
+ },
+ "TRL-05": {
+  "cons": {
+   "trades": 46,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 2.22,
+   "net_pct": 8.31,
+   "sharpe": 0.22,
+   "maxdd_pct": -21.98,
+   "time_in_mkt": 0.401,
+   "wins": 18,
+   "win_pct": 39.1,
+   "win_ci95": [
+    26.4,
+    53.5
+   ],
+   "pf": 1.279,
+   "pnl_sum_pct": 12.211,
+   "expectancy_pct_eq": 0.2655,
+   "avg_win_pct_eq": 3.113,
+   "avg_loss_pct_eq": -1.565,
+   "loss_to_win": 0.503,
+   "worst_trade_pct_eq": -4.01,
+   "best_trade_pct_eq": 9.417,
+   "worst_price_move_pct": -35.04,
+   "max_consec_losses": 8,
+   "avg_hold_days": 25.18,
+   "liquidations": 0,
+   "funding_pct_eq": -2.55,
+   "fees_pct_eq": 1.848,
+   "trade_t": 0.62,
+   "exit_reasons": {
+    "sig": 18,
+    "stop": 16,
+    "time": 12
+   },
+   "by_coin_pct": {
+    "BNB": 1.509,
+    "BTC": 5.001,
+    "ETH": -5.216,
+    "SOL": 10.918
+   },
+   "by_coin_n": {
+    "BNB": 11,
+    "BTC": 15,
+    "ETH": 13,
+    "SOL": 7
+   },
+   "by_year": {
+    "2019": [
+     3,
+     0.004,
+     33.0
+    ],
+    "2020": [
+     6,
+     1.714,
+     33.0
+    ],
+    "2021": [
+     15,
+     1.752,
+     47.0
+    ],
+    "2022": [
+     22,
+     8.742,
+     36.0
+    ]
+   },
+   "max_trade_share": 0.771,
+   "max_coin_share": 0.894,
+   "worst_week_pct_eq": -9.491,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": 3.199,
+     "wins": 2
+    },
+    "mid_2021": {
+     "trades": 8,
+     "pnl_pct": -2.726,
+     "wins": 4
+    },
+    "bear_2022": {
+     "trades": 25,
+     "pnl_pct": 16.811,
+     "wins": 11
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 46,
+   "win_pct": 39.1,
+   "pf": 1.303,
+   "pnl_sum_pct": 13.099,
+   "net_pct": 9.3,
+   "expectancy_pct_eq": 0.2848,
+   "maxdd_pct": -21.55,
+   "sharpe": 0.234,
+   "max_consec_losses": 8,
+   "worst_trade_pct_eq": -3.98
+  },
+  "stress": {
+   "trades": 46,
+   "win_pct": 39.1,
+   "pf": 1.254,
+   "pnl_sum_pct": 11.287,
+   "net_pct": 7.29,
+   "expectancy_pct_eq": 0.2454,
+   "maxdd_pct": -22.42,
+   "sharpe": 0.205,
+   "max_consec_losses": 8,
+   "worst_trade_pct_eq": -4.04
+  },
+  "delay1h": {
+   "trades": 46,
+   "win_pct": 39.1,
+   "pf": 1.378,
+   "pnl_sum_pct": 15.321,
+   "net_pct": 11.88,
+   "expectancy_pct_eq": 0.3331,
+   "maxdd_pct": -20.37,
+   "sharpe": 0.272,
+   "max_consec_losses": 8,
+   "worst_trade_pct_eq": -3.984
+  },
+  "delay24h": {
+   "trades": 46,
+   "win_pct": 41.3,
+   "pf": 1.175,
+   "pnl_sum_pct": 8.178,
+   "net_pct": 4.54,
+   "expectancy_pct_eq": 0.1778,
+   "maxdd_pct": -19.23,
+   "sharpe": 0.164,
+   "max_consec_losses": 8,
+   "worst_trade_pct_eq": -5.59
+  },
+  "addon": {
+   "sharpe": 1.92,
+   "net_pct": 905.71,
+   "maxdd_pct": -29.73,
+   "paired": {
+    "d_sharpe": -0.17,
+    "ci": [
+     -0.592,
+     0.247
+    ],
+    "p_no_gain": 0.7788
+   },
+   "cand_trades": 46,
+   "cand_pnl_pct": 12.208,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 10,
+   "overlap_with_rs1_short_same_coin": 15,
+   "d_maxdd": -4.45
+  },
+  "repl": {
+   "sharpe": 1.835,
+   "net_pct": 751.2,
+   "maxdd_pct": -30.9,
+   "paired": {
+    "d_sharpe": -0.255,
+    "ci": [
+     -0.68,
+     0.135
+    ],
+    "p_no_gain": 0.8936
+   },
+   "cand_trades": 46,
+   "cand_pnl_pct": 12.208,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 10,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -5.62
+  }
+ },
+ "TRL-06": {
+  "cons": {
+   "trades": 47,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 2.27,
+   "net_pct": -1.66,
+   "sharpe": 0.057,
+   "maxdd_pct": -29.99,
+   "time_in_mkt": 0.332,
+   "wins": 16,
+   "win_pct": 34.0,
+   "win_ci95": [
+    22.2,
+    48.3
+   ],
+   "pf": 1.051,
+   "pnl_sum_pct": 2.317,
+   "expectancy_pct_eq": 0.0493,
+   "avg_win_pct_eq": 2.967,
+   "avg_loss_pct_eq": -1.457,
+   "loss_to_win": 0.491,
+   "worst_trade_pct_eq": -3.017,
+   "best_trade_pct_eq": 9.417,
+   "worst_price_move_pct": -72.25,
+   "max_consec_losses": 16,
+   "avg_hold_days": 18.05,
+   "liquidations": 0,
+   "funding_pct_eq": -2.864,
+   "fees_pct_eq": 1.767,
+   "trade_t": 0.13,
+   "exit_reasons": {
+    "stop": 32,
+    "sig": 11,
+    "time": 4
+   },
+   "by_coin_pct": {
+    "BNB": -8.187,
+    "BTC": 6.555,
+    "ETH": -1.493,
+    "SOL": 5.442
+   },
+   "by_coin_n": {
+    "BNB": 12,
+    "BTC": 12,
+    "ETH": 13,
+    "SOL": 10
+   },
+   "by_year": {
+    "2019": [
+     3,
+     -1.5,
+     33.0
+    ],
+    "2020": [
+     3,
+     5.685,
+     100.0
+    ],
+    "2021": [
+     17,
+     -20.8,
+     6.0
+    ],
+    "2022": [
+     24,
+     18.933,
+     46.0
+    ]
+   },
+   "max_trade_share": 4.064,
+   "max_coin_share": 2.829,
+   "worst_week_pct_eq": -5.222,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": 5.685,
+     "wins": 3
+    },
+    "mid_2021": {
+     "trades": 12,
+     "pnl_pct": -19.646,
+     "wins": 0
+    },
+    "bear_2022": {
+     "trades": 26,
+     "pnl_pct": 21.032,
+     "wins": 12
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 47,
+   "win_pct": 34.0,
+   "pf": 1.071,
+   "pnl_sum_pct": 3.169,
+   "net_pct": -0.8,
+   "expectancy_pct_eq": 0.0674,
+   "maxdd_pct": -29.64,
+   "sharpe": 0.072,
+   "max_consec_losses": 16,
+   "worst_trade_pct_eq": -3.008
+  },
+  "stress": {
+   "trades": 47,
+   "win_pct": 34.0,
+   "pf": 1.031,
+   "pnl_sum_pct": 1.434,
+   "net_pct": -2.55,
+   "expectancy_pct_eq": 0.0305,
+   "maxdd_pct": -30.35,
+   "sharpe": 0.041,
+   "max_consec_losses": 16,
+   "worst_trade_pct_eq": -3.026
+  },
+  "delay1h": {
+   "trades": 47,
+   "win_pct": 36.2,
+   "pf": 1.054,
+   "pnl_sum_pct": 2.449,
+   "net_pct": -1.56,
+   "expectancy_pct_eq": 0.0521,
+   "maxdd_pct": -30.24,
+   "sharpe": 0.058,
+   "max_consec_losses": 16,
+   "worst_trade_pct_eq": -2.807
+  },
+  "delay24h": {
+   "trades": 46,
+   "win_pct": 41.3,
+   "pf": 1.22,
+   "pnl_sum_pct": 7.97,
+   "net_pct": 5.53,
+   "expectancy_pct_eq": 0.1733,
+   "maxdd_pct": -17.63,
+   "sharpe": 0.179,
+   "max_consec_losses": 8,
+   "worst_trade_pct_eq": -4.98
+  },
+  "addon": {
+   "sharpe": 1.862,
+   "net_pct": 810.46,
+   "maxdd_pct": -27.24,
+   "paired": {
+    "d_sharpe": -0.228,
+    "ci": [
+     -0.621,
+     0.154
+    ],
+    "p_no_gain": 0.8746
+   },
+   "cand_trades": 47,
+   "cand_pnl_pct": 2.314,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 5,
+   "overlap_with_rs1_short_same_coin": 13,
+   "d_maxdd": -1.96
+  },
+  "repl": {
+   "sharpe": 1.763,
+   "net_pct": 666.77,
+   "maxdd_pct": -32.56,
+   "paired": {
+    "d_sharpe": -0.327,
+    "ci": [
+     -0.765,
+     0.09
+    ],
+    "p_no_gain": 0.9396
+   },
+   "cand_trades": 47,
+   "cand_pnl_pct": 2.314,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 5,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.28
+  }
+ },
+ "M4H-01": {
+  "cons": {
+   "trades": 191,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 9.21,
+   "net_pct": 10.6,
+   "sharpe": 0.383,
+   "maxdd_pct": -10.99,
+   "time_in_mkt": 0.261,
+   "wins": 104,
+   "win_pct": 54.5,
+   "win_ci95": [
+    47.4,
+    61.4
+   ],
+   "pf": 1.194,
+   "pnl_sum_pct": 11.385,
+   "expectancy_pct_eq": 0.0596,
+   "avg_win_pct_eq": 0.675,
+   "avg_loss_pct_eq": -0.676,
+   "loss_to_win": 1.002,
+   "worst_trade_pct_eq": -1.483,
+   "best_trade_pct_eq": 2.74,
+   "worst_price_move_pct": -22.19,
+   "max_consec_losses": 7,
+   "avg_hold_days": 2.92,
+   "liquidations": 0,
+   "funding_pct_eq": -2.087,
+   "fees_pct_eq": 7.35,
+   "trade_t": 1.04,
+   "exit_reasons": {
+    "tgt": 90,
+    "stop": 71,
+    "time": 30
+   },
+   "by_coin_pct": {
+    "BNB": -3.625,
+    "BTC": 7.616,
+    "ETH": 3.442,
+    "SOL": 3.952
+   },
+   "by_coin_n": {
+    "BNB": 35,
+    "BTC": 67,
+    "ETH": 44,
+    "SOL": 45
+   },
+   "by_year": {
+    "2019": [
+     13,
+     3.503,
+     77.0
+    ],
+    "2020": [
+     11,
+     -1.813,
+     18.0
+    ],
+    "2021": [
+     39,
+     4.878,
+     59.0
+    ],
+    "2022": [
+     128,
+     4.818,
+     54.0
+    ]
+   },
+   "max_trade_share": 0.241,
+   "max_coin_share": 0.669,
+   "worst_week_pct_eq": -4.351,
+   "episodes": {
+    "covid_2020": {
+     "trades": 10,
+     "pnl_pct": -1.054,
+     "wins": 2
+    },
+    "mid_2021": {
+     "trades": 25,
+     "pnl_pct": 2.162,
+     "wins": 14
+    },
+    "bear_2022": {
+     "trades": 142,
+     "pnl_pct": 7.534,
+     "wins": 78
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 3
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": false
+  },
+  "normal": {
+   "trades": 191,
+   "win_pct": 54.5,
+   "pf": 1.261,
+   "pnl_sum_pct": 14.937,
+   "net_pct": 14.64,
+   "expectancy_pct_eq": 0.0782,
+   "maxdd_pct": -10.13,
+   "sharpe": 0.503,
+   "max_consec_losses": 7,
+   "worst_trade_pct_eq": -1.457
+  },
+  "stress": {
+   "trades": 191,
+   "win_pct": 54.5,
+   "pf": 1.127,
+   "pnl_sum_pct": 7.71,
+   "net_pct": 6.56,
+   "expectancy_pct_eq": 0.0404,
+   "maxdd_pct": -12.05,
+   "sharpe": 0.258,
+   "max_consec_losses": 7,
+   "worst_trade_pct_eq": -1.511
+  },
+  "delay1h": {
+   "trades": 187,
+   "win_pct": 52.9,
+   "pf": 1.127,
+   "pnl_sum_pct": 7.753,
+   "net_pct": 6.47,
+   "expectancy_pct_eq": 0.0415,
+   "maxdd_pct": -12.07,
+   "sharpe": 0.254,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -1.894
+  },
+  "delay4h": {
+   "trades": 189,
+   "win_pct": 53.4,
+   "pf": 1.122,
+   "pnl_sum_pct": 7.98,
+   "net_pct": 6.36,
+   "expectancy_pct_eq": 0.0422,
+   "maxdd_pct": -14.76,
+   "sharpe": 0.242,
+   "max_consec_losses": 8,
+   "worst_trade_pct_eq": -4.922
+  },
+  "addon": {
+   "sharpe": 2.104,
+   "net_pct": 935.69,
+   "maxdd_pct": -24.28,
+   "paired": {
+    "d_sharpe": 0.014,
+    "ci": [
+     -0.219,
+     0.257
+    ],
+    "p_no_gain": 0.4494
+   },
+   "cand_trades": 191,
+   "cand_pnl_pct": 11.909,
+   "cash_limited": 5,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 3,
+   "overlap_with_rs1_short_same_coin": 56,
+   "d_maxdd": 1.0
+  },
+  "repl": {
+   "sharpe": 1.977,
+   "net_pct": 761.28,
+   "maxdd_pct": -30.67,
+   "paired": {
+    "d_sharpe": -0.113,
+    "ci": [
+     -0.385,
+     0.154
+    ],
+    "p_no_gain": 0.81
+   },
+   "cand_trades": 191,
+   "cand_pnl_pct": 11.385,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 8,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -5.39
+  }
+ },
+ "M4H-02": {
+  "cons": {
+   "trades": 174,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 8.39,
+   "net_pct": 16.12,
+   "sharpe": 0.497,
+   "maxdd_pct": -13.32,
+   "time_in_mkt": 0.275,
+   "wins": 85,
+   "win_pct": 48.9,
+   "win_ci95": [
+    41.5,
+    56.2
+   ],
+   "pf": 1.268,
+   "pnl_sum_pct": 16.547,
+   "expectancy_pct_eq": 0.0951,
+   "avg_win_pct_eq": 0.922,
+   "avg_loss_pct_eq": -0.695,
+   "loss_to_win": 0.753,
+   "worst_trade_pct_eq": -3.545,
+   "best_trade_pct_eq": 4.07,
+   "worst_price_move_pct": -22.19,
+   "max_consec_losses": 9,
+   "avg_hold_days": 3.71,
+   "liquidations": 0,
+   "funding_pct_eq": -2.992,
+   "fees_pct_eq": 6.599,
+   "trade_t": 1.22,
+   "exit_reasons": {
+    "stop": 73,
+    "tgt": 58,
+    "time": 43
+   },
+   "by_coin_pct": {
+    "BNB": -4.776,
+    "BTC": 7.754,
+    "ETH": 8.397,
+    "SOL": 5.172
+   },
+   "by_coin_n": {
+    "BNB": 31,
+    "BTC": 61,
+    "ETH": 40,
+    "SOL": 42
+   },
+   "by_year": {
+    "2019": [
+     12,
+     2.035,
+     58.0
+    ],
+    "2020": [
+     10,
+     -1.308,
+     10.0
+    ],
+    "2021": [
+     39,
+     6.853,
+     54.0
+    ],
+    "2022": [
+     113,
+     8.967,
+     50.0
+    ]
+   },
+   "max_trade_share": 0.246,
+   "max_coin_share": 0.507,
+   "worst_week_pct_eq": -4.351,
+   "episodes": {
+    "covid_2020": {
+     "trades": 9,
+     "pnl_pct": -0.549,
+     "wins": 1
+    },
+    "mid_2021": {
+     "trades": 25,
+     "pnl_pct": 2.775,
+     "wins": 12
+    },
+    "bear_2022": {
+     "trades": 127,
+     "pnl_pct": 13.045,
+     "wins": 65
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": false,
+   "P6": false,
+   "P7": false,
+   "P8": false
+  },
+  "normal": {
+   "trades": 174,
+   "win_pct": 49.4,
+   "pf": 1.328,
+   "pnl_sum_pct": 19.735,
+   "net_pct": 19.91,
+   "expectancy_pct_eq": 0.1134,
+   "maxdd_pct": -12.46,
+   "sharpe": 0.592,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -3.53
+  },
+  "stress": {
+   "trades": 174,
+   "win_pct": 48.3,
+   "pf": 1.209,
+   "pnl_sum_pct": 13.247,
+   "net_pct": 12.32,
+   "expectancy_pct_eq": 0.0761,
+   "maxdd_pct": -14.19,
+   "sharpe": 0.398,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -3.559
+  },
+  "delay1h": {
+   "trades": 174,
+   "win_pct": 47.7,
+   "pf": 1.237,
+   "pnl_sum_pct": 14.316,
+   "net_pct": 13.7,
+   "expectancy_pct_eq": 0.0823,
+   "maxdd_pct": -13.38,
+   "sharpe": 0.441,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -3.281
+  },
+  "delay4h": {
+   "trades": 173,
+   "win_pct": 45.1,
+   "pf": 1.268,
+   "pnl_sum_pct": 16.276,
+   "net_pct": 15.81,
+   "expectancy_pct_eq": 0.0941,
+   "maxdd_pct": -15.66,
+   "sharpe": 0.497,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -1.954
+  },
+  "addon": {
+   "sharpe": 2.127,
+   "net_pct": 985.31,
+   "maxdd_pct": -27.37,
+   "paired": {
+    "d_sharpe": 0.037,
+    "ci": [
+     -0.233,
+     0.33
+    ],
+    "p_no_gain": 0.3988
+   },
+   "cand_trades": 174,
+   "cand_pnl_pct": 16.82,
+   "cash_limited": 5,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 4,
+   "overlap_with_rs1_short_same_coin": 53,
+   "d_maxdd": -2.09
+  },
+  "repl": {
+   "sharpe": 2.011,
+   "net_pct": 807.02,
+   "maxdd_pct": -30.06,
+   "paired": {
+    "d_sharpe": -0.079,
+    "ci": [
+     -0.375,
+     0.236
+    ],
+    "p_no_gain": 0.7092
+   },
+   "cand_trades": 174,
+   "cand_pnl_pct": 16.547,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 10,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -4.78
+  }
+ },
+ "M4H-03": {
+  "cons": {
+   "trades": 166,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 8.01,
+   "net_pct": 13.13,
+   "sharpe": 0.406,
+   "maxdd_pct": -15.13,
+   "time_in_mkt": 0.295,
+   "wins": 74,
+   "win_pct": 44.6,
+   "win_ci95": [
+    37.2,
+    52.2
+   ],
+   "pf": 1.228,
+   "pnl_sum_pct": 14.047,
+   "expectancy_pct_eq": 0.0846,
+   "avg_win_pct_eq": 1.021,
+   "avg_loss_pct_eq": -0.669,
+   "loss_to_win": 0.655,
+   "worst_trade_pct_eq": -3.545,
+   "best_trade_pct_eq": 5.416,
+   "worst_price_move_pct": -22.19,
+   "max_consec_losses": 9,
+   "avg_hold_days": 4.21,
+   "liquidations": 0,
+   "funding_pct_eq": -3.07,
+   "fees_pct_eq": 6.279,
+   "trade_t": 0.97,
+   "exit_reasons": {
+    "stop": 75,
+    "time": 56,
+    "tgt": 35
+   },
+   "by_coin_pct": {
+    "BNB": -3.862,
+    "BTC": 9.847,
+    "ETH": 1.154,
+    "SOL": 6.908
+   },
+   "by_coin_n": {
+    "BNB": 30,
+    "BTC": 58,
+    "ETH": 38,
+    "SOL": 40
+   },
+   "by_year": {
+    "2019": [
+     12,
+     2.84,
+     58.0
+    ],
+    "2020": [
+     10,
+     -0.149,
+     10.0
+    ],
+    "2021": [
+     35,
+     6.968,
+     49.0
+    ],
+    "2022": [
+     109,
+     4.388,
+     45.0
+    ]
+   },
+   "max_trade_share": 0.386,
+   "max_coin_share": 0.701,
+   "worst_week_pct_eq": -4.907,
+   "episodes": {
+    "covid_2020": {
+     "trades": 9,
+     "pnl_pct": 0.611,
+     "wins": 1
+    },
+    "mid_2021": {
+     "trades": 24,
+     "pnl_pct": 2.631,
+     "wins": 10
+    },
+    "bear_2022": {
+     "trades": 120,
+     "pnl_pct": 8.725,
+     "wins": 56
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 2
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": false,
+   "P5": false,
+   "P6": false,
+   "P7": true,
+   "P8": false
+  },
+  "normal": {
+   "trades": 166,
+   "win_pct": 45.2,
+   "pf": 1.285,
+   "pnl_sum_pct": 17.081,
+   "net_pct": 16.64,
+   "expectancy_pct_eq": 0.1029,
+   "maxdd_pct": -14.32,
+   "sharpe": 0.494,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -3.53
+  },
+  "stress": {
+   "trades": 166,
+   "win_pct": 43.4,
+   "pf": 1.172,
+   "pnl_sum_pct": 10.908,
+   "net_pct": 9.6,
+   "expectancy_pct_eq": 0.0657,
+   "maxdd_pct": -15.96,
+   "sharpe": 0.316,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -3.559
+  },
+  "delay1h": {
+   "trades": 167,
+   "win_pct": 45.5,
+   "pf": 1.406,
+   "pnl_sum_pct": 22.906,
+   "net_pct": 23.52,
+   "expectancy_pct_eq": 0.1372,
+   "maxdd_pct": -15.48,
+   "sharpe": 0.678,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -1.894
+  },
+  "delay4h": {
+   "trades": 161,
+   "win_pct": 42.2,
+   "pf": 1.25,
+   "pnl_sum_pct": 14.373,
+   "net_pct": 13.75,
+   "expectancy_pct_eq": 0.0893,
+   "maxdd_pct": -15.73,
+   "sharpe": 0.434,
+   "max_consec_losses": 9,
+   "worst_trade_pct_eq": -1.658
+  },
+  "addon": {
+   "sharpe": 2.107,
+   "net_pct": 965.76,
+   "maxdd_pct": -28.3,
+   "paired": {
+    "d_sharpe": 0.017,
+    "ci": [
+     -0.268,
+     0.309
+    ],
+    "p_no_gain": 0.4476
+   },
+   "cand_trades": 166,
+   "cand_pnl_pct": 15.072,
+   "cash_limited": 4,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 4,
+   "overlap_with_rs1_short_same_coin": 53,
+   "d_maxdd": -3.02
+  },
+  "repl": {
+   "sharpe": 1.993,
+   "net_pct": 786.24,
+   "maxdd_pct": -31.35,
+   "paired": {
+    "d_sharpe": -0.097,
+    "ci": [
+     -0.386,
+     0.192
+    ],
+    "p_no_gain": 0.7628
+   },
+   "cand_trades": 166,
+   "cand_pnl_pct": 14.047,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 10,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -6.07
+  }
+ },
+ "M4H-04": {
+  "cons": {
+   "trades": 38,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.83,
+   "net_pct": 2.01,
+   "sharpe": 0.234,
+   "maxdd_pct": -4.34,
+   "time_in_mkt": 0.093,
+   "wins": 21,
+   "win_pct": 55.3,
+   "win_ci95": [
+    39.7,
+    69.9
+   ],
+   "pf": 1.191,
+   "pnl_sum_pct": 2.134,
+   "expectancy_pct_eq": 0.0561,
+   "avg_win_pct_eq": 0.635,
+   "avg_loss_pct_eq": -0.659,
+   "loss_to_win": 1.038,
+   "worst_trade_pct_eq": -1.274,
+   "best_trade_pct_eq": 1.571,
+   "worst_price_move_pct": -11.62,
+   "max_consec_losses": 4,
+   "avg_hold_days": 3.68,
+   "liquidations": 0,
+   "funding_pct_eq": 0.057,
+   "fees_pct_eq": 1.475,
+   "trade_t": 0.46,
+   "exit_reasons": {
+    "tgt": 15,
+    "time": 12,
+    "stop": 10,
+    "sig": 1
+   },
+   "by_coin_pct": {
+    "BNB": 0.181,
+    "BTC": 3.146,
+    "ETH": 0.711,
+    "SOL": -1.904
+   },
+   "by_coin_n": {
+    "BNB": 7,
+    "BTC": 14,
+    "ETH": 10,
+    "SOL": 7
+   },
+   "by_year": {
+    "2019": [
+     4,
+     2.028,
+     75.0
+    ],
+    "2020": [
+     3,
+     0.882,
+     100.0
+    ],
+    "2021": [
+     10,
+     -2.113,
+     40.0
+    ],
+    "2022": [
+     21,
+     1.336,
+     52.0
+    ]
+   },
+   "max_trade_share": 0.736,
+   "max_coin_share": 1.475,
+   "worst_week_pct_eq": -1.773,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": 0.882,
+     "wins": 3
+    },
+    "mid_2021": {
+     "trades": 7,
+     "pnl_pct": -2.974,
+     "wins": 2
+    },
+    "bear_2022": {
+     "trades": 24,
+     "pnl_pct": 2.197,
+     "wins": 13
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 38,
+   "win_pct": 57.9,
+   "pf": 1.262,
+   "pnl_sum_pct": 2.847,
+   "net_pct": 2.74,
+   "expectancy_pct_eq": 0.0749,
+   "maxdd_pct": -4.2,
+   "sharpe": 0.313,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.253
+  },
+  "stress": {
+   "trades": 38,
+   "win_pct": 55.3,
+   "pf": 1.121,
+   "pnl_sum_pct": 1.396,
+   "net_pct": 1.26,
+   "expectancy_pct_eq": 0.0367,
+   "maxdd_pct": -4.5,
+   "sharpe": 0.152,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.295
+  },
+  "delay1h": {
+   "trades": 38,
+   "win_pct": 52.6,
+   "pf": 1.102,
+   "pnl_sum_pct": 1.236,
+   "net_pct": 1.1,
+   "expectancy_pct_eq": 0.0325,
+   "maxdd_pct": -4.4,
+   "sharpe": 0.125,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.199
+  },
+  "delay4h": {
+   "trades": 38,
+   "win_pct": 52.6,
+   "pf": 1.173,
+   "pnl_sum_pct": 2.121,
+   "net_pct": 2.03,
+   "expectancy_pct_eq": 0.0558,
+   "maxdd_pct": -4.2,
+   "sharpe": 0.242,
+   "max_consec_losses": 3,
+   "worst_trade_pct_eq": -1.489
+  },
+  "addon": {
+   "sharpe": 2.098,
+   "net_pct": 853.01,
+   "maxdd_pct": -24.88,
+   "paired": {
+    "d_sharpe": 0.008,
+    "ci": [
+     -0.086,
+     0.1
+    ],
+    "p_no_gain": 0.4056
+   },
+   "cand_trades": 38,
+   "cand_pnl_pct": 2.134,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 11,
+   "d_maxdd": 0.4
+  },
+  "repl": {
+   "sharpe": 1.927,
+   "net_pct": 691.51,
+   "maxdd_pct": -33.76,
+   "paired": {
+    "d_sharpe": -0.163,
+    "ci": [
+     -0.414,
+     0.066
+    ],
+    "p_no_gain": 0.9204
+   },
+   "cand_trades": 38,
+   "cand_pnl_pct": 2.134,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -8.48
+  }
+ },
+ "M4H-05": {
+  "cons": {
+   "trades": 38,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.83,
+   "net_pct": -0.5,
+   "sharpe": -0.031,
+   "maxdd_pct": -5.3,
+   "time_in_mkt": 0.112,
+   "wins": 17,
+   "win_pct": 44.7,
+   "win_ci95": [
+    30.1,
+    60.3
+   ],
+   "pf": 0.973,
+   "pnl_sum_pct": -0.352,
+   "expectancy_pct_eq": -0.0093,
+   "avg_win_pct_eq": 0.751,
+   "avg_loss_pct_eq": -0.625,
+   "loss_to_win": 0.832,
+   "worst_trade_pct_eq": -1.274,
+   "best_trade_pct_eq": 2.389,
+   "worst_price_move_pct": -11.62,
+   "max_consec_losses": 4,
+   "avg_hold_days": 4.53,
+   "liquidations": 0,
+   "funding_pct_eq": 0.085,
+   "fees_pct_eq": 1.479,
+   "trade_t": -0.07,
+   "exit_reasons": {
+    "time": 16,
+    "stop": 13,
+    "tgt": 8,
+    "sig": 1
+   },
+   "by_coin_pct": {
+    "BNB": -1.797,
+    "BTC": 3.203,
+    "ETH": -0.549,
+    "SOL": -1.209
+   },
+   "by_coin_n": {
+    "BNB": 7,
+    "BTC": 14,
+    "ETH": 10,
+    "SOL": 7
+   },
+   "by_year": {
+    "2019": [
+     4,
+     0.951,
+     50.0
+    ],
+    "2020": [
+     3,
+     -0.474,
+     33.0
+    ],
+    "2021": [
+     10,
+     -1.705,
+     40.0
+    ],
+    "2022": [
+     21,
+     0.875,
+     48.0
+    ]
+   },
+   "max_trade_share": null,
+   "max_coin_share": null,
+   "worst_week_pct_eq": -1.773,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -0.474,
+     "wins": 1
+    },
+    "mid_2021": {
+     "trades": 7,
+     "pnl_pct": -2.974,
+     "wins": 2
+    },
+    "bear_2022": {
+     "trades": 24,
+     "pnl_pct": 2.145,
+     "wins": 12
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 38,
+   "win_pct": 47.4,
+   "pf": 1.029,
+   "pnl_sum_pct": 0.363,
+   "net_pct": 0.21,
+   "expectancy_pct_eq": 0.0096,
+   "maxdd_pct": -5.15,
+   "sharpe": 0.036,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.253
+  },
+  "stress": {
+   "trades": 38,
+   "win_pct": 44.7,
+   "pf": 0.919,
+   "pnl_sum_pct": -1.092,
+   "net_pct": -1.24,
+   "expectancy_pct_eq": -0.0287,
+   "maxdd_pct": -5.55,
+   "sharpe": -0.101,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.295
+  },
+  "delay1h": {
+   "trades": 38,
+   "win_pct": 44.7,
+   "pf": 0.919,
+   "pnl_sum_pct": -1.074,
+   "net_pct": -1.22,
+   "expectancy_pct_eq": -0.0283,
+   "maxdd_pct": -5.71,
+   "sharpe": -0.095,
+   "max_consec_losses": 7,
+   "worst_trade_pct_eq": -1.199
+  },
+  "delay4h": {
+   "trades": 38,
+   "win_pct": 44.7,
+   "pf": 1.022,
+   "pnl_sum_pct": 0.287,
+   "net_pct": 0.11,
+   "expectancy_pct_eq": 0.0075,
+   "maxdd_pct": -6.04,
+   "sharpe": 0.027,
+   "max_consec_losses": 6,
+   "worst_trade_pct_eq": -1.489
+  },
+  "addon": {
+   "sharpe": 2.07,
+   "net_pct": 829.57,
+   "maxdd_pct": -24.89,
+   "paired": {
+    "d_sharpe": -0.02,
+    "ci": [
+     -0.117,
+     0.075
+    ],
+    "p_no_gain": 0.6488
+   },
+   "cand_trades": 38,
+   "cand_pnl_pct": -0.352,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 12,
+   "d_maxdd": 0.39
+  },
+  "repl": {
+   "sharpe": 1.905,
+   "net_pct": 672.02,
+   "maxdd_pct": -33.78,
+   "paired": {
+    "d_sharpe": -0.185,
+    "ci": [
+     -0.44,
+     0.033
+    ],
+    "p_no_gain": 0.9476
+   },
+   "cand_trades": 38,
+   "cand_pnl_pct": -0.352,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 2,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -8.5
+  }
+ },
+ "M4H-06": {
+  "cons": {
+   "trades": 38,
+   "bear_days": 631,
+   "bear_months": 20.73,
+   "trades_per_bear_month": 1.83,
+   "net_pct": 1.56,
+   "sharpe": 0.152,
+   "maxdd_pct": -5.2,
+   "time_in_mkt": 0.113,
+   "wins": 17,
+   "win_pct": 44.7,
+   "win_ci95": [
+    30.1,
+    60.3
+   ],
+   "pf": 1.133,
+   "pnl_sum_pct": 1.74,
+   "expectancy_pct_eq": 0.0458,
+   "avg_win_pct_eq": 0.874,
+   "avg_loss_pct_eq": -0.625,
+   "loss_to_win": 0.715,
+   "worst_trade_pct_eq": -1.274,
+   "best_trade_pct_eq": 3.205,
+   "worst_price_move_pct": -11.62,
+   "max_consec_losses": 4,
+   "avg_hold_days": 4.84,
+   "liquidations": 0,
+   "funding_pct_eq": 0.108,
+   "fees_pct_eq": 1.476,
+   "trade_t": 0.3,
+   "exit_reasons": {
+    "time": 18,
+    "stop": 13,
+    "tgt": 6,
+    "sig": 1
+   },
+   "by_coin_pct": {
+    "BNB": -1.797,
+    "BTC": 4.458,
+    "ETH": -0.057,
+    "SOL": -0.864
+   },
+   "by_coin_n": {
+    "BNB": 7,
+    "BTC": 14,
+    "ETH": 10,
+    "SOL": 7
+   },
+   "by_year": {
+    "2019": [
+     4,
+     1.277,
+     50.0
+    ],
+    "2020": [
+     3,
+     -0.362,
+     33.0
+    ],
+    "2021": [
+     10,
+     -1.65,
+     40.0
+    ],
+    "2022": [
+     21,
+     2.474,
+     48.0
+    ]
+   },
+   "max_trade_share": 1.842,
+   "max_coin_share": 2.562,
+   "worst_week_pct_eq": -1.773,
+   "episodes": {
+    "covid_2020": {
+     "trades": 3,
+     "pnl_pct": -0.362,
+     "wins": 1
+    },
+    "mid_2021": {
+     "trades": 7,
+     "pnl_pct": -2.974,
+     "wins": 2
+    },
+    "bear_2022": {
+     "trades": 24,
+     "pnl_pct": 3.798,
+     "wins": 12
+    }
+   }
+  },
+  "info": {
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "liquidations": 0,
+   "deferred_fills": 0,
+   "open_at_end": 0
+  },
+  "rules": {
+   "P1": true,
+   "P2": false,
+   "P3": false,
+   "P4": true,
+   "P5": false,
+   "P6": true,
+   "P7": false,
+   "P8": true
+  },
+  "normal": {
+   "trades": 38,
+   "win_pct": 47.4,
+   "pf": 1.193,
+   "pnl_sum_pct": 2.454,
+   "net_pct": 2.29,
+   "expectancy_pct_eq": 0.0646,
+   "maxdd_pct": -5.04,
+   "sharpe": 0.214,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.253
+  },
+  "stress": {
+   "trades": 38,
+   "win_pct": 44.7,
+   "pf": 1.074,
+   "pnl_sum_pct": 1.002,
+   "net_pct": 0.81,
+   "expectancy_pct_eq": 0.0264,
+   "maxdd_pct": -5.4,
+   "sharpe": 0.088,
+   "max_consec_losses": 4,
+   "worst_trade_pct_eq": -1.295
+  },
+  "delay1h": {
+   "trades": 38,
+   "win_pct": 44.7,
+   "pf": 1.089,
+   "pnl_sum_pct": 1.169,
+   "net_pct": 0.98,
+   "expectancy_pct_eq": 0.0308,
+   "maxdd_pct": -5.65,
+   "sharpe": 0.103,
+   "max_consec_losses": 7,
+   "worst_trade_pct_eq": -1.199
+  },
+  "delay4h": {
+   "trades": 38,
+   "win_pct": 44.7,
+   "pf": 1.208,
+   "pnl_sum_pct": 2.729,
+   "net_pct": 2.53,
+   "expectancy_pct_eq": 0.0718,
+   "maxdd_pct": -6.03,
+   "sharpe": 0.227,
+   "max_consec_losses": 6,
+   "worst_trade_pct_eq": -1.489
+  },
+  "addon": {
+   "sharpe": 2.085,
+   "net_pct": 848.52,
+   "maxdd_pct": -23.62,
+   "paired": {
+    "d_sharpe": -0.005,
+    "ci": [
+     -0.109,
+     0.105
+    ],
+    "p_no_gain": 0.523
+   },
+   "cand_trades": 38,
+   "cand_pnl_pct": 1.74,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 1,
+   "overlap_with_rs1_short_same_coin": 13,
+   "d_maxdd": 1.66
+  },
+  "repl": {
+   "sharpe": 1.922,
+   "net_pct": 688.06,
+   "maxdd_pct": -32.63,
+   "paired": {
+    "d_sharpe": -0.168,
+    "ci": [
+     -0.416,
+     0.053
+    ],
+    "p_no_gain": 0.9266
+   },
+   "cand_trades": 38,
+   "cand_pnl_pct": 1.74,
+   "cash_limited": 0,
+   "skipped_no_cash": 0,
+   "overlap_with_v12_long_same_coin": 2,
+   "overlap_with_rs1_short_same_coin": 0,
+   "d_maxdd": -7.35
+  }
+ }
+}

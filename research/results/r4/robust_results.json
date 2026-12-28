@@ -1,0 +1,858 @@
+{
+ "families": {
+  "RSF": {
+   "config": "RSF-12",
+   "params": {
+    "filt": "lowvol",
+    "tgt": 1.0
+   },
+   "met_P1_P3_P4_P5": false,
+   "profile": {
+    "trades": 29,
+    "bear_days": 631,
+    "bear_months": 20.73,
+    "trades_per_bear_month": 1.4,
+    "net_pct": 9.21,
+    "sharpe": 0.73,
+    "maxdd_pct": -4.57,
+    "time_in_mkt": 0.081,
+    "wins": 19,
+    "win_pct": 65.5,
+    "win_ci95": [
+     47.3,
+     80.1
+    ],
+    "pf": 2.007,
+    "pnl_sum_pct": 9.067,
+    "expectancy_pct_eq": 0.3127,
+    "avg_win_pct_eq": 0.951,
+    "avg_loss_pct_eq": -0.9,
+    "loss_to_win": 0.947,
+    "worst_trade_pct_eq": -2.203,
+    "best_trade_pct_eq": 1.57,
+    "worst_price_move_pct": -22.39,
+    "max_consec_losses": 4,
+    "avg_hold_days": 5.84,
+    "liquidations": 0,
+    "funding_pct_eq": 0.038,
+    "fees_pct_eq": 1.27,
+    "trade_t": 1.64,
+    "exit_reasons": {
+     "tgt": 18,
+     "stop": 6,
+     "time": 3,
+     "sig": 2
+    },
+    "by_coin_pct": {
+     "BNB": 0.644,
+     "BTC": 5.858,
+     "ETH": 4.127,
+     "SOL": -1.561
+    },
+    "by_coin_n": {
+     "BNB": 6,
+     "BTC": 9,
+     "ETH": 4,
+     "SOL": 10
+    },
+    "by_year": {
+     "2019": [
+      2,
+      1.609,
+      100.0
+     ],
+     "2020": [
+      1,
+      -0.653,
+      0.0
+     ],
+     "2021": [
+      5,
+      4.041,
+      80.0
+     ],
+     "2022": [
+      21,
+      4.071,
+      62.0
+     ]
+    },
+    "max_trade_share": 0.173,
+    "max_coin_share": 0.646,
+    "worst_week_pct_eq": -2.361,
+    "episodes": {
+     "covid_2020": {
+      "trades": 1,
+      "pnl_pct": -0.653,
+      "wins": 0
+     },
+     "mid_2021": {
+      "trades": 4,
+      "pnl_pct": 2.471,
+      "wins": 3
+     },
+     "bear_2022": {
+      "trades": 22,
+      "pnl_pct": 5.64,
+      "wins": 14
+     }
+    }
+   },
+   "profile_rules": {
+    "P1": false,
+    "P2": false,
+    "P3": true,
+    "P4": true,
+    "P5": false,
+    "P6": true,
+    "P7": false,
+    "P8": true
+   },
+   "random": {
+    "reps": 300,
+    "mean_trades": 27.8,
+    "pnl_mean": 1.19,
+    "pnl_p95": 10.13,
+    "pnl_max": 16.78,
+    "candidate_pnl": 9.067,
+    "pnl_percentile": 91.7,
+    "win_mean": 53.8,
+    "win_p95": 67.9,
+    "candidate_win": 65.5,
+    "win_percentile": 91.0
+   },
+   "R1": false,
+   "R2": true,
+   "eligible": false,
+   "sensitivity": {
+    "RSF-12~sma=40": {
+     "trades": 26,
+     "win_pct": 61.5,
+     "pf": 2.052,
+     "pnl_sum_pct": 9.086,
+     "net_pct": 8.95,
+     "expectancy_pct_eq": 0.3494,
+     "maxdd_pct": -5.99,
+     "sharpe": 0.557,
+     "max_consec_losses": 3,
+     "worst_trade_pct_eq": -1.464
+    },
+    "RSF-12~sma=60": {
+     "trades": 14,
+     "win_pct": 57.1,
+     "pf": 1.135,
+     "pnl_sum_pct": 1.044,
+     "net_pct": 0.86,
+     "expectancy_pct_eq": 0.0746,
+     "maxdd_pct": -5.46,
+     "sharpe": 0.103,
+     "max_consec_losses": 3,
+     "worst_trade_pct_eq": -2.02
+    },
+    "RSF-12~regime=80": {
+     "trades": 28,
+     "win_pct": 67.9,
+     "pf": 2.251,
+     "pnl_sum_pct": 10.044,
+     "net_pct": 10.29,
+     "expectancy_pct_eq": 0.3587,
+     "maxdd_pct": -2.95,
+     "sharpe": 0.821,
+     "max_consec_losses": 3,
+     "worst_trade_pct_eq": -2.203
+    },
+    "RSF-12~regime=120": {
+     "trades": 29,
+     "win_pct": 65.5,
+     "pf": 1.907,
+     "pnl_sum_pct": 8.594,
+     "net_pct": 8.69,
+     "expectancy_pct_eq": 0.2963,
+     "maxdd_pct": -4.57,
+     "sharpe": 0.69,
+     "max_consec_losses": 4,
+     "worst_trade_pct_eq": -2.203
+    },
+    "RSF-12~stop_win=3": {
+     "trades": 29,
+     "win_pct": 65.5,
+     "pf": 2.112,
+     "pnl_sum_pct": 9.281,
+     "net_pct": 9.46,
+     "expectancy_pct_eq": 0.32,
+     "maxdd_pct": -4.57,
+     "sharpe": 0.753,
+     "max_consec_losses": 4,
+     "worst_trade_pct_eq": -1.667
+    },
+    "RSF-12~stop_win=7": {
+     "trades": 29,
+     "win_pct": 65.5,
+     "pf": 1.891,
+     "pnl_sum_pct": 8.598,
+     "net_pct": 8.68,
+     "expectancy_pct_eq": 0.2965,
+     "maxdd_pct": -4.57,
+     "sharpe": 0.68,
+     "max_consec_losses": 4,
+     "worst_trade_pct_eq": -2.726
+    }
+   },
+   "rules_R": {
+    "R1": false,
+    "R2": true,
+    "R3": true,
+    "R4": false,
+    "R5": true
+   },
+   "R3_detail": {
+    "perturbations_ok": 5,
+    "of": 6,
+    "family_grid_net_positive": 16,
+    "family_grid": 16
+   },
+   "dsr": {
+    "dsr": 0.0946,
+    "sr0_ann": 1.427,
+    "N": 357
+   },
+   "dsr_round2_sr0_2.03": 0.0072,
+   "psr_vs_zero": 0.9152,
+   "sharpe_ci95": [
+    -0.447,
+    0.752,
+    1.774
+   ],
+   "boot_p_sharpe_le_0": 0.0976
+  },
+  "EXH": {
+   "config": "EXH-03",
+   "params": {
+    "trig": "rsi",
+    "k": 1.5,
+    "tgt": 1.5
+   },
+   "met_P1_P3_P4_P5": false,
+   "profile": {
+    "trades": 42,
+    "bear_days": 631,
+    "bear_months": 20.73,
+    "trades_per_bear_month": 2.03,
+    "net_pct": 1.28,
+    "sharpe": 0.117,
+    "maxdd_pct": -8.34,
+    "time_in_mkt": 0.11,
+    "wins": 19,
+    "win_pct": 45.2,
+    "win_ci95": [
+     31.2,
+     60.1
+    ],
+    "pf": 1.096,
+    "pnl_sum_pct": 1.577,
+    "expectancy_pct_eq": 0.0375,
+    "avg_win_pct_eq": 0.943,
+    "avg_loss_pct_eq": -0.711,
+    "loss_to_win": 0.753,
+    "worst_trade_pct_eq": -1.66,
+    "best_trade_pct_eq": 1.632,
+    "worst_price_move_pct": -13.31,
+    "max_consec_losses": 5,
+    "avg_hold_days": 4.52,
+    "liquidations": 0,
+    "funding_pct_eq": 0.289,
+    "fees_pct_eq": 1.66,
+    "trade_t": 0.25,
+    "exit_reasons": {
+     "time": 16,
+     "stop": 13,
+     "tgt": 7,
+     "sig": 6
+    },
+    "by_coin_pct": {
+     "BNB": -1.174,
+     "BTC": 4.082,
+     "ETH": -2.355,
+     "SOL": 1.023
+    },
+    "by_coin_n": {
+     "BNB": 8,
+     "BTC": 16,
+     "ETH": 12,
+     "SOL": 6
+    },
+    "by_year": {
+     "2019": [
+      2,
+      -0.193,
+      0.0
+     ],
+     "2020": [
+      5,
+      -2.527,
+      20.0
+     ],
+     "2021": [
+      8,
+      -1.834,
+      25.0
+     ],
+     "2022": [
+      27,
+      6.131,
+      59.0
+     ]
+    },
+    "max_trade_share": 1.035,
+    "max_coin_share": 2.589,
+    "worst_week_pct_eq": -2.945,
+    "episodes": {
+     "covid_2020": {
+      "trades": 4,
+      "pnl_pct": -1.668,
+      "wins": 1
+     },
+     "mid_2021": {
+      "trades": 6,
+      "pnl_pct": -2.714,
+      "wins": 1
+     },
+     "bear_2022": {
+      "trades": 28,
+      "pnl_pct": 7.16,
+      "wins": 17
+     }
+    }
+   },
+   "profile_rules": {
+    "P1": true,
+    "P2": false,
+    "P3": false,
+    "P4": true,
+    "P5": false,
+    "P6": false,
+    "P7": false,
+    "P8": true
+   },
+   "random": {
+    "reps": 300,
+    "mean_trades": 39.4,
+    "pnl_mean": -0.96,
+    "pnl_p95": 9.07,
+    "pnl_max": 20.2,
+    "candidate_pnl": 1.577,
+    "pnl_percentile": 62.7,
+    "win_mean": 46.6,
+    "win_p95": 60.0,
+    "candidate_win": 45.2,
+    "win_percentile": 43.0
+   },
+   "R1": false,
+   "R2": false,
+   "eligible": false,
+   "dsr": {
+    "dsr": 0.0088,
+    "sr0_ann": 1.427,
+    "N": 357
+   },
+   "dsr_round2_sr0_2.03": 0.0003,
+   "psr_vs_zero": 0.5842,
+   "sharpe_ci95": [
+    -0.927,
+    0.132,
+    1.198
+   ],
+   "boot_p_sharpe_le_0": 0.4042
+  },
+  "TRL": {
+   "config": "TRL-04",
+   "params": {
+    "entry": "brk",
+    "mult": 3.0,
+    "btc200": false
+   },
+   "met_P1_P3_P4_P5": false,
+   "profile": {
+    "trades": 49,
+    "bear_days": 631,
+    "bear_months": 20.73,
+    "trades_per_bear_month": 2.36,
+    "net_pct": 13.44,
+    "sharpe": 0.298,
+    "maxdd_pct": -21.06,
+    "time_in_mkt": 0.383,
+    "wins": 20,
+    "win_pct": 40.8,
+    "win_ci95": [
+     28.2,
+     54.8
+    ],
+    "pf": 1.422,
+    "pnl_sum_pct": 16.558,
+    "expectancy_pct_eq": 0.3379,
+    "avg_win_pct_eq": 2.791,
+    "avg_loss_pct_eq": -1.354,
+    "loss_to_win": 0.485,
+    "worst_trade_pct_eq": -2.804,
+    "best_trade_pct_eq": 9.417,
+    "worst_price_move_pct": -39.38,
+    "max_consec_losses": 10,
+    "avg_hold_days": 20.44,
+    "liquidations": 0,
+    "funding_pct_eq": -2.502,
+    "fees_pct_eq": 1.927,
+    "trade_t": 0.91,
+    "exit_reasons": {
+     "stop": 31,
+     "sig": 10,
+     "time": 8
+    },
+    "by_coin_pct": {
+     "BNB": -2.329,
+     "BTC": 10.422,
+     "ETH": 1.021,
+     "SOL": 7.445
+    },
+    "by_coin_n": {
+     "BNB": 12,
+     "BTC": 15,
+     "ETH": 13,
+     "SOL": 9
+    },
+    "by_year": {
+     "2019": [
+      3,
+      0.749,
+      67.0
+     ],
+     "2020": [
+      6,
+      4.2,
+      50.0
+     ],
+     "2021": [
+      16,
+      -4.011,
+      31.0
+     ],
+     "2022": [
+      24,
+      15.62,
+      42.0
+     ]
+    },
+    "max_trade_share": 0.569,
+    "max_coin_share": 0.629,
+    "worst_week_pct_eq": -3.634,
+    "episodes": {
+     "covid_2020": {
+      "trades": 3,
+      "pnl_pct": 5.685,
+      "wins": 3
+     },
+     "mid_2021": {
+      "trades": 9,
+      "pnl_pct": -3.278,
+      "wins": 3
+     },
+     "bear_2022": {
+      "trades": 27,
+      "pnl_pct": 18.479,
+      "wins": 12
+     }
+    }
+   },
+   "profile_rules": {
+    "P1": true,
+    "P2": false,
+    "P3": false,
+    "P4": false,
+    "P5": false,
+    "P6": false,
+    "P7": false,
+    "P8": true
+   },
+   "random": {
+    "reps": 300,
+    "mean_trades": 35.3,
+    "pnl_mean": 9.7,
+    "pnl_p95": 24.47,
+    "pnl_max": 33.29,
+    "candidate_pnl": 16.558,
+    "pnl_percentile": 79.0,
+    "win_mean": 37.8,
+    "win_p95": 50.0,
+    "candidate_win": 40.8,
+    "win_percentile": 68.7
+   },
+   "R1": false,
+   "R2": false,
+   "eligible": false,
+   "dsr": {
+    "dsr": 0.0174,
+    "sr0_ann": 1.427,
+    "N": 357
+   },
+   "dsr_round2_sr0_2.03": 0.0006,
+   "psr_vs_zero": 0.7108,
+   "sharpe_ci95": [
+    -0.685,
+    0.306,
+    1.119
+   ],
+   "boot_p_sharpe_le_0": 0.2602
+  },
+  "M4H": {
+   "config": "M4H-01",
+   "params": {
+    "trig": "sma",
+    "tgt": 1.0
+   },
+   "met_P1_P3_P4_P5": false,
+   "profile": {
+    "trades": 191,
+    "bear_days": 631,
+    "bear_months": 20.73,
+    "trades_per_bear_month": 9.21,
+    "net_pct": 10.6,
+    "sharpe": 0.383,
+    "maxdd_pct": -10.99,
+    "time_in_mkt": 0.261,
+    "wins": 104,
+    "win_pct": 54.5,
+    "win_ci95": [
+     47.4,
+     61.4
+    ],
+    "pf": 1.194,
+    "pnl_sum_pct": 11.385,
+    "expectancy_pct_eq": 0.0596,
+    "avg_win_pct_eq": 0.675,
+    "avg_loss_pct_eq": -0.676,
+    "loss_to_win": 1.002,
+    "worst_trade_pct_eq": -1.483,
+    "best_trade_pct_eq": 2.74,
+    "worst_price_move_pct": -22.19,
+    "max_consec_losses": 7,
+    "avg_hold_days": 2.92,
+    "liquidations": 0,
+    "funding_pct_eq": -2.087,
+    "fees_pct_eq": 7.35,
+    "trade_t": 1.04,
+    "exit_reasons": {
+     "tgt": 90,
+     "stop": 71,
+     "time": 30
+    },
+    "by_coin_pct": {
+     "BNB": -3.625,
+     "BTC": 7.616,
+     "ETH": 3.442,
+     "SOL": 3.952
+    },
+    "by_coin_n": {
+     "BNB": 35,
+     "BTC": 67,
+     "ETH": 44,
+     "SOL": 45
+    },
+    "by_year": {
+     "2019": [
+      13,
+      3.503,
+      77.0
+     ],
+     "2020": [
+      11,
+      -1.813,
+      18.0
+     ],
+     "2021": [
+      39,
+      4.878,
+      59.0
+     ],
+     "2022": [
+      128,
+      4.818,
+      54.0
+     ]
+    },
+    "max_trade_share": 0.241,
+    "max_coin_share": 0.669,
+    "worst_week_pct_eq": -4.351,
+    "episodes": {
+     "covid_2020": {
+      "trades": 10,
+      "pnl_pct": -1.054,
+      "wins": 2
+     },
+     "mid_2021": {
+      "trades": 25,
+      "pnl_pct": 2.162,
+      "wins": 14
+     },
+     "bear_2022": {
+      "trades": 142,
+      "pnl_pct": 7.534,
+      "wins": 78
+     }
+    }
+   },
+   "profile_rules": {
+    "P1": true,
+    "P2": false,
+    "P3": false,
+    "P4": true,
+    "P5": false,
+    "P6": false,
+    "P7": false,
+    "P8": false
+   },
+   "random": {
+    "reps": 300,
+    "mean_trades": 170.1,
+    "pnl_mean": -0.44,
+    "pnl_p95": 10.92,
+    "pnl_max": 23.46,
+    "candidate_pnl": 11.385,
+    "pnl_percentile": 95.0,
+    "win_mean": 51.2,
+    "win_p95": 56.3,
+    "candidate_win": 54.5,
+    "win_percentile": 85.3
+   },
+   "R1": false,
+   "R2": false,
+   "eligible": false,
+   "sensitivity": {
+    "M4H-01~sma4=40": {
+     "trades": 208,
+     "win_pct": 52.4,
+     "pf": 1.116,
+     "pnl_sum_pct": 7.763,
+     "net_pct": 5.08,
+     "expectancy_pct_eq": 0.0373,
+     "maxdd_pct": -10.45,
+     "sharpe": 0.205,
+     "max_consec_losses": 9,
+     "worst_trade_pct_eq": -1.793
+    },
+    "M4H-01~sma4=60": {
+     "trades": 184,
+     "win_pct": 51.6,
+     "pf": 1.09,
+     "pnl_sum_pct": 5.59,
+     "net_pct": 4.24,
+     "expectancy_pct_eq": 0.0304,
+     "maxdd_pct": -17.55,
+     "sharpe": 0.185,
+     "max_consec_losses": 10,
+     "worst_trade_pct_eq": -3.545
+    },
+    "M4H-01~stop_win=8": {
+     "trades": 205,
+     "win_pct": 55.1,
+     "pf": 1.177,
+     "pnl_sum_pct": 10.679,
+     "net_pct": 9.87,
+     "expectancy_pct_eq": 0.0521,
+     "maxdd_pct": -10.92,
+     "sharpe": 0.381,
+     "max_consec_losses": 7,
+     "worst_trade_pct_eq": -1.437
+    },
+    "M4H-01~stop_win=18": {
+     "trades": 182,
+     "win_pct": 53.3,
+     "pf": 1.191,
+     "pnl_sum_pct": 11.48,
+     "net_pct": 10.54,
+     "expectancy_pct_eq": 0.0631,
+     "maxdd_pct": -12.08,
+     "sharpe": 0.369,
+     "max_consec_losses": 9,
+     "worst_trade_pct_eq": -2.15
+    },
+    "M4H-01~regime=80": {
+     "trades": 196,
+     "win_pct": 52.6,
+     "pf": 1.118,
+     "pnl_sum_pct": 7.096,
+     "net_pct": 5.99,
+     "expectancy_pct_eq": 0.0362,
+     "maxdd_pct": -10.93,
+     "sharpe": 0.242,
+     "max_consec_losses": 13,
+     "worst_trade_pct_eq": -1.437
+    },
+    "M4H-01~regime=120": {
+     "trades": 190,
+     "win_pct": 54.2,
+     "pf": 1.175,
+     "pnl_sum_pct": 10.266,
+     "net_pct": 9.37,
+     "expectancy_pct_eq": 0.054,
+     "maxdd_pct": -10.99,
+     "sharpe": 0.346,
+     "max_consec_losses": 7,
+     "worst_trade_pct_eq": -1.483
+    }
+   },
+   "rules_R": {
+    "R1": false,
+    "R2": false,
+    "R3": false,
+    "R4": false,
+    "R5": true
+   },
+   "R3_detail": {
+    "perturbations_ok": 0,
+    "of": 6,
+    "family_grid_net_positive": 5,
+    "family_grid": 6
+   },
+   "dsr": {
+    "dsr": 0.0279,
+    "sr0_ann": 1.427,
+    "N": 357
+   },
+   "dsr_round2_sr0_2.03": 0.0013,
+   "psr_vs_zero": 0.7583,
+   "sharpe_ci95": [
+    -0.564,
+    0.387,
+    1.24
+   ],
+   "boot_p_sharpe_le_0": 0.2076
+  }
+ },
+ "global": {
+  "N_cumulative": 357,
+  "var_trial_sharpe_ann": 0.2342,
+  "expected_max_z_N": 2.95,
+  "pbo_all_configs": {
+   "pbo": 0.25,
+   "splits": 20,
+   "median_oos_sharpe_of_is_best": 0.439
+  },
+  "reality_check_vs_cash": {
+   "best_index": 1,
+   "stat": 0.005779102718683161,
+   "p": 0.4064,
+   "n_strategies": 37
+  },
+  "pbo_by_family": {
+   "RSF": {
+    "pbo": 0.9,
+    "splits": 20,
+    "median_oos_sharpe_of_is_best": 0.503
+   },
+   "EXH": {
+    "pbo": 0.75,
+    "splits": 20,
+    "median_oos_sharpe_of_is_best": -1.056
+   },
+   "TRL": {
+    "pbo": 0.4,
+    "splits": 20,
+    "median_oos_sharpe_of_is_best": 0.223
+   },
+   "M4H": {
+    "pbo": 0.4,
+    "splits": 20,
+    "median_oos_sharpe_of_is_best": 0.357
+   }
+  },
+  "grid_net_positive": {
+   "RSF": "16/16",
+   "EXH": "1/9",
+   "TRL": "6/6",
+   "M4H": "5/6"
+  },
+  "configs_meeting_all_profile_rules": [],
+  "configs_win_ge_60": [
+   "RSF-11",
+   "RSF-12",
+   "EXH-05"
+  ]
+ },
+ "family_best": {
+  "RSF": {
+   "config": "RSF-12",
+   "met_P1_P3_P4_P5": false,
+   "pool": [
+    "RSF-01",
+    "RSF-02",
+    "RSF-04",
+    "RSF-06",
+    "RSF-07",
+    "RSF-08",
+    "RSF-09",
+    "RSF-10",
+    "RSF-12",
+    "RSF-13",
+    "RSF-14",
+    "RSF-15",
+    "RSF-16"
+   ]
+  },
+  "EXH": {
+   "config": "EXH-03",
+   "met_P1_P3_P4_P5": false,
+   "pool": [
+    "EXH-03"
+   ]
+  },
+  "TRL": {
+   "config": "TRL-04",
+   "met_P1_P3_P4_P5": false,
+   "pool": [
+    "TRL-01",
+    "TRL-02",
+    "TRL-03",
+    "TRL-04",
+    "TRL-05",
+    "TRL-06"
+   ]
+  },
+  "M4H": {
+   "config": "M4H-01",
+   "met_P1_P3_P4_P5": false,
+   "pool": [
+    "M4H-01",
+    "M4H-02",
+    "M4H-03",
+    "M4H-04",
+    "M4H-06"
+   ]
+  }
+ },
+ "RS1_random": {
+  "reps": 300,
+  "mean_trades": 33.3,
+  "pnl_mean": 2.02,
+  "pnl_p95": 14.24,
+  "pnl_max": 24.06,
+  "candidate_pnl": 19.524,
+  "pnl_percentile": 98.3,
+  "win_mean": 41.9,
+  "win_p95": 55.9,
+  "candidate_win": 52.8,
+  "win_percentile": 89.7
+ },
+ "shortlist": [
+  "M4H-01",
+  "RSF-12"
+ ],
+ "shortlist_eligible": [],
+ "RS1_dsr": {
+  "dsr": {
+   "dsr": 0.1411,
+   "sr0_ann": 1.427,
+   "N": 357
+  },
+  "dsr_round2_sr0_2.03": 0.0125,
+  "psr_vs_zero": 0.954
+ }
+}
