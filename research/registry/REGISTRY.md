@@ -1,6 +1,6 @@
 # Experiment registry (generated from trials.jsonl; do not edit)
 
-Hash chain verified: 361 entries. Last hash `63c8def6c30f5363fa835f62f149e71297d9dabc8e7615413ca4baa595525a8c`.
+Hash chain verified: 364 entries. Last hash `6a8e5b88c58c3ee903589d57bf572136fb47b0e7c0762ae1aff988714eeef2d6`.
 
 Counters: N0 = 274; feature tests 40 / 40; configurations 34 / 60 in 4 / 6 families (BRD, CSMN, SHK, TOM); validation looks 3 / 3; cumulative N = 403.
 

@@ -73,3 +73,15 @@ market tops only (weak evidence, paper-tracking at most). Nothing implemented. C
 
 `registry.py` keeps a separate round-5 budget (entries with `round=5`: 30 configurations in 4 families, 16
 perturbations, 1 full-history look); the counters of rounds 3 and 4 are unchanged.
+
+## Round 6 (2026-12-28): price scenarios 2027-2030 (descriptive, not a strategy trial)
+
+Report: `docs/research/round6/PRICE_SCENARIOS_2027_2030.md`. Probabilistic scenario bands per month for BTC / ETH / SOL /
+BNB, not forecasts. Nothing selected, nothing implemented. Cumulative N unchanged (403).
+
+| File | Purpose |
+|---|---|
+| `r6_projection.py` | joint stationary block bootstrap of monthly log returns (variants RAW / SHRUNK / ZERO drift), halving-cycle analogs, calibration from past anchors; writes `results/r6/` (`monthly_<COIN>.csv`, `summary.json`, `tables.md`, calibration CSVs) |
+| `tests/test_r6.py` | seed reproducibility, nothing after the anchor is used, drift variants, analog alignment, budgets untouched |
+
+Registry: `PROJ-R6-FULL`, kind `engine_check` with `round=6` (opens D+V+H, counts against no budget).
