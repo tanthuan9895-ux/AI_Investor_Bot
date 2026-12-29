@@ -45,3 +45,12 @@ nginx/certs/
 # Research data snapshot (large, outside git)
 research_data/
 research/results/dev_returns.csv
+
+# Secrets and local Claude settings
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials.json
+.claude/settings.local.json
