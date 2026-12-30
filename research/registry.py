@@ -11,6 +11,9 @@ them; N_cumulative counts every configuration and every sensitivity perturbation
 
 Round 5 (2026-12-28, cycle-aware DCA research) works the same way with round=5 and BUDGET_R5 (config <= 30 in <= 4
 families, sensitivity <= 16, validation_look <= 1: the single full-history run, see r5_freeze.py).
+
+Round 8 (2026-12-30, daily-profit research) likewise: round=8 and BUDGET_R8 (config <= 30 in <= 4 families,
+sensitivity <= 12, validation_look <= 1: the single full-history run, see r8_freeze.py).
 """
 import hashlib, json, os
 from datetime import datetime, timezone
@@ -21,7 +24,8 @@ N0 = 274
 BUDGET = {'feature_test': 40, 'config': 60, 'validation_look': 3, 'families': 6}
 BUDGET_R4 = {'config': 40, 'families': 4, 'sensitivity': 12, 'validation_look': 2}
 BUDGET_R5 = {'config': 30, 'families': 4, 'sensitivity': 16, 'validation_look': 1}
-ROUND_BUDGET = {4: BUDGET_R4, 5: BUDGET_R5}
+BUDGET_R8 = {'config': 30, 'families': 4, 'sensitivity': 12, 'validation_look': 1}
+ROUND_BUDGET = {4: BUDGET_R4, 5: BUDGET_R5, 8: BUDGET_R8}
 
 
 class BudgetExceeded(RuntimeError):
@@ -57,11 +61,11 @@ def counters():
     allpre = [e for e in es if e['event'] == 'prereg']
     pre = [e for e in allpre if e.get('round') not in ROUND_BUDGET]
     cfg = [e for e in pre if e['kind'] == 'config']
-    r4 = _round_counters(allpre, 4); r5 = _round_counters(allpre, 5)
+    r4 = _round_counters(allpre, 4); r5 = _round_counters(allpre, 5); r8 = _round_counters(allpre, 8)
     return {'N0': N0, 'feature_tests': sum(e['kind'] == 'feature_test' for e in pre), 'configs': len(cfg),
             'families': sorted({e['family'] for e in cfg}), 'validation_looks': sum(e['kind'] == 'validation_look' for e in pre),
-            'r4': r4, 'r5': r5,
-            'N_cumulative': N0 + len(cfg) + sum(r['configs'] + r['sensitivity'] for r in (r4, r5)), 'entries': len(es)}
+            'r4': r4, 'r5': r5, 'r8': r8,
+            'N_cumulative': N0 + len(cfg) + sum(r['configs'] + r['sensitivity'] for r in (r4, r5, r8)), 'entries': len(es)}
 
 
 def _append(e):

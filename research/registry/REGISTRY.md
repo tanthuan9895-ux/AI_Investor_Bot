@@ -1,8 +1,8 @@
 # Experiment registry (generated from trials.jsonl; do not edit)
 
-Hash chain verified: 364 entries. Last hash `6a8e5b88c58c3ee903589d57bf572136fb47b0e7c0762ae1aff988714eeef2d6`.
+Hash chain verified: 492 entries. Last hash `443b8a550d9674f18c22f44150d4d81e6de5b36c80ceb909f285f80cdb77f4c8`.
 
-Counters: N0 = 274; feature tests 40 / 40; configurations 34 / 60 in 4 / 6 families (BRD, CSMN, SHK, TOM); validation looks 3 / 3; cumulative N = 403.
+Counters: N0 = 274; feature tests 40 / 40; configurations 34 / 60 in 4 / 6 families (BRD, CSMN, SHK, TOM); validation looks 3 / 3; cumulative N = 443.
 
 Prior trials (N0): `docs/research/prior_research/round1/registry.md` (151), `round2/registry.md` (113), in-app PULLBACK v1-v10 (10).
 
@@ -17,6 +17,8 @@ Prior trials (N0): `docs/research/prior_research/round1/registry.md` (151), `rou
 - seq 265 2026-12-28T03:30:26+00:00 **R4-FINAL**: Round 4 final statuses (frozen rules of FREEZE-R4). D statuses of the 37 configurations: {"INCONCLUSIVE": 13, "FAIL": 24}. No configuration meets P2 (win rate >= 60 % with Wilson lower bound >= 50 %) together with the other profile rules; none was eligible for validation by rule. Validation run (shortlist filled by the fallback rule): M4H-01 FAIL (D PF 1.19 < 1.2; V net pnl -5.73 % of equity, PF 0.91, win 50.0 %, streak 11); RSF-12 INCONCLUSIVE (D 29 trades, win 65.5 % CI [47.3, 80.1], PF 2.01, random-entry percentile 91.7; V 24 trades, win 50.0 %, PF 1.48, +4.37 %; H 2 trades, both lost). Neither is better than RS-1 by the frozen comparison. Recommendation: add nothing; keep RS-1. Cumulativ
 - seq 266 2026-12-28T04:39:16+00:00 **FREEZE-R5** rules frozen, spec hash `e14cf358462bd861`, data manifest `82729b3d507fe0ad…` (text: `research/r5_freeze.py`, `VALIDATION_METHODOLOGY.md`)
 - seq 361 2026-12-28T05:23:40+00:00 **R5-FINAL**: Round 5 final (frozen rules of FREEZE-R5, single full-history run, no out-of-sample data). Families: MM FAIL (0 pass / 3 inconclusive / 6 fail), DD INCONCLUSIVE (0/6/1), HAL PASS (2/5/0: HAL-05 and HAL-06, calendar with profit-taking), CMB FAIL (0/0/7; the Mayer > 2.4 sell rule never triggered on a pay day). HAL-05: IRR 30.28 % vs plain DCA 21.94 %, final value 1.465 x plain, max DD -67.0 % vs -76.6 %; rests on two tops (2021-11, 2025-10) 17.9 and 17.5 months after the halving; 60 % of circular shifts of its schedule end below plain DCA (shift -12 months: 0.73); deflated Sharpe 0.03, paired bootstrap P(no gain) 0.22. Post-hoc listing of the registered circular shifts in results/r5/shift.json
+- seq 368 2026-12-30T09:19:21+00:00 **FREEZE-R8** rules frozen, spec hash `a152ecbe816997f6`, data manifest `82729b3d507fe0ad…` (text: `research/r8_freeze.py`, `VALIDATION_METHODOLOGY.md`)
+- seq 492 2026-12-30T09:38:25+00:00 **R8-RUN-NOTE**: Round 8: r8_run.py was executed twice on 2026-12-30. The second execution only replaced last-price highs by mark-price highs in the carry margin monitor (diagnostic, no effect on P&L) and added descriptive columns (by-year results, Bonferroni p with N, PSR versus Sharpe 2.03). All day-level profiles, rule outcomes and statuses of the 28 configurations are identical in both executions (checked field by field). Verdicts: CAR INCONCLUSIVE, IDS FAIL, SCP FAIL; no configuration has every active day positive; no PASS. A grid family was not registered. Nothing implemented.
 
 ## Feature tests (tier D)
 
@@ -178,7 +180,7 @@ Budget: configurations 37 / 40 in 4 / 4 families (EXH, M4H, RSF, TRL); sensitivi
 
 # Round 5: cycle-aware DCA research (2026-12-28)
 
-Budget: configurations 30 / 30 in 4 / 4 families (CMB, DD, HAL, MM); sensitivity perturbations 16 / 16; full-history looks 1 / 1. Rules: entry **FREEZE-R5** (text: `research/r5_freeze.py`). Cumulative N = 403.
+Budget: configurations 30 / 30 in 4 / 4 families (CMB, DD, HAL, MM); sensitivity perturbations 16 / 16; full-history looks 1 / 1. Rules: entry **FREEZE-R5** (text: `research/r5_freeze.py`). Cumulative N = 443.
 
 ## Round 5 configurations (full history 2018-04-01 .. 2026-12-21, CONSERVATIVE, versus plain DCA of the same mix)
 
@@ -239,3 +241,61 @@ Budget: configurations 30 / 30 in 4 / 4 families (CMB, DD, HAL, MM); sensitivity
 ## Round 5 full-history look
 
 - seq 313 2026-12-28T04:39:18+00:00 **VL-R5-FULL** registered. Result: `{"families": {"CMB": "FAIL", "DD": "INCONCLUSIVE", "HAL": "PASS", "MM": "FAIL"}, "status_counts": {"FAIL": 14, "INCONCLUSIVE": 14, "PASS": 2}}`
+
+# Round 8: daily-profit research (2026-12-30)
+
+Budget: configurations 28 / 30 in 3 / 4 families (CAR, IDS, SCP); sensitivity perturbations 12 / 12; full-history looks 1 / 1. Rules: entry **FREEZE-R8** (text: `research/r8_freeze.py`). Cumulative N = 443.
+
+## Round 8 configurations (tier D from 2019-09-11, CONSERVATIVE; V and H from the same single run)
+
+| seq | id | family | registered | params | active % of scope days | positive days % | 95 % CI | net % | per year % | day PF | worst day % | worst month % | max DD % | losing streak | V positive days % | V net % | H positive days % | H net % | rules E0 D1..D7 V1 | status | DSR | Holm p |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 369 | CAR-01 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": null, "coins": ["BTCUSDT"], "thr": 0.0}` | 100.0 | 74.1 | [71.5, 76.5] | 29.548 | 8.136 | 5.352 | -0.563 | -0.555 | -1.271 | 6 | 78.5 | 13.228 | 85.6 | 1.174 | YYY-YYY-Y | INCONCLUSIVE | 0.015 | 0.0 |
+| 370 | CAR-02 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": null, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.0}` | 100.0 | 61.5 | [58.7, 64.2] | 13.865 | 4.001 | 1.87 | -4.17 | -5.201 | -6.369 | 25 | 64.6 | 5.821 | 81.0 | 0.896 | YYY--Y--Y | INCONCLUSIVE | 0.0 | 0.3332 |
+| 371 | CAR-03 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": 7, "coins": ["BTCUSDT"], "thr": 0.0}` | 89.3 | 75.1 | [72.4, 77.6] | 21.267 | 5.999 | 2.76 | -0.572 | -0.698 | -1.735 | 8 | 80.2 | 8.542 | 85.6 | 1.199 | YYY--Y--Y | INCONCLUSIVE | 0.0 | 0.0001 |
+| 372 | CAR-04 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": 7, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.0}` | 96.1 | 68.4 | [65.7, 71.0] | 19.749 | 5.597 | 3.124 | -0.481 | -0.599 | -1.479 | 9 | 69.1 | 2.869 | 74.1 | 0.356 | YYYY-Y--Y | INCONCLUSIVE | 0.0 | 0.0001 |
+| 373 | CAR-05 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": 3, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.0}` | 96.9 | 64.8 | [62.0, 67.5] | 14.97 | 4.305 | 2.161 | -0.307 | -0.783 | -4.385 | 11 | 62.6 | -3.589 | 66.1 | -1.27 | YYYY-Y--- | FAIL | 0.0 | 0.0099 |
+| 374 | CAR-06 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": 30, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.0}` | 95.6 | 72.7 | [70.1, 75.2] | 23.789 | 6.661 | 4.987 | -0.477 | -0.321 | -0.578 | 9 | 75.5 | 7.56 | 79.9 | 0.835 | YYYY-YY-Y | INCONCLUSIVE | 0.0 | 0.0 |
+| 375 | CAR-07 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": 7, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.05}` | 85.5 | 68.5 | [65.6, 71.3] | 18.03 | 5.136 | 3.028 | -0.494 | -0.459 | -2.331 | 8 | 66.8 | -1.723 | 52.5 | -2.562 | YYYY-Y--- | FAIL | 0.0 | 0.0004 |
+| 376 | CAR-08 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": 7, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.1}` | 65.4 | 72.4 | [69.2, 75.4] | 18.805 | 5.344 | 3.684 | -0.487 | -0.519 | -0.87 | 8 | 73.4 | 2.137 | 0.0 | -0.335 | YYYY-Y--Y | INCONCLUSIVE | 0.0 | 0.0002 |
+| 377 | CAR-09 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": 7, "coins": ["BTCUSDT"], "thr": 0.05}` | 71.4 | 76.9 | [74.0, 79.6] | 16.737 | 4.787 | 2.269 | -0.575 | -0.958 | -3.673 | 6 | 81.4 | -0.942 | 77.2 | -1.617 | YYYYYY--- | FAIL | 0.0 | 0.0063 |
+| 378 | CAR-10 | CAR | 2026-12-30T09:19:21+00:00 | `{"L": 7, "coins": ["BTCUSDT", "ETHUSDT"], "thr": 0.0}` | 95.5 | 76.1 | [73.5, 78.5] | 27.192 | 7.538 | 3.691 | -0.633 | -0.631 | -1.896 | 11 | 81.4 | 8.839 | 83.9 | 0.789 | YYY--Y--Y | INCONCLUSIVE | 0.0 | 0.0 |
+| 379 | IDS-01 | IDS | 2026-12-30T09:19:21+00:00 | `{"cond": "bear", "entry_hour": 0, "stop_atr": 1.0}` | 100.0 | 44.8 | [41.0, 48.7] | -50.066 | -18.928 | 0.852 | -7.327 | -17.138 | -58.563 | 11 | 41.6 | -67.871 | 37.5 | -5.293 | Y-------- | FAIL | 0.0 | 1.0 |
+| 380 | IDS-02 | IDS | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "entry_hour": 0, "stop_atr": 1.0}` | 82.9 | 45.9 | [41.7, 50.2] | -32.611 | -11.242 | 0.875 | -4.839 | -12.663 | -38.286 | 8 | 41.2 | -57.824 | 39.0 | 9.602 | Y-------- | FAIL | 0.0 | 1.0 |
+| 381 | IDS-03 | IDS | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "entry_hour": 0, "stop_atr": 0.5, "tgt_R": 2.0}` | 82.9 | 43.6 | [39.4, 47.9] | -37.641 | -13.298 | 0.824 | -3.312 | -12.871 | -40.467 | 8 | 38.9 | -51.642 | 39.0 | 5.737 | Y-------- | FAIL | 0.0 | 1.0 |
+| 382 | IDS-04 | IDS | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "entry_hour": 0, "stop_atr": 1.0, "tgt_R": 1.0}` | 82.9 | 47.6 | [43.4, 51.9] | -29.566 | -10.049 | 0.882 | -4.839 | -12.185 | -35.728 | 6 | 41.6 | -58.365 | 40.3 | 3.605 | Y---Y---- | FAIL | 0.0 | 1.0 |
+| 383 | IDS-05 | IDS | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down_red", "entry_hour": 0, "stop_atr": 1.0}` | 53.1 | 41.5 | [36.3, 46.8] | -32.911 | -11.361 | 0.783 | -4.839 | -8.842 | -37.412 | 11 | 42.7 | -23.089 | 47.9 | 15.866 | Y-------- | FAIL | 0.0 | 1.0 |
+| 384 | IDS-06 | IDS | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down_green", "entry_hour": 0, "stop_atr": 1.0}` | 44.1 | 51.1 | [45.2, 56.9] | 0.922 | 0.278 | 1.026 | -3.108 | -8.099 | -15.021 | 5 | 39.2 | -44.727 | 35.7 | -5.352 | ----Y---- | FAIL | 0.0 | 1.0 |
+| 385 | IDS-07 | IDS | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down_dayneg", "entry_hour": 8, "stop_atr": 1.0}` | 51.7 | 41.4 | [36.2, 46.8] | -36.531 | -12.835 | 0.698 | -5.727 | -8.95 | -36.531 | 7 | 41.4 | -28.179 | 43.1 | 7.766 | Y---Y---- | FAIL | 0.0 | 1.0 |
+| 386 | IDS-08 | IDS | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down_daypos", "entry_hour": 8, "stop_atr": 1.0}` | 48.8 | 47.4 | [41.9, 53.0] | -11.813 | -3.727 | 0.884 | -4.027 | -3.577 | -17.773 | 5 | 39.7 | -46.077 | 35.7 | -6.749 | ----Y---- | FAIL | 0.0 | 1.0 |
+| 387 | IDS-09 | IDS | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down_dayneg", "entry_hour": 13, "stop_atr": 1.0}` | 50.4 | 38.1 | [32.9, 43.5] | -42.409 | -15.357 | 0.583 | -5.422 | -10.412 | -45.629 | 12 | 38.4 | -31.95 | 36.0 | 3.115 | Y-------- | FAIL | 0.0 | 1.0 |
+| 388 | IDS-10 | IDS | 2026-12-30T09:19:21+00:00 | `{"coins": ["BTCUSDT"], "cond": "bear_down", "entry_hour": 0, "stop_atr": 1.0}` | 76.7 | 44.6 | [40.3, 49.1] | -12.032 | -3.799 | 0.867 | -1.427 | -4.422 | -16.024 | 8 | 37.1 | -24.113 | 42.4 | 2.717 | Y-------- | FAIL | 0.0 | 1.0 |
+| 389 | SCP-01 | SCP | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "hold_days": 1, "stop_frac": 0.03, "tgt_frac": 0.005}` | 82.9 | 79.3 | [75.7, 82.6] | -32.165 | -11.065 | 0.407 | -2.042 | -6.411 | -32.93 | 3 | 67.0 | -54.684 | 71.4 | -9.68 | YY--Y---- | FAIL | 0.0 | 1.0 |
+| 390 | SCP-02 | SCP | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "hold_days": 1, "stop_frac": 0.05, "tgt_frac": 0.005}` | 82.9 | 83.6 | [80.1, 86.5] | -26.003 | -8.697 | 0.483 | -2.487 | -4.474 | -26.766 | 2 | 69.8 | -56.205 | 74.0 | -10.154 | YY--Y---- | FAIL | 0.0 | 1.0 |
+| 391 | SCP-03 | SCP | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "hold_days": 1, "stop_frac": 0.05, "tgt_frac": 0.01}` | 82.9 | 69.8 | [65.7, 73.6] | -24.427 | -8.114 | 0.746 | -5.039 | -4.978 | -27.049 | 3 | 57.9 | -57.073 | 64.9 | -0.858 | YY--Y---- | FAIL | 0.0 | 1.0 |
+| 392 | SCP-04 | SCP | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "hold_days": 5, "stop_frac": 0.05, "tgt_frac": 0.005}` | 83.0 | 80.9 | [77.3, 84.0] | -22.177 | -7.296 | 0.595 | -2.134 | -5.336 | -23.458 | 3 | 63.6 | -55.399 | 68.8 | -5.48 | YY--Y---- | FAIL | 0.0 | 1.0 |
+| 393 | SCP-05 | SCP | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "hold_days": 10, "stop_frac": 0.1, "tgt_frac": 0.005}` | 83.8 | 81.9 | [78.4, 84.9] | -10.171 | -3.189 | 0.851 | -3.207 | -3.894 | -13.527 | 6 | 59.4 | -57.591 | 70.0 | -6.764 | YY--Y---- | FAIL | 0.0 | 1.0 |
+| 394 | SCP-06 | SCP | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "hold_days": 10, "stop_frac": 0.1, "tgt_frac": 0.01}` | 84.3 | 67.3 | [63.3, 71.0] | -11.936 | -3.768 | 0.915 | -5.697 | -5.609 | -19.122 | 6 | 56.7 | -47.98 | 58.8 | -0.611 | YY--Y---- | FAIL | 0.0 | 1.0 |
+| 395 | SCP-07 | SCP | 2026-12-30T09:19:21+00:00 | `{"cond": "bear_down", "hold_days": 30, "stop_frac": 0.25, "tgt_frac": 0.005}` | 87.6 | 76.0 | [72.4, 79.2] | 0.541 | 0.163 | 1.018 | -3.966 | -3.744 | -11.189 | 6 | 54.3 | -47.178 | 60.6 | -6.366 | YY--Y-Y-- | FAIL | 0.0 | 1.0 |
+| 396 | SCP-08 | SCP | 2026-12-30T09:19:21+00:00 | `{"cond": "none", "hold_days": 10, "stop_frac": 0.1, "tgt_frac": 0.005}` | 100.0 | 75.7 | [73.2, 78.1] | -64.149 | -26.652 | 0.629 | -4.816 | -13.672 | -66.384 | 9 | 59.0 | -89.622 | 59.2 | -24.685 | YY------- | FAIL | 0.0 | 1.0 |
+
+## Round 8 sensitivity perturbations (never selectable, counted in N)
+
+| seq | id | params | active days | positive days % | net % | day PF | worst day % | max DD % |
+|---|---|---|---|---|---|---|---|---|
+| 397 | CAR-04~L5 | `{"L": 5, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.0}` | 1166 | 66.4 | 17.232 | 2.534 | -0.481 | -2.873 |
+| 398 | CAR-04~L10 | `{"L": 10, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.0}` | 1164 | 69.7 | 20.663 | 3.551 | -0.481 | -0.916 |
+| 399 | CAR-04~band15 | `{"L": 7, "band": 0.15, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.0}` | 1161 | 68.0 | 18.107 | 2.901 | -0.482 | -1.649 |
+| 400 | CAR-04~band35 | `{"L": 7, "band": 0.35, "coins": ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT"], "thr": 0.0}` | 1161 | 69.3 | 20.74 | 3.25 | -0.492 | -1.424 |
+| 401 | IDS-02~atr075 | `{"cond": "bear_down", "entry_hour": 0, "stop_atr": 0.75}` | 523 | 44.7 | -33.103 | 0.869 | -4.295 | -40.639 |
+| 402 | IDS-02~atr150 | `{"cond": "bear_down", "entry_hour": 0, "stop_atr": 1.5}` | 523 | 47.0 | -29.048 | 0.895 | -6.051 | -37.093 |
+| 403 | IDS-02~reg80 | `{"cond": "bear_down", "entry_hour": 0, "regime": 80, "stop_atr": 1.0}` | 526 | 45.4 | -34.44 | 0.866 | -4.839 | -39.961 |
+| 404 | IDS-02~reg120 | `{"cond": "bear_down", "entry_hour": 0, "regime": 120, "stop_atr": 1.0}` | 519 | 46.1 | -32.27 | 0.876 | -4.839 | -38.327 |
+| 405 | SCP-04~tgt04 | `{"cond": "bear_down", "hold_days": 5, "stop_frac": 0.05, "tgt_frac": 0.004}` | 527 | 82.7 | -25.838 | 0.419 | -2.105 | -26.344 |
+| 406 | SCP-04~tgt06 | `{"cond": "bear_down", "hold_days": 5, "stop_frac": 0.05, "tgt_frac": 0.006}` | 528 | 79.2 | -19.204 | 0.708 | -2.29 | -22.017 |
+| 407 | SCP-04~stop4 | `{"cond": "bear_down", "hold_days": 5, "stop_frac": 0.04, "tgt_frac": 0.005}` | 528 | 79.5 | -27.633 | 0.509 | -1.911 | -28.916 |
+| 408 | SCP-04~stop6 | `{"cond": "bear_down", "hold_days": 5, "stop_frac": 0.06, "tgt_frac": 0.005}` | 532 | 81.4 | -19.541 | 0.659 | -2.501 | -21.253 |
+
+## Round 8 full-history look
+
+- seq 409 2026-12-30T09:19:21+00:00 **VL-R8-FULL** registered. Result: `{"N_cumulative": 443, "every_day_positive": [], "families": {"CAR": "INCONCLUSIVE", "IDS": "FAIL", "SCP": "FAIL"}, "pass": []}`

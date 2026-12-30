@@ -55,7 +55,7 @@ def test_registry_r4_budget():
     registry.verify_chain(); c = registry.counters()
     assert c['configs'] == 34 and c['validation_looks'] == 3                       # round-3 counters untouched
     assert c['r4']['configs'] == len(S.CONFIGS) <= registry.BUDGET_R4['config'] and len(c['r4']['families']) <= 4
-    assert c['N_cumulative'] == 274 + 34 + c['r4']['configs'] + c['r4']['sensitivity'] + c['r5']['configs'] + c['r5']['sensitivity']
+    assert c['N_cumulative'] == 274 + 34 + c['r4']['configs'] + c['r4']['sensitivity'] + c['r5']['configs'] + c['r5']['sensitivity'] + c['r8']['configs'] + c['r8']['sensitivity']
     assert registry.is_registered('FREEZE-R4') and all(registry.is_registered(x, 'config') for x in S.CONFIGS)
     try:
         registry.prereg('config', 'R4-BUDGET-PROBE', round=4, family='A-FIFTH-FAMILY'); raise AssertionError('family budget not enforced')

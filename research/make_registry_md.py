@@ -12,7 +12,7 @@ def main():
          '## Freeze and notes', '']
     for e in es:
         if e['event'] == 'note': L.append(f"- seq {e['seq']} {e['ts']} **{e['id']}**: {e['text'][:700]}")
-        if e.get('kind') == 'rules_freeze': L.append(f"- seq {e['seq']} {e['ts']} **{e['id']}** rules frozen, spec hash `{e['spec_hash']}`, data manifest `{e['data_manifest_hash'][:16]}…` (text: `research/{ {4: 'r4_freeze.py', 5: 'r5_freeze.py'}.get(e.get('round'), 'freeze.py')}`, `VALIDATION_METHODOLOGY.md`)")
+        if e.get('kind') == 'rules_freeze': L.append(f"- seq {e['seq']} {e['ts']} **{e['id']}** rules frozen, spec hash `{e['spec_hash']}`, data manifest `{e['data_manifest_hash'][:16]}…` (text: `research/{ {4: 'r4_freeze.py', 5: 'r5_freeze.py', 8: 'r8_freeze.py'}.get(e.get('round'), 'freeze.py')}`, `VALIDATION_METHODOLOGY.md`)")
     L += ['', '## Feature tests (tier D)', '', '| seq | id | registered | hypothesis | t | p | BH p | survives |', '|---|---|---|---|---|---|---|---|']
     for e in es:
         if e['event'] == 'prereg' and e['kind'] == 'feature_test':
@@ -20,12 +20,12 @@ def main():
             L.append(f"| {e['seq']} | {e['id']} | {e['ts']} | {e['hypothesis']} | {r.get('t', '')} | {round(r['p'], 4) if 'p' in r else ''} | {r.get('p_bh', '')} | {r.get('survives', '')} |")
     L += ['', '## Configurations (tier D, CONSERVATIVE)', '', '| seq | id | family | registered | params | net % | Sharpe | t | maxDD % | trades | PF | stress net % | add-on dSharpe | add-on P(no gain) |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|']
     for e in es:
-        if e['event'] == 'prereg' and e['kind'] == 'config' and e.get('round') not in (4, 5):
+        if e['event'] == 'prereg' and e['kind'] == 'config' and e.get('round') not in (4, 5, 8):
             r = (res.get(e['id']) or [{}])[-1].get('summary', {})
             L.append(f"| {e['seq']} | {e['id']} | {e['family']} | {e['ts']} | `{json.dumps(e['spec']['params'])}` | {r.get('net_pct', '')} | {r.get('sharpe', '')} | {r.get('t', '')} | {r.get('maxdd_pct', '')} | {r.get('trades', '')} | {r.get('pf', '')} | {r.get('stress_net_pct', '')} | {r.get('addon_d_sharpe', '')} | {r.get('addon_p_no_gain', '')} |")
     L += ['', '## Validation looks (tiers V and H, one run)', '']
     for e in es:
-        if e['event'] == 'prereg' and e['kind'] == 'validation_look' and e.get('round') not in (4, 5):
+        if e['event'] == 'prereg' and e['kind'] == 'validation_look' and e.get('round') not in (4, 5, 8):
             r = (res.get(e['id']) or [{}])[-1].get('summary', {})
             L.append(f"- seq {e['seq']} {e['ts']} **{e['id']}** registered. Result: `{json.dumps(r)}`")
     r4 = c['r4']
@@ -73,6 +73,30 @@ def main():
     L += ['', '## Round 5 full-history look', '']
     for e in es:
         if e['event'] == 'prereg' and e['kind'] == 'validation_look' and e.get('round') == 5:
+            r = (res.get(e['id']) or [{}])[-1].get('summary', {})
+            L.append(f"- seq {e['seq']} {e['ts']} **{e['id']}** registered. Result: `{json.dumps(r)}`")
+    r8 = c['r8']
+    L += ['', '# Round 8: daily-profit research (2026-12-30)', '',
+          f"Budget: configurations {r8['configs']} / 30 in {len(r8['families'])} / 4 families ({', '.join(r8['families'])}); sensitivity perturbations "
+          f"{r8['sensitivity']} / 12; full-history looks {r8['validation_looks']} / 1. Rules: entry **FREEZE-R8** (text: `research/r8_freeze.py`). "
+          f"Cumulative N = {c['N_cumulative']}.", '',
+          '## Round 8 configurations (tier D from 2019-09-11, CONSERVATIVE; V and H from the same single run)', '',
+          '| seq | id | family | registered | params | active % of scope days | positive days % | 95 % CI | net % | per year % | day PF | worst day % | worst month % | max DD % | losing streak | V positive days % | V net % | H positive days % | H net % | rules E0 D1..D7 V1 | status | DSR | Holm p |',
+          '|' + '---|' * 23]
+    for e in es:
+        if e['event'] == 'prereg' and e['kind'] == 'config' and e.get('round') == 8:
+            r = (res.get(e['id']) or [{}])[-1].get('summary', {}); ru = r.get('rules', {})
+            L.append(f"| {e['seq']} | {e['id']} | {e['family']} | {e['ts']} | `{json.dumps(e['spec']['params'])}` | {r.get('active_share_of_scope_pct', '')} | {r.get('pos_share_pct', '')} | {r.get('pos_share_ci95', '')} | "
+                     f"{r.get('net_pct', '')} | {r.get('ann_pct', '')} | {r.get('day_pf', '')} | {r.get('worst_day_pct', '')} | {r.get('worst_month_pct', '')} | {r.get('maxdd_pct', '')} | {r.get('losing_streak_days', '')} | "
+                     f"{r.get('V_pos_share_pct', '')} | {r.get('V_net_pct', '')} | {r.get('H_pos_share_pct', '')} | {r.get('H_net_pct', '')} | {''.join('Y' if v else '-' for v in ru.values())} | {r.get('status', '')} | {r.get('dsr', '')} | {r.get('p_holm', '')} |")
+    L += ['', '## Round 8 sensitivity perturbations (never selectable, counted in N)', '', '| seq | id | params | active days | positive days % | net % | day PF | worst day % | max DD % |', '|---|---|---|---|---|---|---|---|---|']
+    for e in es:
+        if e['event'] == 'prereg' and e['kind'] == 'sensitivity' and e.get('round') == 8:
+            r = (res.get(e['id']) or [{}])[-1].get('summary', {})
+            L.append(f"| {e['seq']} | {e['id']} | `{json.dumps(e['spec']['params'])}` | {r.get('active_days', '')} | {r.get('pos_share_pct', '')} | {r.get('net_pct', '')} | {r.get('day_pf', '')} | {r.get('worst_day_pct', '')} | {r.get('maxdd_pct', '')} |")
+    L += ['', '## Round 8 full-history look', '']
+    for e in es:
+        if e['event'] == 'prereg' and e['kind'] == 'validation_look' and e.get('round') == 8:
             r = (res.get(e['id']) or [{}])[-1].get('summary', {})
             L.append(f"- seq {e['seq']} {e['ts']} **{e['id']}** registered. Result: `{json.dumps(r)}`")
     open(os.path.join(registry.HERE, 'registry', 'REGISTRY.md'), 'w').write('\n'.join(L) + '\n')

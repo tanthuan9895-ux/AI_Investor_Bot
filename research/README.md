@@ -99,3 +99,29 @@ nothing implemented. Cumulative N unchanged (403).
 | `tests/test_r7.py` | liquidation arithmetic on synthetic paths, funding sign and margin effect for longs, costs and margin availability, 1x perp = spot when prices agree, BASE reproduces the engine on tier D, no look-ahead / nothing after the anchor, budgets untouched |
 
 Registry: `LEV-R7-V12`, kind `engine_check` with `round=7` (opens D+V+H, counts against no budget).
+
+## Round 8 (2026-12-30): "a trade every day and a profit every day?"
+
+Report: `docs/research/round8/DAILY_PROFIT_REPORT.md`. Result: no configuration is profitable on every day and none
+passes the frozen rules. Funding carry (long spot + short perp) is positive on about two thirds to three quarters of
+the days with a small yield (INCONCLUSIVE); daily intraday shorts and small-target / wide-stop shorts lose money after
+costs (FAIL). Nothing implemented. Cumulative N = 443.
+
+| File | Purpose |
+|---|---|
+| `r8_core.py` | `carry_sim` (cash-and-carry account: both legs' costs, funding, spot-perp basis, resize band, mark-price margin monitor), carry signal from trailing funding, intraday short builders on hourly decision rows (`engine.simulate`), the 28 registered configurations and 12 perturbations, frozen day-level measurement and rule evaluation |
+| `r8_freeze.py` | measurement and acceptance rules (registry entry `FREEZE-R8`), pre-registration, full-history look `VL-R8-FULL` |
+| `r8_run.py` | the single full-history run: benchmarks (v12, RS-1), all configurations at conservative / normal / stress costs and +1 h delay, perturbations, funding statistics, multiple-testing statistics, verdicts; writes `results/r8/` (`summary.json`, `daily_returns.csv`, `config_table.csv`, `funding_stats.csv`) |
+| `r8_tables.py` | renders `results/r8/tables.md` for the report |
+| `tests/test_r8.py` | carry cost arithmetic, funding sign (negative funding = the carry pays), basis divergence, resize band, trailing funding strictly before the decision, truncation invariance of the carry account and of every intraday builder, one-entry-per-day semantics, measurement helpers, round-8 budget |
+
+`registry.py` keeps a separate round-8 budget (entries with `round=8`: 28 configurations in 3 families, 12
+perturbations, 1 full-history look); the counters of rounds 3-5 are unchanged. A grid / range family was not
+registered: resting limit-order ladders cannot be modelled honestly with next-open market fills.
+
+```
+python research/r8_freeze.py
+python research/tests/test_r8.py
+nice -n 19 python research/r8_run.py && python research/r8_tables.py
+python research/make_registry_md.py
+```

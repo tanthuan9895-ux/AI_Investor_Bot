@@ -168,7 +168,7 @@ def test_no_lookahead_and_nothing_after_the_anchor():
 
 def test_registry_untouched_by_round7():
     registry.verify_chain(); c = registry.counters()
-    assert c['N_cumulative'] == 403 and c['configs'] == 34 and c['validation_looks'] == 3
+    assert c['N_cumulative'] - c['r8']['configs'] - c['r8']['sensitivity'] == 403 and c['configs'] == 34 and c['validation_looks'] == 3
     assert c['r4']['configs'] == 37 and c['r5']['configs'] == 30 and c['r5']['validation_looks'] == 1
     if registry.is_registered(R.LOOK):
         assert registry.is_registered(R.LOOK, 'engine_check') and not registry.is_registered(R.LOOK, 'config')

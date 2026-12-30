@@ -77,7 +77,7 @@ def test_analog_is_relative_and_aligned():
 
 def test_registry_untouched_by_projection():
     registry.verify_chain(); c = registry.counters()
-    assert c['N_cumulative'] == 403 and c['configs'] == 34 and c['validation_looks'] == 3
+    assert c['N_cumulative'] - c['r8']['configs'] - c['r8']['sensitivity'] == 403 and c['configs'] == 34 and c['validation_looks'] == 3
     assert c['r4']['configs'] == 37 and c['r5']['configs'] == 30 and c['r5']['validation_looks'] == 1
     if registry.is_registered(P.LOOK):
         assert registry.is_registered(P.LOOK, 'engine_check') and not registry.is_registered(P.LOOK, 'config')

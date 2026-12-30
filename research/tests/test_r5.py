@@ -98,7 +98,7 @@ def test_registry_r5_budget():
     registry.verify_chain(); c = registry.counters()
     assert c['configs'] == 34 and c['r4']['configs'] == 37 and c['r4']['sensitivity'] == 12                 # earlier rounds untouched
     assert c['r5']['configs'] == len(C.CONFIGS) == 30 and len(c['r5']['families']) == 4 and c['r5']['sensitivity'] == len(C.PERTURB) == 16
-    assert c['N_cumulative'] == 357 + 30 + 16
+    assert c['N_cumulative'] - c['r8']['configs'] - c['r8']['sensitivity'] == 357 + 30 + 16      # round 8 (2026-12-30) has its own counter
     assert registry.is_registered('FREEZE-R5') and all(registry.is_registered(x, 'config') for x in C.CONFIGS)
     for kind, id_, kw in (('config', 'R5-PROBE', {'family': 'MM'}), ('sensitivity', 'R5-PROBE-S', {}), ('validation_look', 'R5-PROBE-V', {})):
         try:
